@@ -1,0 +1,19 @@
+{
+ "reboot_officer.health_healthy": "健康",
+ "reboot_officer.health_heavy_wound": "重伤",
+ "reboot_officer.health_light_wound": "轻伤",
+ "reboot_officer.health_minor_ill": "小病",
+ "reboot_officer.health_severe_ill": "重病",
+ "reboot_officer.stat_cha": "魅力",
+ "reboot_officer.stat_cha_abbr": "魅",
+ "reboot_officer.stat_int": "智谋",
+ "reboot_officer.stat_int_abbr": "智",
+ "reboot_officer.stat_lead": "统率",
+ "reboot_officer.stat_lead_abbr": "统",
+ "reboot_officer.stat_luck": "运气",
+ "reboot_officer.stat_luck_abbr": "运",
+ "reboot_officer.stat_pol": "政务",
+ "reboot_officer.stat_pol_abbr": "政",
+ "reboot_officer.stat_war": "武力",
+ "reboot_officer.stat_war_abbr": "武"
+}

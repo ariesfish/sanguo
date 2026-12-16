@@ -7,6 +7,14 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  awardBattleAction,
+  awardDomesticAction,
+  createOfficerState,
+  effStat,
+  resetBattleCounters,
+  resetMonthlyCounters,
+} from '../src/core/reboot/officer.js';
+import {
   STATS,
   computeOfficeQuotas,
   loadRebootData,
@@ -54,27 +62,66 @@ function summarize(values) {
   };
 }
 
-// Deterministic 10-year focused-training projection matching SPEC-officer.md growth budgets:
-// war +0..6, lead +25..32, int +0..8, pol +22..30, cha +8..14, luck 0, clamped to qualCaps.
+// Deterministic 10-year (120-month) focused-training simulation driven by the live
+// officer engine (createOfficerState + awardDomesticAction/awardBattleAction + counter resets).
 export function projectEndgame10Year(bundle) {
-  const qualCaps = bundle.meta.qualCaps;
-  return bundle.officers.map((o) => {
-    const b = o.base;
-    const q = o.qual;
-    const isMilitary = (b.war + b.lead) >= (b.int + b.pol);
-    const gains = {
-      war: b.war >= 142 ? 6 : (isMilitary ? 4 : 2),
-      int: b.int >= 142 ? 8 : (!isMilitary ? 4 : 3),
-      cha: b.cha >= 136 ? 12 : (q.cha === 'S' || q.cha === 'A' ? 9 : 6),
-      lead: b.lead >= 115 ? 28 : (isMilitary ? 25 : 19),
-      pol: b.pol >= 115 ? 28 : (!isMilitary ? 25 : 21),
-      luck: 0,
-    };
-    const end = {};
-    for (const st of STATS) {
-      end[st] = Math.min(qualCaps[q[st]], b[st] + gains[st]);
+  return bundle.officers.map((tpl) => {
+    const state = createOfficerState(tpl);
+    const b0 = tpl.base;
+    const isMilitary = (b0.war + b0.lead) >= (b0.int + b0.pol);
+    const isTopLead = b0.lead >= 115;
+    const isTopPol = b0.pol >= 115;
+    const isTopWar = b0.war >= 138;
+    const isTopInt = b0.int >= 140;
+    const isDiplomat = b0.cha >= 130 || tpl.qual.cha === 'S' || tpl.qual.cha === 'A';
+    const battleFreq = (isTopLead || isMilitary) ? 3 : 4;
+
+    for (let month = 0; month < 120; month++) {
+      resetMonthlyCounters(state);
+
+      if (!isMilitary) {
+        if (isDiplomat && month % 3 === 0) awardDomesticAction(state, 'diplomacy');
+        else if (month % 8 === 0) awardDomesticAction(state, 'recruit');
+        else awardDomesticAction(state, month % 2 === 0 ? 'develop' : 'order');
+        if (isTopPol) awardDomesticAction(state, 'governor_month');
+      } else {
+        if (isDiplomat && month % 4 === 0) awardDomesticAction(state, 'diplomacy');
+        else if (month % 10 === 0) awardDomesticAction(state, 'recruit');
+        else if (month % 5 !== 0) awardDomesticAction(state, 'defense');
+        if (isTopPol) awardDomesticAction(state, 'governor_month');
+      }
+
+      if (month % battleFreq === 0) {
+        resetBattleCounters(state);
+        if (isTopLead) {
+          awardBattleAction(state, 'siege_capture');
+          if (isTopInt) awardBattleAction(state, 'strategy_counter');
+          else if (isTopWar) awardBattleAction(state, 'duel');
+          else awardBattleAction(state, 'campaign');
+        } else if (isMilitary) {
+          awardBattleAction(state, month % 6 === 0 ? 'skirmish_win' : 'campaign');
+          if (isTopWar && month % 6 === 0) awardBattleAction(state, 'kill_general');
+          else if (month % 6 === 0) awardBattleAction(state, 'duel');
+          else if (month % 6 === 3) awardBattleAction(state, 'strategy_cast');
+        } else {
+          awardBattleAction(state, month % 8 === 0 ? 'skirmish_win' : 'campaign');
+          if (isTopInt) awardBattleAction(state, 'strategy_counter');
+          else if (month % 8 === 0) awardBattleAction(state, 'strategy_cast');
+          if (month % 12 === 0) awardBattleAction(state, 'duel');
+        }
+      }
     }
-    return { id: o.id, key: o.key, qual: q, base: b, end };
+
+    return {
+      id: tpl.id,
+      key: tpl.key,
+      qual: state.qual,
+      base: tpl.base,
+      end: { ...state.base },
+      grown: { ...state.grown },
+      level: state.level,
+      state,
+    };
   });
 }
 
@@ -173,7 +220,11 @@ export function generateReport(bundle) {
       .sort((a, b) => b.end[st] - a.end[st] || b.base[st] - a.base[st] || a.id - b.id);
     const list = [];
     for (let i = 0; i < Math.min(6, topArts.length, topOffs.length); i++) {
-      const eff = topOffs[i].end[st] + topArts[i].stats[st];
+      const candidate = {
+        ...topOffs[i].state,
+        artifacts: { ...topOffs[i].state.artifacts, [topArts[i].slot]: topArts[i] },
+      };
+      const eff = effStat(null, candidate, st);
       if (eff > meta.baseMax) {
         list.push({
           officerKey: topOffs[i].key,

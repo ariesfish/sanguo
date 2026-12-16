@@ -1,0 +1,19 @@
+{
+ "reboot_officer.health_healthy": "Healthy",
+ "reboot_officer.health_heavy_wound": "Heavy Wound",
+ "reboot_officer.health_light_wound": "Light Wound",
+ "reboot_officer.health_minor_ill": "Minor Illness",
+ "reboot_officer.health_severe_ill": "Severe Illness",
+ "reboot_officer.stat_cha": "Charisma",
+ "reboot_officer.stat_cha_abbr": "CHA",
+ "reboot_officer.stat_int": "Intelligence",
+ "reboot_officer.stat_int_abbr": "INT",
+ "reboot_officer.stat_lead": "Leadership",
+ "reboot_officer.stat_lead_abbr": "LDR",
+ "reboot_officer.stat_luck": "Luck",
+ "reboot_officer.stat_luck_abbr": "LCK",
+ "reboot_officer.stat_pol": "Politics",
+ "reboot_officer.stat_pol_abbr": "POL",
+ "reboot_officer.stat_war": "War",
+ "reboot_officer.stat_war_abbr": "WAR"
+}
