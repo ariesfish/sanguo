@@ -18,6 +18,11 @@ import {
   FIELD_W, FIELD_H, TACTICAL_W, TACTICAL_H, APPROACH_DIRS,
   generateFieldMap, generateTacticalMap, verifyFieldConnectivity,
 } from '../core/reboot/mapgen.js';
+import {
+  ITEM_SLOTS, initArtifactState, getOfficerEquippedItems, getOfficerEffects,
+  getCityVault, getHiddenCityArtifacts, buyStandardItem, equipArtifact, unequipArtifact,
+  discoverHiddenArtifact, validateArtifactInvariants,
+} from '../core/reboot/items.js';
 import * as ClassicGame from '../core/game.js';
 
 const initLang = new URLSearchParams(location.search).get('lang');
@@ -38,7 +43,7 @@ const el = (tag, attrs = {}, ...kids) => {
 
 const urlTab = new URLSearchParams(location.search).get('tab');
 const state = {
-  tab: ['ruleset', 'content', 'officer', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
+  tab: ['ruleset', 'content', 'officer', 'items', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
   atkMain: 140, atkSub: 100, defMain: 80, defSub: 80,
   atkLuck: 90, defLuck: 90, base: 0, mod: 0, priorUses: 0, scale: 2, seed: 20261216,
   mc: null,
@@ -60,6 +65,10 @@ const state = {
   // Mapgen preview state (T-010)
   mapCityId: 3, // default: Hulao Pass to showcase chokepoint immediately
   mapApproach: 'E',
+  // Items sandbox state (T-006)
+  itemsGame: null,
+  itemsOfficerKey: 'lv_bu',
+  itemsLog: '',
 };
 
 const PRESETS = [
@@ -93,7 +102,7 @@ async function ensureContentLoaded() {
   } catch (err) {
     state.contentErr = err?.message || String(err);
   }
-  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'mapgen') mount();
+  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'mapgen') mount();
 }
 
 function computeMonteCarlo() {
@@ -697,12 +706,143 @@ function buildMapgenCard() {
   )];
 }
 
+function initItemsSandbox() {
+  const d = state.content;
+  if (!d) return null;
+  const g = {
+    inBattle: false,
+    activeBattle: null,
+    cities: d.cities.map((c) => ({ ...c, faction: c.init.faction, gold: c.init.gold, rice: c.init.rice, facilities: { ...c.facilities } })),
+    factions: d.factions.map((f) => ({ ...f })),
+    officers: d.officers.map((tpl) => {
+      const o = createOfficerState(tpl, { loyalty: 80 });
+      o.faction = tpl.initFaction;
+      o.city = tpl.initCity;
+      return o;
+    }),
+  };
+  initArtifactState(g, d.items);
+  state.itemsGame = g;
+  state.itemsLog = '';
+  return g;
+}
+
+function buildItemsCard() {
+  if (state.contentErr) {
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  }
+  if (!state.content) {
+    ensureContentLoaded();
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))];
+  }
+  if (!state.itemsGame) initItemsSandbox();
+  const g = state.itemsGame;
+  const startingOffs = g.officers.filter((o) => o.faction >= 0 && o.city != null && g.cities[o.city]);
+  const off = startingOffs.find((o) => o.key === state.itemsOfficerKey) ?? startingOffs[0];
+  state.itemsOfficerKey = off.key;
+  const city = g.cities[off.city] ?? g.cities[0];
+  const equipped = getOfficerEquippedItems(g, off);
+  const fx = getOfficerEffects(g, off);
+  const vault = getCityVault(g, city.id);
+  const hidden = getHiddenCityArtifacts(g, city.id);
+  const inv = validateArtifactInvariants(g);
+
+  const pickSel = el('select', {
+    onchange: (e) => { state.itemsOfficerKey = e.target.value; state.itemsLog = ''; mount(); },
+  }, ...startingOffs.map((o) => el('option', { value: o.key, selected: o.key === off.key }, `${t(`reboot_officers.${o.key}`)} (${t(`reboot_cities.${g.cities[o.city].key}`)})`)));
+
+  const battleToggle = el('button', {
+    class: `btn ${g.inBattle ? 'primary' : ''}`,
+    onclick: () => {
+      g.inBattle = !g.inBattle;
+      g.activeBattle = g.inBattle ? { cityId: city.id, participants: [off.id] } : null;
+      state.itemsLog = g.inBattle ? 'inBattle=true (artifact swap locked)' : 'inBattle=false (strategy phase)';
+      mount();
+    },
+  }, t('reboot_lab.item_battle_lock'));
+
+  const slotCards = ITEM_SLOTS.map((slot) => {
+    const it = equipped[slot];
+    return el('div', { class: 'off-stat-row' },
+      el('div', { class: 'ctrl-row' },
+        el('span', {}, t(`reboot_lab.enum_slot_${slot}`)),
+        it
+          ? el('span', { class: `badge ${it.tier === 'standard' ? 'std' : it.tier}` }, t(`reboot_lab.enum_tier_${it.tier}`))
+          : el('span', { style: { color: '#798399' } }, t('reboot_lab.item_slot_empty')),
+      ),
+      el('div', { style: { marginTop: '4px', fontWeight: 600 } }, it ? t(`reboot_items.${it.key}`) : '—'),
+      it && it.system === 'artifact'
+        ? el('button', {
+            class: 'btn', style: { marginTop: '6px' },
+            onclick: () => {
+              const r = unequipArtifact(g, { officerId: off.id, slot, cityId: city.id });
+              state.itemsLog = r.ok ? `unequipped ${it.key} -> ${city.key} vault` : `BLOCKED [${r.code}]`;
+              mount();
+            },
+          }, t('reboot_lab.item_btn_unequip'))
+        : null,
+    );
+  });
+
+  const statSummary = STAT_KEYS.map((st) => {
+    const base = off.base[st], eff = effStat(g, off, st), diff = eff - base;
+    return `${t(`reboot_officer.stat_${st}_abbr`)}:${base}${diff ? `+${diff}=${eff}` : ''}${eff > BASE_STAT_MAX ? '★' : ''}`;
+  }).join(' · ');
+
+  const vaultRows = vault.map((v) => el('div', { class: 'ctrl-row', style: { padding: '4px 0', borderBottom: '1px solid #262e3d' } },
+    el('span', {}, el('span', { class: `badge ${v.item.tier}` }, t(`reboot_lab.enum_tier_${v.item.tier}`)), t(`reboot_items.${v.item.key}`), ` (${t(`reboot_lab.enum_slot_${v.slot}`)})`),
+    el('button', {
+      class: 'btn',
+      onclick: () => {
+        const r = equipArtifact(g, { officerId: off.id, artifactId: v.id, cityId: city.id });
+        state.itemsLog = r.ok ? `equipped ${v.key} (displaced=${r.displacedArtifactId ?? 'none'})` : `BLOCKED [${r.code}]`;
+        mount();
+      },
+    }, t('reboot_lab.item_btn_equip')),
+  ));
+
+  return [el('section', { class: 'lab-card' },
+    el('h2', {}, t('reboot_lab.item_card_title')),
+    el('div', { class: 'filter-bar' }, el('span', {}, t('reboot_lab.off_pick')), pickSel, battleToggle),
+    el('div', { class: 'formula' },
+      `${inv.ok ? 'OK' : 'FAIL'} · ${t('reboot_lab.item_inv_ok', { gold: city.gold, vault: vault.length, hidden: hidden.length })}`,
+    ),
+    el('div', { class: 'formula mono', style: { marginTop: '6px' } },
+      `${statSummary}${fx.effects.length ? ` | FX: ${fx.effects.map((e) => e.effect).join(', ')}` : ''}`,
+    ),
+    el('div', { class: 'presets' },
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          const r = buyStandardItem(g, { cityId: city.id, officerId: off.id, itemId: 3 });
+          state.itemsLog = r.ok ? `bought std_great_sword (gold=${r.remainingGold}, unequipped=${r.unequippedArtifactId ?? 'none'})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.item_btn_buy_std')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = discoverHiddenArtifact(g, { cityId: city.id });
+          state.itemsLog = r.ok ? `discovered ${r.key} -> ${city.key} vault` : `[${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.item_btn_discover')),
+      el('button', { class: 'btn', onclick: () => { initItemsSandbox(); mount(); } }, t('reboot_lab.item_btn_reset')),
+    ),
+    el('div', { class: 'off-bars' }, ...slotCards),
+    el('h3', { style: { margin: '14px 0 6px', fontSize: '13px', color: '#9aa7bd' } }, `${t('reboot_lab.item_vault_title')} (${t(`reboot_cities.${city.key}`)})`),
+    vaultRows.length ? el('div', {}, ...vaultRows) : el('p', { style: { fontSize: '12px', color: '#798399' } }, '—'),
+    state.itemsLog ? el('div', { class: 'save-log mono' }, state.itemsLog) : null,
+  )];
+}
+
 function mount() {
   document.documentElement.lang = locale();
   document.title = t('reboot_lab.lab_title');
 
   const bodyCards = state.tab === 'content' ? buildContentCard()
     : state.tab === 'officer' ? buildOfficerCard()
+    : state.tab === 'items' ? buildItemsCard()
     : state.tab === 'mapgen' ? buildMapgenCard()
     : buildRulesetCards();
   const wrap = el('div', { class: 'lab-wrap' },
@@ -723,6 +863,7 @@ function mount() {
       el('button', { class: `lab-tab ${state.tab === 'ruleset' ? 'active' : ''}`, onclick: () => { state.tab = 'ruleset'; mount(); } }, t('reboot_lab.tab_ruleset')),
       el('button', { class: `lab-tab ${state.tab === 'content' ? 'active' : ''}`, onclick: () => { state.tab = 'content'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_content')),
       el('button', { class: `lab-tab ${state.tab === 'officer' ? 'active' : ''}`, onclick: () => { state.tab = 'officer'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_officer')),
+      el('button', { class: `lab-tab ${state.tab === 'items' ? 'active' : ''}`, onclick: () => { state.tab = 'items'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_items')),
       el('button', { class: `lab-tab ${state.tab === 'mapgen' ? 'active' : ''}`, onclick: () => { state.tab = 'mapgen'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_mapgen')),
     ),
     ...bodyCards,
