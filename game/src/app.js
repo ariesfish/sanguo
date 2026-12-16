@@ -3,60 +3,130 @@
 // lang.js first: in 繁體 it patches the page's text sinks before any module below writes to them.
 import { toHans, lang, savedLang, setLang, LANGS, rawText } from './lang.js';
 import { t, tn } from './core/i18n.js';
-import { actName } from './acts.js';
-import { viewport } from './viewport.js';
-import { syncHas } from './hasstate.js'; // the state classes phone.css and ui.css select in place of :has() (old Android WebViews)
-import * as THREE from 'three';
-import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { terrainTextures } from './pixel.js';
-import { createPost } from './post.js';
-import { createQuality, savedQuality, warView } from './quality.js';
-import { frameCap, pacer } from './framecap.js';
-import { loadManifest, loadPixelTexture, equipIcon } from './assets.js';
-import { Audio } from './audio.js';
-import { playVignette, sceneFor, cueFor, sceneFrame, vignettesOn, setVignettes, recordText, warWindow } from './vignette.js';
-import { playUnification, playFall } from './ending.js';
-import { createStrategy, colorOf } from './strategy.js';
-import { createStrategyFlat } from './strategyflat.js';
-import { createStrategyShell } from './strategyshell.js';
-import { loadSandtable } from './sandtable.js';
-import { createTitle } from './titlescreen.js';
-import { bootSplash } from './bootsplash.js';
-import { createTacticalView } from './tacticalview.js';
-import { createDuelView } from './duelview.js';
-import { runTactical, resetFormations } from './tacticalhud.js';
-import { createWarView } from './warview.js';
-import { createWarNav } from './warnav.js';
-import { createWarRoster } from './warroster.js';
-import { loadWarGround } from './warplate.js';
-import { FLAT_INSET } from './warmap2d.js';
-import { PHONE, phoneTouch, cityFold, hint } from './phone.js';
-import { unitCard } from './warcard.js';
-import * as G from './core/game.js';
 import { resolveRuleset } from './core/reboot/ruleset.js';
-import { genericArt } from './core/pack.js';
-import * as B from './core/batch.js';
-import { aiTurn, aiDomestic } from './core/ai.js';
-import { suspend, peekSuspend, takeSuspend, dropSuspend, withSuspendLock } from './core/suspend.js';
-import { warFate } from './warreport.js';
-import { setupWar, occupyEmpty, resolveWar, loserQueue, winnerQueue, retreatOptions } from './core/warcore.js';
-import { Field, STRAT_INFO } from './core/field.js';
-import { $, $$, keyName, h, pressable, clear, root, layer, modal, message, toast, banner, officerRow, officerTable, pickOfficers, sliders, confirmBox, face, avatar, figure, blocking } from './ui.js';
-import { loadArt, classicPack, artSet, setArtSet, importArt, removeArt, artLost, ART_SETS, CLASSIC_ONLINE, onlineArt, nativeApp, downloadArt, cancelDownload, artUnchosen, artSample } from './artset.js';
-import { MONTH_NAMES, SEASON_OF, WEATHER_OF } from './seasons.js';
-import { ORIGINAL, PACES, paceSpeed, paceLabel, setPace, paced, hold } from './pace.js';
-import { shakeLevel, setShakeLevel, onShake } from './fx.js';
-import { labelSizeText, cycleLabelSize } from './labelsize.js';
-import { uiSizeOn, uiSizeLabel, uiSizeNote, onUiZoom, cycleUiSize } from './uiscale.js';
-import { RECORD_ACTIONS, recordAction, recordKey, configureRecordButton, resetRecordButtons } from './padrecords.js';
-import { controls, quickSaveKey } from './controls.js';
-import { createPad, sendKey, walk, focusFirst, firstIn, focusables, isControl, shown, glyphOf } from './pad.js';
-import { fresh as freshInput, padPressed, GUARD } from './commitguard.js';
-import { PREF, readFlag, writeFlag, readPref, writePref } from './prefs.js';
 
-const { name, cityName, NONE } = G;
 const ACTIVE_RULESET = resolveRuleset(location.search, (() => { try { return localStorage.getItem('haou-ruleset'); } catch { return null; } })());
 document.body.dataset.ruleset = ACTIVE_RULESET;
+
+function switchRuleset(target) {
+  const next = target === 'classic' ? 'classic' : 'reboot';
+  try { localStorage.setItem('haou-ruleset', next); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set('ruleset', next);
+  location.assign(url.toString());
+}
+
+if (ACTIVE_RULESET === 'reboot') {
+  const { bootReboot } = await import('./reboot/shell.js');
+  await bootReboot({ switchRuleset });
+} else {
+  await bootClassic();
+}
+
+async function bootClassic() {
+const [
+  { actName },
+  { viewport },
+  { syncHas },
+  THREE,
+  { CSS2DRenderer },
+  { terrainTextures },
+  { createPost },
+  { createQuality, savedQuality, warView },
+  { frameCap, pacer },
+  { loadManifest, loadPixelTexture, equipIcon },
+  { Audio },
+  { playVignette, sceneFor, cueFor, sceneFrame, vignettesOn, setVignettes, recordText, warWindow },
+  { playUnification, playFall },
+  { createStrategy, colorOf },
+  { createStrategyFlat },
+  { createStrategyShell },
+  { loadSandtable },
+  { createTitle },
+  { bootSplash },
+  { createTacticalView },
+  { createDuelView },
+  { runTactical, resetFormations },
+  { createWarView },
+  { createWarNav },
+  { createWarRoster },
+  { loadWarGround },
+  { FLAT_INSET },
+  { PHONE, phoneTouch, cityFold, hint },
+  { unitCard },
+  G,
+  { genericArt },
+  B,
+  { aiTurn, aiDomestic },
+  { suspend, peekSuspend, takeSuspend, dropSuspend, withSuspendLock },
+  { warFate },
+  { setupWar, occupyEmpty, resolveWar, loserQueue, winnerQueue, retreatOptions },
+  { Field, STRAT_INFO },
+  { $, $$, keyName, h, pressable, clear, root, layer, modal, message, toast, banner, officerRow, officerTable, pickOfficers, sliders, confirmBox, face, avatar, figure, blocking },
+  { loadArt, classicPack, artSet, setArtSet, importArt, removeArt, artLost, ART_SETS, CLASSIC_ONLINE, onlineArt, nativeApp, downloadArt, cancelDownload, artUnchosen, artSample },
+  { MONTH_NAMES, SEASON_OF, WEATHER_OF },
+  { ORIGINAL, PACES, paceSpeed, paceLabel, setPace, paced, hold },
+  { shakeLevel, setShakeLevel, onShake },
+  { labelSizeText, cycleLabelSize },
+  { uiSizeOn, uiSizeLabel, uiSizeNote, onUiZoom, cycleUiSize },
+  { RECORD_ACTIONS, recordAction, recordKey, configureRecordButton, resetRecordButtons },
+  { controls, quickSaveKey },
+  { createPad, sendKey, walk, focusFirst, firstIn, focusables, isControl, shown, glyphOf },
+  { fresh: freshInput, padPressed, GUARD },
+  { PREF, readFlag, writeFlag, readPref, writePref },
+] = await Promise.all([
+  import('./acts.js'),
+  import('./viewport.js'),
+  import('./hasstate.js'), // the state classes phone.css and ui.css select in place of :has() (old Android WebViews)
+  import('three'),
+  import('three/addons/renderers/CSS2DRenderer.js'),
+  import('./pixel.js'),
+  import('./post.js'),
+  import('./quality.js'),
+  import('./framecap.js'),
+  import('./assets.js'),
+  import('./audio.js'),
+  import('./vignette.js'),
+  import('./ending.js'),
+  import('./strategy.js'),
+  import('./strategyflat.js'),
+  import('./strategyshell.js'),
+  import('./sandtable.js'),
+  import('./titlescreen.js'),
+  import('./bootsplash.js'),
+  import('./tacticalview.js'),
+  import('./duelview.js'),
+  import('./tacticalhud.js'),
+  import('./warview.js'),
+  import('./warnav.js'),
+  import('./warroster.js'),
+  import('./warplate.js'),
+  import('./warmap2d.js'),
+  import('./phone.js'),
+  import('./warcard.js'),
+  import('./core/game.js'),
+  import('./core/pack.js'),
+  import('./core/batch.js'),
+  import('./core/ai.js'),
+  import('./core/suspend.js'),
+  import('./warreport.js'),
+  import('./core/warcore.js'),
+  import('./core/field.js'),
+  import('./ui.js'),
+  import('./artset.js'),
+  import('./seasons.js'),
+  import('./pace.js'),
+  import('./fx.js'),
+  import('./labelsize.js'),
+  import('./uiscale.js'),
+  import('./padrecords.js'),
+  import('./controls.js'),
+  import('./pad.js'),
+  import('./commitguard.js'),
+  import('./prefs.js'),
+]);
+
+const { name, cityName, NONE } = G;
 const factionName = (f) => G.factionName(g, f);
 // Everything the title waits for is asked for at once; each optional list fails on its own (an empty list), as when they were
 // fetched one after another, and is applied in the same order (the portrait list over the manifest's).
@@ -259,8 +329,24 @@ const strategy = await createStrategyShell({
   home: () => (g ? sel ?? g.factions[g.player]?.city ?? null : null),
   onFail: (kind) => toast(kind === 'flat' ? t(PIN_FLAT ? 'shell.flat_map_fail' : 'shell.flat_map_fail_use_3d') : t('shell.map3d_fail'), 4000),
 });
-const tview = createTacticalView(T, sprites);
-const dview = createDuelView(T, sprites, audio);
+let tview = null;
+let dview = null;
+const getTview = () => {
+  if (!tview) {
+    tview = createTacticalView(T, sprites);
+    const { width: w, height: hh } = viewport;
+    if (w && hh && tview.camera) { tview.camera.aspect = w / hh; tview.camera.updateProjectionMatrix(); }
+  }
+  return tview;
+};
+const getDview = () => {
+  if (!dview) {
+    dview = createDuelView(T, sprites, audio);
+    const { width: w, height: hh } = viewport;
+    if (w && hh && dview.camera) { dview.camera.aspect = w / hh; dview.camera.updateProjectionMatrix(); }
+  }
+  return dview;
+};
 
 // The flat war map's layer and HUD (body.flat2d) show only while it is the mode on screen, not under a 白兵 cut-in; the same for the flat 战略地图's layer (body.flatmap), which keeps the map's usual HUD.
 function setMode(m) {
@@ -271,7 +357,7 @@ function setMode(m) {
 // Post profile per scene (post.js PROFILES); the title shares the strategy scene, so the screen decides.
 let profileKey = '';
 function setProfile() {
-  const k = mode === dview ? 'duel' : mode === tview ? 'skirmish' : mode === strategy ? (document.body.dataset.screen === 'title' ? 'title' : 'strategy') : 'war';
+  const k = (dview && mode === dview) ? 'duel' : (tview && mode === tview) ? 'skirmish' : mode === strategy ? (document.body.dataset.screen === 'title' ? 'title' : 'strategy') : 'war';
   if (k !== profileKey) { profileKey = k; post.setProfile?.(k); }
 }
 let fitPixels = () => {}; // quality.fit, once the presets are up: the 3D canvas's pixel ratio for this window size
@@ -567,7 +653,7 @@ const cur = { cid: null, cell: null, hit: null }; // the map cursor: a city, or 
 let padZoneWas = null, padZoneAt = 0, padFocus = null, lookLatch = 0, padAlt = false, padTerrain = false;
 const padRing = h('div', { class: 'padcursor', 'aria-hidden': 'true' }); document.body.append(padRing);
 const onMap = () => !scenic && ((mode === strategy && document.body.dataset.screen === 'strategy' && !!g) || (!!war && mode === war && document.body.dataset.screen === 'war'));
-const inBattle = () => mode === tview || mode === dview;
+const inBattle = () => (!!tview && mode === tview) || (!!dview && mode === dview);
 function padZone() {
   if ($('.ending') || $('.vig.floating')) return 'keys';
   const top = layer().lastElementChild;
@@ -623,7 +709,7 @@ const pad = createPad({
   // Unplugged or out of battery while in use: a 白兵 under way stops for it, as it would on a console.
   onLost() {
     toast(t('shell.pad_lost'), 3000);
-    const b = mode === tview && !$('.tq-start') && $('.tq [data-pad~="start"]:not(.on)');
+    const b = !!tview && mode === tview && !$('.tq-start') && $('.tq [data-pad~="start"]:not(.on)');
     if (b && shown(b) && !b.disabled) b.click();
   },
   onButton(k, phase) {
@@ -1504,6 +1590,7 @@ function sysButtons() {
       t('title.shake_title')),
     )), column(
     group('rules',
+    canSwitch() ? item(() => t('reboot_shell.switch_to_reboot'), () => { close(); switchRuleset('reboot'); }, t('reboot_shell.switch_to_reboot_tip')) : '',
     g ? item(() => t('title.talent_row', { mode: TALENT_MODES[talentMode] }), (b) => { const ks = Object.keys(TALENT_MODES); setTalentMode(ks[(ks.indexOf(talentMode) + 1) % ks.length]); b.textContent = t('title.talent_row', { mode: TALENT_MODES[talentMode] }); },
       t('title.talent_title')) : '',
     g ? item(() => ruleText('title.ageless_row', g.ageless, 'title.ageless_on'), (b) => { g.ageless = !g.ageless; b.textContent = ruleText('title.ageless_row', g.ageless, 'title.ageless_on'); },
@@ -3881,15 +3968,16 @@ async function cutIn(field, a, d, res, terrain) {
     cine.classList.add('enter'); cineFlash(); audio.playBgm('bgm-skirmish'); music = true;
     await sleep(600);
     await Promise.all([loadOfficerSprites([battle.side.a.id, battle.side.d.id]), loadTroopLooks(looks, troopLooks)]);
-    const where = { month: g.month, city: field.war.city }; tview.setPlace(where); // same season and place as the war map
-    await tview.ready(); // its painted ground (src/tacticalground.js)
+    const tv = getTview(), dv = getDview();
+    const where = { month: g.month, city: field.war.city }; tv.setPlace(where); // same season and place as the war map
+    await tv.ready(); // its painted ground (src/tacticalground.js)
     // Under the walls when either general is within two cells of the castle: the 单挑 is fought before the gate.
     const [cx, cy] = field.castle(), near = (u) => Math.max(Math.abs(u.x - cx), Math.abs(u.y - cy)) <= 2;
-    dview.setPlace({ ...where, siege: near(a) || near(d) ? { color: G.factionColor(field.faction('def')) ?? '#5a5a66', look: look({ side: 'def' }) } : null });
-    const back = mode; setMode(tview);
+    dv.setPlace({ ...where, siege: near(a) || near(d) ? { color: G.factionColor(field.faction('def')) ?? '#5a5a66', look: look({ side: 'def' }) } : null });
+    const back = mode; setMode(tv);
     // The cut-in's bars stay up while the field just laid compiles its shaders (prewarm).
-    const shown = async () => { await prewarm(tview); cine.hidden = true; };
-    await runTactical({ battle, hs, looks, troopLooks, view: tview, duel: duelStage(), audio, face, name, D, banner, message, profiles: (list) => battleProfiles(list, { [a.id]: field.faction(a.side), [d.id]: field.faction(d.side) }), warm: shown });
+    const shown = async () => { await prewarm(tv); cine.hidden = true; };
+    await runTactical({ battle, hs, looks, troopLooks, view: tv, duel: duelStage(), audio, face, name, D, banner, message, profiles: (list) => battleProfiles(list, { [a.id]: field.faction(a.side), [d.id]: field.faction(d.side) }), warm: shown });
     res.settle();
     cine.hidden = false; cine.className = 'enter'; cineFlash();
     restore(); setMode(back); await sleep(300); cine.hidden = true; document.body.classList.remove('cine'); audio.playBgm('bgm-battle'); music = false;
@@ -3899,16 +3987,17 @@ async function cutIn(field, a, d, res, terrain) {
 function duelStage() {
   const cine = $('#cine');
   return {
-    view: dview,
+    get view() { return getDview(); },
     async enter(battle, looks) {
+      const dv = getDview();
       cine.innerHTML = `<div class="bar top"></div><div class="bar bot"></div><div class="vsmark">${t('warui.vs_duel')}</div><div class="speed"></div><div class="flash"></div>`;
       cine.className = ''; cine.hidden = false; void cine.offsetWidth;
       cine.classList.add('enter'); cineFlash(); // the original only changes to the duel theme (bank31 $E35C), no clash
-      await sleep(220); setMode(dview);
-      await dview.enter(battle, looks, () => prewarm(dview));
+      await sleep(220); setMode(dv);
+      await dv.enter(battle, looks, () => prewarm(dv));
     },
     async exit() {
-      cineFlash(); await sleep(220); dview.abort(); setMode(tview);
+      cineFlash(); await sleep(220); dview?.abort(); setMode(getTview());
       cine.classList.remove('enter'); await sleep(350); cine.hidden = true;
     },
   };
@@ -4137,19 +4226,20 @@ async function quickTactical(aId = 38, dId = 51, terrain = 2, { month = g?.month
   g ||= G.newGame(4, 1, 3);
   const battle = new Tactical(g, aId, dId, terrain, G.rng(g), { human });
   await loadOfficerSprites([aId, dId]);
-  strategy.setSeason(month, true); tview.setPlace({ month, city }); dview.setPlace({ month, city, siege });
-  await tview.ready();
+  const tv = getTview(), dv = getDview();
+  strategy.setSeason(month, true); tv.setPlace({ month, city }); dv.setPlace({ month, city, siege });
+  await tv.ready();
   // a 白兵 is fought from the war screen; on the title screen the unit labels would stay hidden
   document.body.dataset.screen = 'war';
-  setMode(tview); document.body.classList.add('cine'); clear(); audio.playBgm('bgm-skirmish');
+  setMode(tv); document.body.classList.add('cine'); clear(); audio.playBgm('bgm-skirmish');
   const looks = human === 'a' ? { a: 'attacker', d: 'defender' } : { a: 'defender', d: 'attacker' };
   const held = (id) => G.officerTroops(id, g.cities.find((c) => c.officers.includes(id))?.faction);
   troopLooks ??= { a: held(aId), d: held(dId) };
   await loadTroopLooks(looks, troopLooks);
-  const res = await runTactical({ battle, hs: human, looks, troopLooks, view: tview, duel: duelStage(), audio, face, name, D, banner, message, profiles: battleProfiles, warm: () => prewarm(tview) });
+  const res = await runTactical({ battle, hs: human, looks, troopLooks, view: tv, duel: duelStage(), audio, face, name, D, banner, message, profiles: battleProfiles, warm: () => prewarm(tv) });
   document.body.classList.remove('cine'); return res;
 }
-window.__game = { ruleset: ACTIVE_RULESET, qualityIdle, get g() { return g; }, get mode() { return document.body.dataset.screen; }, io, G, audio, strategy, tview, get war() { return war; }, get warNav() { return warNav; }, get warRoster() { return warRoster; }, pad: { get state() { return { zone: (z => z instanceof Element ? z.className || z.tagName : z)(padZone()), cur: { ...cur, hit: undefined }, input: document.body.dataset.input, family: pad.family, confirm: pad.confirm }; } }, debug: { renderer, quality, hud: () => hud(), addLog: (x) => addLog(x), cycleDock: (d) => commandDock.cycle?.(d), holdCommand: (on) => { busy = !!on; }, setupWar, fieldWar, cutIn, quickTactical, settleMenu, duelView: dview, post, show: (k) => setMode({ strategy, tview, dview }[k]) } };
+window.__game = { ruleset: ACTIVE_RULESET, qualityIdle, get g() { return g; }, get mode() { return document.body.dataset.screen; }, io, G, audio, strategy, get tview() { return getTview(); }, get war() { return war; }, get warNav() { return warNav; }, get warRoster() { return warRoster; }, pad: { get state() { return { zone: (z => z instanceof Element ? z.className || z.tagName : z)(padZone()), cur: { ...cur, hit: undefined }, input: document.body.dataset.input, family: pad.family, confirm: pad.confirm }; } }, debug: { renderer, quality, hud: () => hud(), addLog: (x) => addLog(x), cycleDock: (d) => commandDock.cycle?.(d), holdCommand: (on) => { busy = !!on; }, setupWar, fieldWar, cutIn, quickTactical, settleMenu, get duelView() { return getDview(); }, post, show: (k) => setMode(k === 'strategy' ? strategy : k === 'tview' ? getTview() : k === 'dview' ? getDview() : undefined) } };
 // A fresh start shows the boot splash first (not a record loading, nor back from 记录编辑); the title, and its music, start
 // when it is over. Pages driven by Playwright (navigator.webdriver: the tests and capture tools, which go straight to their
 // scene through the debug hooks) start at the title unless they ask for the splash with window.__splash = true.
@@ -4161,4 +4251,5 @@ window.__game = { ruleset: ACTIVE_RULESET, qualityIdle, get g() { return g; }, g
     if (artUnchosen()) await chooseArtFirst();
     title();
   }
+}
 }
