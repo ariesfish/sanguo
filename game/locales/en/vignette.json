@@ -1,0 +1,13 @@
+{
+ "vignette.record_digits": "",
+ "vignette.record_months": "",
+ "vignette.record_year": "{y}",
+ "vignette.record_month": "M{m}",
+ "vignette.record_mark": "",
+ "vignette.click_skip": "Click to skip",
+ "vignette.key_skip": "Enter / Space to skip",
+ "vignette.books_spent": "{n} orders spent",
+ "vignette.books_spent.one": "{n} order spent",
+ "vignette.books_left": "{n} left",
+ "vignette.books_out": "No orders left this month"
+}

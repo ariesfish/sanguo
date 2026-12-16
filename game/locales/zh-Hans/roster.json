@@ -1,0 +1,20 @@
+{
+ "roster.aria": "我军武将",
+ "roster.title": "我军武将名单",
+ "roster.title_key": "我军武将名单（N）",
+ "roster.head": "我军 <b>{n}</b>",
+ "roster.badge_qimen": "奇",
+ "roster.badge_hold": "困",
+ "roster.badge_ambush": "伏",
+ "roster.badge_castle": "城",
+ "roster.badge_attack": "攻",
+ "roster.days_left": "{what}（余{n}日）",
+ "roster.qimen_idle": "{what}（余{n}日，诸葛亮不在场）",
+ "roster.at": "所在：{place}",
+ "roster.in_castle": "驻守城池",
+ "roster.can_attack": "相邻有敌将可攻击",
+ "roster.commander": "总大将 {who}",
+ "roster.row": "{who}　兵 {troops}　体 {hp}/{max}",
+ "roster.row_badges": "{row}　{badges}",
+ "roster.again": "再点一次居中定位"
+}

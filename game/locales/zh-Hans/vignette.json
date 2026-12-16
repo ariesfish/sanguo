@@ -1,0 +1,12 @@
+{
+ "vignette.record_digits": "〇一二三四五六七八九",
+ "vignette.record_months": "正,二,三,四,五,六,七,八,九,十,十一,十二",
+ "vignette.record_year": "{y}年",
+ "vignette.record_month": "{m}月",
+ "vignette.record_mark": "记",
+ "vignette.click_skip": "点击跳过",
+ "vignette.key_skip": "按 Enter／空格跳过",
+ "vignette.books_spent": "消耗命令书 {n} 张",
+ "vignette.books_left": "剩 {n} 张",
+ "vignette.books_out": "本月命令书用尽"
+}

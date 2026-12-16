@@ -1,0 +1,22 @@
+{
+ "roster.aria": "Our officers",
+ "roster.title": "Our officers",
+ "roster.title_key": "Our officers (N)",
+ "roster.head": "Officers <b>{n}</b>",
+ "roster.badge_qimen": "Maze",
+ "roster.badge_hold": "Held",
+ "roster.badge_ambush": "Amb",
+ "roster.badge_castle": "Fort",
+ "roster.badge_attack": "Atk",
+ "roster.days_left": "{what} ({n} days left)",
+ "roster.days_left.one": "{what} (1 day left)",
+ "roster.qimen_idle": "{what} ({n} days left, Zhuge Liang gone)",
+ "roster.qimen_idle.one": "{what} (1 day left, Zhuge Liang gone)",
+ "roster.at": "At a {place}",
+ "roster.in_castle": "Holding the castle",
+ "roster.can_attack": "Enemy adjacent: can attack",
+ "roster.commander": "Commander {who}",
+ "roster.row": "{who} · Troops {troops} · HP {hp}/{max}",
+ "roster.row_badges": "{row} · {badges}",
+ "roster.again": "Click again to center on him"
+}

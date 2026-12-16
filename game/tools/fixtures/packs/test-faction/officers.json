@@ -1,0 +1,13 @@
+{
+  "add": [
+    { "key": "gou_jian", "like": "sun_ce", "city": "kuai_ji", "war": 80, "int": 75, "virtue": 85, "loyalty": 100 },
+    { "key": "fan_li", "like": "zhou_yu", "city": "kuai_ji", "int": 95 },
+    { "key": "wen_zhong", "like": "gu_yong", "city": "yu_zhang" },
+    { "key": "xi_shi", "like": "lu_xun", "city": "kuai_ji", "appear": "search", "year": 190 },
+    { "key": "wu_zixu", "like": "taishi_ci", "appear": "join", "faction": "yue", "year": 191 }
+  ],
+  "edit": [
+    { "officer": "guan_yu", "war": 100 },
+    { "officer": "zhang_fei", "city": "jian_an" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+ "terrain.forest": "林",
+ "terrain.sand": "沙",
+ "terrain.plain": "平/村",
+ "terrain.river": "河",
+ "terrain.mountain": "山",
+ "terrain.castle": "城",
+ "terrain.plain_ground": "平地",
+ "terrain.sand_ground": "沙地",
+ "terrain.village": "村"
+}

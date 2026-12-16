@@ -1,0 +1,31 @@
+{
+  "name": "east",
+  "note": "The strip east of the original board (the east-extension plan of 2026-11-17): lon 125–132.4 at the original's latitudes. Coast and rivers from Natural Earth 10m (public domain); ranges are ridge lines through the named peaks. The Yalu is left out: its mouth lies on the original board, which has none.",
+  "box": [125.0, 132.4, 20.0, 43.0],
+  "review": [128.2, 37.0],
+  "rangeScale": [0.55, 0.75],
+  "coast": [0.2, 0.4],
+  "minArea": 0.012,
+  "tolerance": 0.03,
+  "rivers": [
+    { "source": "Han", "key": "han_river_korea", "w": 0.05 },
+    { "source": "Namhan", "key": "south_han_river", "w": 0.04 },
+    { "source": "Nakdong", "key": "nakdong_river", "w": 0.05 },
+    { "source": "Tumen", "key": "tumen_river", "w": 0.05 }
+  ],
+  "lakes": [],
+  "ranges": [
+    { "key": "changbai_mountains", "h": 1.0, "r": 0.45, "pts": [[127.6, 41.7], [128.08, 42.0], [128.6, 42.3]] },
+    { "key": "hamgyong_mountains", "h": 0.85, "r": 0.4, "pts": [[127.6, 40.6], [128.4, 40.9], [129.2, 41.4], [129.7, 42.0]] },
+    { "key": "rangrim_mountains", "h": 0.8, "r": 0.4, "pts": [[126.9, 41.4], [126.95, 40.8], [127.1, 40.1]] },
+    { "key": "taebaek_mountains", "h": 0.75, "r": 0.35, "pts": [[127.6, 39.3], [128.3, 38.4], [128.8, 37.6], [129.1, 36.9], [129.2, 36.2]] },
+    { "key": "sobaek_mountains", "h": 0.7, "r": 0.35, "pts": [[128.5, 36.95], [128.0, 36.6], [127.75, 36.0], [127.6, 35.5]] },
+    { "key": "mount_jiri", "h": 0.7, "r": 0.3, "pts": [[127.45, 35.2], [127.73, 35.34]] },
+    { "key": "mount_halla", "h": 0.6, "r": 0.25, "pts": [[126.42, 33.34], [126.53, 33.36], [126.66, 33.38]] },
+    { "key": "kyushu_mountains", "h": 0.85, "r": 0.4, "pts": [[131.62, 33.12], [131.35, 32.83], [131.1, 32.31], [130.87, 31.93]] },
+    { "key": "aso_kuju", "h": 0.7, "r": 0.3, "pts": [[131.24, 33.09], [131.1, 32.88]] },
+    { "key": "tsukushi_mountains", "h": 0.5, "r": 0.3, "pts": [[130.37, 33.43], [130.62, 33.45], [130.93, 33.48]] },
+    { "key": "mount_unzen", "h": 0.45, "r": 0.18, "pts": [[130.25, 32.75], [130.32, 32.77]] },
+    { "key": "chugoku_mountains", "h": 0.6, "r": 0.3, "pts": [[131.5, 34.35], [131.95, 34.6], [132.4, 34.85]] }
+  ]
+}

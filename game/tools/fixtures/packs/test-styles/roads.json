@@ -1,0 +1,11 @@
+[
+  ["edo", "hakone"],
+  ["hakone", "kyoto"],
+  ["edo", "sendai"],
+  ["kyoto", "hakata"],
+  ["hakata", "gyeongju"],
+  ["gyeongju", "hanseong"],
+  ["hanseong", "cheollyeong"],
+  ["cheollyeong", "pyongyang"],
+  ["pyongyang", "liao_dong"]
+]

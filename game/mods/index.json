@@ -1,0 +1,11 @@
+[
+  {
+    "id": "sample-cities",
+    "name": {
+      "zh-Hans": "加城样例",
+      "en": "Sample: more cities"
+    },
+    "version": "1.0.0",
+    "author": "Three Kingdoms HD-2D"
+  }
+]

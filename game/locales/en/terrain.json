@@ -1,0 +1,11 @@
+{
+ "terrain.forest": "Forest",
+ "terrain.sand": "Sand",
+ "terrain.plain": "Plain/Village",
+ "terrain.river": "River",
+ "terrain.mountain": "Mountain",
+ "terrain.castle": "Castle",
+ "terrain.plain_ground": "Plain",
+ "terrain.sand_ground": "Sand",
+ "terrain.village": "Village"
+}

@@ -1,0 +1,130 @@
+[
+ {
+  "id": 0,
+  "key": "short_sword"
+ },
+ {
+  "id": 1,
+  "key": "flying_sword"
+ },
+ {
+  "id": 2,
+  "key": "long_sword"
+ },
+ {
+  "id": 3,
+  "key": "breaker_sword"
+ },
+ {
+  "id": 4,
+  "key": "great_sword"
+ },
+ {
+  "id": 5,
+  "key": "qinggang_sword"
+ },
+ {
+  "id": 6,
+  "key": "yitian_sword"
+ },
+ {
+  "id": 7,
+  "key": "seven_star_sword"
+ },
+ {
+  "id": 8,
+  "key": "naginata"
+ },
+ {
+  "id": 9,
+  "key": "brow_glaive"
+ },
+ {
+  "id": 10,
+  "key": "trident_glaive"
+ },
+ {
+  "id": 11,
+  "key": "hook_glaive"
+ },
+ {
+  "id": 12,
+  "key": "crescent_glaive"
+ },
+ {
+  "id": 13,
+  "key": "phoenix_glaive"
+ },
+ {
+  "id": 14,
+  "key": "dragon_fang_glaive"
+ },
+ {
+  "id": 15,
+  "key": "guan_wang_glaive"
+ },
+ {
+  "id": 16,
+  "key": "spear"
+ },
+ {
+  "id": 17,
+  "key": "twin_halberds"
+ },
+ {
+  "id": 18,
+  "key": "hook_spear"
+ },
+ {
+  "id": 19,
+  "key": "battle_axe"
+ },
+ {
+  "id": 20,
+  "key": "twin_hook_spear"
+ },
+ {
+  "id": 21,
+  "key": "sky_piercer"
+ },
+ {
+  "id": 22,
+  "key": "wolf_fang_spear"
+ },
+ {
+  "id": 23,
+  "key": "serpent_spear"
+ },
+ {
+  "id": 24,
+  "key": "silk_kerchief"
+ },
+ {
+  "id": 25,
+  "key": "gauntlets"
+ },
+ {
+  "id": 26,
+  "key": "helmet"
+ },
+ {
+  "id": 27,
+  "key": "hard_leather"
+ },
+ {
+  "id": 28,
+  "key": "crane_cloak"
+ },
+ {
+  "id": 29,
+  "key": "plate_armor"
+ },
+ {
+  "id": 30,
+  "key": "sage_robe"
+ },
+ {
+  "id": 31,
+  "key": "dragon_scale_armor"
+ }
+]

@@ -1,0 +1,10 @@
+{
+  "add": [
+    { "key": "kuai_ji", "lon": 120.43, "lat": 29.75, "tier": "major", "like": "jian_an", "faction": "yue", "calamity": "flood" },
+    { "key": "yu_zhang", "lon": 115.44, "lat": 28.98, "tier": "county", "like": "chang_sha", "faction": "yue" },
+    { "key": "he_pu", "lon": 109.3, "lat": 21.85, "tier": "county", "like": "yu_lin", "calamity": "drought" }
+  ],
+  "edit": [
+    { "city": "jian_an", "faction": "yue", "gold": 900 }
+  ]
+}

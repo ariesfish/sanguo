@@ -1,0 +1,17 @@
+{
+ "tacticalcore.cmd_advance": "前进",
+ "tacticalcore.cmd_retreat": "后退",
+ "tacticalcore.cmd_wait": "待机",
+ "tacticalcore.cmd_surround": "包围",
+ "tacticalcore.tactic_bind": "咒缚",
+ "tacticalcore.tactic_taunt": "挑发",
+ "tacticalcore.tactic_xbow": "强弩",
+ "tacticalcore.tactic_morale": "士气向上",
+ "tacticalcore.tactic_fire": "火矢",
+ "tacticalcore.tactic_blast": "爆炎",
+ "tacticalcore.formation_long_snake": "长蛇",
+ "tacticalcore.formation_wild_geese": "雁行",
+ "tacticalcore.formation_wedge": "锥行",
+ "tacticalcore.formation_fish_scale": "鱼鳞",
+ "tacticalcore.cannot_use": "无法使用"
+}

@@ -1,0 +1,23 @@
+{
+ "map.vmark_rice_shop": "米",
+ "map.vmark_weapon_shop": "武",
+ "map.vmark_hospital": "医",
+ "map.vmark_village": "村",
+ "map.banner_rice_shop": "米",
+ "map.banner_weapon_shop": "武",
+ "map.banner_hospital": "医",
+ "map.cell_forest": "林",
+ "map.cell_sand": "沙",
+ "map.cell_plain": "平",
+ "map.cell_river": "河",
+ "map.cell_mountain": "山",
+ "map.cell_castle": "城",
+ "map.cell_village": "村",
+ "map.mini": "小地图（M）",
+ "map.mini_open": "小地图 ▾",
+ "map.mini_shut": "小地图 ▸",
+ "map.edge_tip": "边缘滚屏：鼠标停在窗口边缘时平移画面，默认关",
+ "map.edge_on": "边缘滚屏 开",
+ "map.edge_off": "边缘滚屏 关",
+ "map.tag_officers": "·{n}将"
+}

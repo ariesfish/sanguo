@@ -1,0 +1,8 @@
+{
+  "pack.name": "加城样例",
+  "pack.description": "在原版地图上加会稽、豫章两座郡城和三条路，作为写数据包的范本。",
+  "city.kuai_ji": "会稽",
+  "seat.kuai_ji": "山阴（绍兴）",
+  "city.yu_zhang": "豫章",
+  "seat.yu_zhang": "南昌"
+}

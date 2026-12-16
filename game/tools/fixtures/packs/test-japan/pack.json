@@ -1,0 +1,9 @@
+{
+  "id": "test-japan",
+  "version": "1.0.0",
+  "author": "tests",
+  "game": 2,
+  "regions": [
+    "japan"
+  ]
+}

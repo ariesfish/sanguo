@@ -1,0 +1,10 @@
+{
+ "warreport.killed": "Killed",
+ "warreport.cornered": "No escape: killed",
+ "warreport.ronin": "Ronin ({city})",
+ "warreport.captured": "Captured, joined",
+ "warreport.captured_in": "Captured, joined ({city})",
+ "warreport.retreated_to": "Retreated to {city}",
+ "warreport.went_to": "Moved to {city}",
+ "warreport.survived": "Survived"
+}

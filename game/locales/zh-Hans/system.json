@@ -1,0 +1,20 @@
+{
+ "system.lang_row": "文字 {lang}{later}",
+ "system.lang_row_later": "（回到标题后）",
+ "system.lang_tip": "简体、繁体（台湾标准）或英文（English）。在标题画面切换立即生效；游戏中切换，回到标题画面后生效，不影响进度与记录",
+ "system.lang_same": "文字仍为{lang}",
+ "system.lang_later": "回到标题画面后改为{lang}",
+ "system.packs": "数据包",
+ "system.pack_apart": "装了数据包的记录与本体分开存放，互不影响。",
+ "system.pack_own": "自己的包：把文件夹放进「文稿/Three Kingdoms HD-2D/mods」后再打开这里。",
+ "system.pack_base": "本体",
+ "system.pack_local": "文稿",
+ "system.pack_none": "不装数据包",
+ "system.cancel": "取消",
+ "system.pack_save_failed": "无法保存选择",
+ "system.pack_failed_title": "数据包未能载入",
+ "system.pack_failed": "数据包「{pack}」有 {n} 处问题，这次按本体开始。",
+ "system.pack_failed_more": "另有 {n} 处。",
+ "system.pack_never": "以后不再载入",
+ "system.pack_ok": "知道了"
+}

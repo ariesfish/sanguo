@@ -1,0 +1,21 @@
+{
+ "system.lang_row": "Language: {lang}{later}",
+ "system.lang_row_later": " (at title)",
+ "system.lang_tip": "Simplified Chinese, Traditional Chinese (Taiwan) or English. On the title screen a change applies at once; in a game it applies when you return to the title screen, and leaves your progress and records alone",
+ "system.lang_same": "Language stays {lang}",
+ "system.lang_later": "Changes to {lang} back at the title screen",
+ "system.packs": "Data packs",
+ "system.pack_apart": "Records made with a data pack are kept apart from the base game's.",
+ "system.pack_own": "Your own packs: put the folder in \"Documents/Three Kingdoms HD-2D/mods\", then open this again.",
+ "system.pack_base": "Base game",
+ "system.pack_local": "Documents",
+ "system.pack_none": "No data pack",
+ "system.cancel": "Cancel",
+ "system.pack_save_failed": "Couldn't save the choice",
+ "system.pack_failed_title": "Data pack not loaded",
+ "system.pack_failed": "The data pack \"{pack}\" has {n} problems, so this time the base game starts.",
+ "system.pack_failed.one": "The data pack \"{pack}\" has {n} problem, so this time the base game starts.",
+ "system.pack_failed_more": "{n} more.",
+ "system.pack_never": "Don't load it again",
+ "system.pack_ok": "OK"
+}

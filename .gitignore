@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+game/desktop/app/
+game/desktop/release/
+game/vendor/
+# Original-game audio is never part of this repository.
+game/assets/audio/original/
+game/assets/audio/remix/
+*.nes
+*.nsf
+# The binary assets are published only as the Release asset pack (unzip it here; ASSETS.sha256 lists every file).
+game/assets/**/*.webp
+game/assets/**/*.png
+game/assets/**/*.jpg
+game/assets/**/*.glb
+game/assets/**/*.bin
+game/assets/**/*.mp3
+game/desktop/build/*.png
+game/desktop/build/*.icns
+game/desktop/build/*.ico
+/ASSETS-README.txt
+# Agent local runtime artifacts (keep .dev/ specs & drafts tracked in git)
+.dev/worktrees/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

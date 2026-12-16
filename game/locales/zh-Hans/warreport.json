@@ -1,0 +1,10 @@
+{
+ "warreport.killed": "阵亡",
+ "warreport.cornered": "无路可退，身亡",
+ "warreport.ronin": "下野（{city}）",
+ "warreport.captured": "被俘归顺",
+ "warreport.captured_in": "被俘归顺（{city}）",
+ "warreport.retreated_to": "退往{city}",
+ "warreport.went_to": "前往{city}",
+ "warreport.survived": "生还"
+}

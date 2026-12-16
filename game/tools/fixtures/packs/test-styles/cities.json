@@ -1,0 +1,13 @@
+{
+  "add": [
+    { "key": "edo", "lon": 139.69, "lat": 35.69, "tier": "capital", "style": "japan", "like": "luo_yang" },
+    { "key": "kyoto", "lon": 135.77, "lat": 35.01, "tier": "major", "style": "japan", "like": "jian_ye" },
+    { "key": "sendai", "lon": 140.87, "lat": 38.27, "tier": "county", "style": "japan", "like": "chang_sha" },
+    { "key": "hakone", "lon": 138.6, "lat": 35.3, "tier": "pass", "style": "japan", "like": "xi_ping_guan" },
+    { "key": "hanseong", "lon": 126.98, "lat": 37.57, "tier": "capital", "style": "korea", "like": "qing_zhou" },
+    { "key": "pyongyang", "lon": 125.75, "lat": 39.03, "tier": "major", "style": "korea", "like": "you_zhou" },
+    { "key": "gyeongju", "lon": 129.2, "lat": 35.85, "tier": "county", "style": "korea", "like": "chang_sha" },
+    { "key": "cheollyeong", "lon": 127.6, "lat": 38.9, "tier": "pass", "style": "korea", "like": "xi_ping_guan" },
+    { "key": "hakata", "lon": 130.42, "lat": 33.58, "tier": "major", "like": "jian_ye" }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "add": [
+    { "key": "gou_jian", "like": "sun_ce", "city": "kuai_ji", "war": 80, "int": 75, "virtue": 85, "loyalty": 100 },
+    { "key": "yue_nv", "like": "gan_ning", "look": "f-sword", "city": "kuai_ji", "war": 92, "weapon": 2 },
+    { "key": "xi_shi", "like": "lu_xun", "look": "f-spear", "city": "kuai_ji", "weapon": 16 },
+    { "key": "zheng_dan", "like": "taishi_ci", "look": "f-blade", "city": "yu_zhang", "weapon": 9 }
+  ]
+}

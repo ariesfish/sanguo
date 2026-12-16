@@ -1,0 +1,10 @@
+[
+  ["edo", "kyoto"],
+  ["kyoto", "hakata"],
+  ["edo", "sendai"],
+  ["sendai", "sapporo"],
+  ["hakata", "hanseong"],
+  ["hanseong", "liao_dong"],
+  ["harbin", "liao_dong"],
+  ["xilingol", "you_zhou"]
+]

@@ -1,0 +1,7 @@
+{
+  "add": [
+    { "key": "fukuoka", "lon": 130.42, "lat": 33.58, "tier": "major", "like": "jian_ye" },
+    { "key": "miyazaki", "lon": 131.4, "lat": 31.92, "tier": "county", "like": "chang_sha" },
+    { "key": "jeju", "lon": 126.53, "lat": 33.45, "tier": "county", "like": "yu_lin" }
+  ]
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="vignettes.title"></title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="src/ui.css">
+<style>
+  /* Dev preview of every 命令演出 scene, live, at the in-game size. Not linked from the game. */
+  html, body { overflow: auto; }
+  body { padding: 24px; }
+  h1 { font: 32px var(--brush); letter-spacing: 4px; margin: 0 0 4px; color: #fff3d6; }
+  .note { color: var(--dim); margin: 0 0 18px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 344px); gap: 18px; }
+  .cell { position: relative; }
+  .cell h2 { margin: 0 0 6px; font: 600 14px var(--serif); color: var(--gold); letter-spacing: 2px; }
+  .cell .vig { position: relative; clip-path: none; }
+  .bar { margin-bottom: 14px; display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<h1 data-i18n="vignettes.heading"></h1>
+<p class="note" data-i18n="vignettes.note"></p>
+<div class="bar"><button class="btn" id="flow" data-i18n="vignettes.play_flow"></button></div>
+<div class="grid" id="grid"></div>
+<div class="panel" id="stage" style="position:relative;width:340px;height:300px;margin-top:24px"></div>
+<script type="module">
+import './src/lang.js'; // first: the page's language (系统 → 文字 or ?lang=), and 繁體 converts as the game does
+import { t, nameOf } from './src/core/i18n.js';
+import { sceneFrame, playVignette, recordText } from './src/vignette.js';
+// The markup holds no text: each [data-i18n] element gets its message.
+for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
+// Each scene with the names its sample caption shows, as the game fills them in (locales/*/vignettes.json).
+const who = (k) => nameOf('officer', k), JI = { city: nameOf('city', 'ji_zhou') };
+const SCENES = [['land'], ['industry'], ['pop'], ['disaster'], ['record'], ['conscript'], ['march', JI], ['move', JI], ['search'], ['scout', JI],
+  ['reward', { who: who('zhang_fei') }], ['alms'], ['rice-buy'], ['rice-sell'], ['treasure'], ['hospital', { who: who('guan_yu') }], ['school', { who: who('zhang_fei') }],
+  ['weapons', { who: who('guan_yu'), item: nameOf('equip', 'crescent_glaive') }], ['ally', { house: who('yuan_shao') }], ['poach', { who: who('zhang_liao') }], ['discord', { who: who('lv_bu') }]]
+  .map(([id, vars]) => { const k = id.replace('-', '_'); return [id, t(`vignettes.scene_${k}`), t(`vignettes.cap_${k}`, vars)]; });
+await document.fonts.load('19px "Ma Shan Zheng"');
+const text = recordText(189, 0, who('liu_bei')), cells = [];
+for (const [id, label] of SCENES) {
+  const cv = document.createElement('canvas');
+  const box = document.createElement('div'); box.className = 'cell';
+  box.innerHTML = `<h2>${label}</h2><div class="vig"><div class="vig-frame"></div></div>`;
+  box.querySelector('.vig-frame').append(cv); document.getElementById('grid').append(box); cells.push([id, cv]);
+}
+const t0 = performance.now();
+// Every scene replays every 4 s so it can be watched more than once.
+const tick = async () => { const t = (performance.now() - t0) / 1000 % 4; for (const [id, cv] of cells) await sceneFrame(id, t, cv, text); requestAnimationFrame(tick); };
+tick();
+document.getElementById('flow').onclick = async (e) => {
+  e.target.disabled = true; const stage = document.getElementById('stage');
+  for (const [id, , cap] of SCENES) { stage.scrollIntoView({ block: 'center' }); await playVignette({ scene: id, caption: cap, force: true, text: id === 'record' ? text : null }); await new Promise((r) => setTimeout(r, 300)); }
+  e.target.disabled = false;
+};
+</script>
+</body>
+</html>

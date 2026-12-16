@@ -1,0 +1,84 @@
+{
+  "name": "north",
+  "note": "The strip north of the original board (the Japan-block plan of 2026-11-17): lon 97.5–125, lat 43–46, loaded with japan so the table stays one rectangle. Dry country and uplands follow the original's own (src/china.js aridity, plateaus). Coast and rivers from Natural Earth 10m (public domain); the rivers that run on south into the original are left out (it has none there).",
+  "box": [
+    97.5,
+    125.0,
+    43.0,
+    46.0
+  ],
+  "review": [
+    112.0,
+    44.5
+  ],
+  "rangeScale": [
+    0.85,
+    1.1
+  ],
+  "minArea": 0.012,
+  "tolerance": 0.03,
+  "china": true,
+  "rivers": [
+    {
+      "source": "Di’er Songhua",
+      "key": "second_songhua_river",
+      "w": 0.05
+    },
+    {
+      "source": "Songhua",
+      "key": "songhua_river",
+      "w": 0.06
+    }
+  ],
+  "lakes": [],
+  "ranges": [
+    {
+      "key": "greater_khingan",
+      "h": 0.7,
+      "r": 0.45,
+      "pts": [
+        [
+          117.8,
+          43.3
+        ],
+        [
+          118.8,
+          44.2
+        ],
+        [
+          119.8,
+          45.2
+        ],
+        [
+          120.6,
+          45.95
+        ]
+      ]
+    },
+    {
+      "key": "gobi_altai",
+      "h": 0.55,
+      "r": 0.4,
+      "pts": [
+        [
+          99.0,
+          44.8
+        ],
+        [
+          100.5,
+          44.5
+        ],
+        [
+          102.0,
+          43.9
+        ],
+        [
+          103.5,
+          43.4
+        ]
+      ]
+    }
+  ],
+  "clipMargin": 0.5,
+  "joinRivers": 0.08
+}

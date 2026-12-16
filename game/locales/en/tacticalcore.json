@@ -1,0 +1,17 @@
+{
+ "tacticalcore.cmd_advance": "Advance",
+ "tacticalcore.cmd_retreat": "Retreat",
+ "tacticalcore.cmd_wait": "Hold",
+ "tacticalcore.cmd_surround": "Surround",
+ "tacticalcore.tactic_bind": "Bind",
+ "tacticalcore.tactic_taunt": "Taunt",
+ "tacticalcore.tactic_xbow": "Crossbows",
+ "tacticalcore.tactic_morale": "Rally",
+ "tacticalcore.tactic_fire": "Flame Arrows",
+ "tacticalcore.tactic_blast": "Firebomb",
+ "tacticalcore.formation_long_snake": "Serpent",
+ "tacticalcore.formation_wild_geese": "Wild Geese",
+ "tacticalcore.formation_wedge": "Wedge",
+ "tacticalcore.formation_fish_scale": "Fish Scale",
+ "tacticalcore.cannot_use": "Cannot use"
+}

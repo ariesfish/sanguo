@@ -1,0 +1,21 @@
+{
+ "sortie.no_target": "<em>没有相邻的敌城或空城</em>",
+ "sortie.where": "进攻哪座城？",
+ "sortie.empty_city": "空城",
+ "sortie.allied": "<em>与该势力有同盟</em>　可在「谋 → 同盟」中废除",
+ "sortie.who": "出阵{city}：选择武将（最多10人）",
+ "sortie.summary": "出阵兵力 <b>{troops}</b>　留守 {stay}",
+ "sortie.stay": "{n}将 {troops}兵",
+ "sortie.stay_none": "<em>无（空城）</em>",
+ "sortie.commander": "任命总大将（总大将败走则全军败北）",
+ "sortie.supplies": "携带军资",
+ "sortie.supplies_note": "米尽即败北；金用于战场村落（买米、治疗），米店也可卖米换金。",
+ "sortie.upkeep": "每日耗米约 <b>{per}</b>，可支撑 {days}（战事最长30日）　城中留金 {gold}　米 {rice}",
+ "sortie.days_30": "30日以上",
+ "sortie.days": "{n}日",
+ "sortie.log": "{who} 率 {n} 将出阵{city}",
+ "sortie.log_ruler": "君主亲征：{who} 率 {n} 将出阵{city}",
+ "sortie.taken": "占领{city}",
+ "sortie.taken_log": "<strong>无血占领{city}</strong>",
+ "sortie.advance": "{who}率{n}将，向{city}进军！"
+}
