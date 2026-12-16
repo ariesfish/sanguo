@@ -1,0 +1,7 @@
+{
+ "reboot_rules.err_classic_in_reboot": "This is a Classic ruleset save and cannot be loaded in the 150-scale Reboot ruleset. Switch to Classic mode to open it.",
+ "reboot_rules.err_reboot_in_classic": "This is a 150-scale Reboot ruleset save and cannot be loaded in Classic mode. Switch to the Reboot ruleset to open it.",
+ "reboot_rules.err_unknown_ruleset": "Unknown ruleset save format.",
+ "reboot_rules.save_damaged": "The Reboot save record is damaged and cannot be read.",
+ "reboot_rules.save_newer": "This save was written by a newer Reboot schema version and cannot be read."
+}

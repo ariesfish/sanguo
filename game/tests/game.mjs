@@ -20,8 +20,8 @@ const freePort = () => new Promise((resolve, reject) => {
 // with the game booted and muted (?mute); `query` adds parameters, e.g. '&flat' for the flat war map (3D is the default), and `save` (a
 // record from saveCampaign) is put in the page's save slot 1 before the game boots, for resumeCampaign; `setup(context)` runs before
 // that boot too (stored settings, network routes, listeners).
-export async function startGame({ width = 1280, height = 800 } = {}) {
-  const port = await freePort(), url = `http://localhost:${port}/game/?mute`;
+export async function startGame({ width = 1280, height = 800, ruleset = 'classic' } = {}) {
+  const port = await freePort(), url = `http://localhost:${port}/game/?mute&ruleset=${ruleset}`;
   const server = spawn(process.env.PYTHON || 'python3', ['game/tools/serve.py', String(port)], { cwd: ROOT, stdio: 'ignore' });
   for (let i = 0; ; i++) {
     try { if ((await fetch(url)).ok) break; } catch {}

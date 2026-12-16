@@ -59,6 +59,7 @@ export function setAlliance(g, a, b, v) {
 // A pasted or imported record: enough shape to be a game the editor and the game can open.
 export function checkRecord(g) {
   if (!g || typeof g !== 'object') return t('saveedit.not_record');
+  if (g.ruleset === 'reboot') return t('reboot_rules.err_reboot_in_classic');
   if (!Array.isArray(g.officers) || !Array.isArray(g.cities) || !Array.isArray(g.factions)) return t('saveedit.missing_parts');
   const n = data()?.cities.length ?? 30; // 30, or the pack's count (core/pack.js)
   if (g.cities.length !== n) return t('saveedit.city_count', { n: g.cities.length, want: n });

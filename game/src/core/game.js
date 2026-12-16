@@ -789,7 +789,7 @@ const read = (k) => { try { return parse(localStorage.getItem(k)); } catch { ret
 // SAVE_VERSION, so a record read some other way (the editor's 导入 of an exported file) is never stamped current unmigrated.
 function lift(g) { g.version ??= 1; while (g.version < SAVE_VERSION) MIGRATIONS[g.version++](g); }
 export function upgrade(g) {
-  if (!g || typeof g !== 'object') return null;
+  if (!g || typeof g !== 'object' || g.ruleset === 'reboot') return null;
   try { lift(g); } catch { return null; }
   const ok = g.version === SAVE_VERSION && Number.isInteger(g.year) && Number.isInteger(g.month) && Number.isInteger(g.player)
     && Array.isArray(g.officers) && Array.isArray(g.factions) && Array.isArray(g.cities) && g.cities.length === (D?.cities.length ?? 30) && g.cities.every((c) => Array.isArray(c?.officers))
@@ -827,12 +827,15 @@ export function unreadable(slot) {
   let raw = null; try { raw = localStorage.getItem(slotKey(slot)); } catch {}
   if (!raw || load(slot)) return null;
   const g = parse(raw);
+  if (g?.ruleset === 'reboot') return t('reboot_rules.err_reboot_in_classic');
   return packMismatch(g) ?? (Number.isInteger(g?.version) && g.version > SAVE_VERSION ? t('rules.save_newer') : t('rules.save_damaged'));
 }
 export function load(slot) {
   migrate();
   let raw = null; try { raw = localStorage.getItem(slotKey(slot)); } catch {}
-  let g = upgrade(parse(raw));
+  const parsed = parse(raw);
+  if (parsed?.ruleset === 'reboot') return null; // never fall back to an older classic :bak when a reboot record sits in the slot
+  let g = upgrade(parsed);
   if (!g && raw && (g = upgrade(read(bakKey(slot))))) fromBak.add(g); // an empty slot stays empty
   if (g) { g.slot = slot; registerClones(g); }
   return g;
@@ -907,7 +910,8 @@ export function loadQuick() {
   let raw = null; try { raw = localStorage.getItem(QUICK_KEY); } catch {}
   if (!raw) return null;
   const parsed = parse(raw);
-  // An unknown future layout is not a damaged record: do not silently offer an older backup in its place.
+  // An unknown future layout or reboot ruleset record is not a damaged classic record: do not silently restore :bak.
+  if (parsed?.ruleset === 'reboot') return null;
   if (Number.isInteger(parsed?.version) && parsed.version > SAVE_VERSION) return null;
   let g = quickUpgrade(parsed), backup = false;
   if (!g && (g = quickUpgrade(read(QUICK_BAK)))) backup = true;

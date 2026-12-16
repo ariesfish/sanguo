@@ -33,6 +33,7 @@ import { FLAT_INSET } from './warmap2d.js';
 import { PHONE, phoneTouch, cityFold, hint } from './phone.js';
 import { unitCard } from './warcard.js';
 import * as G from './core/game.js';
+import { resolveRuleset } from './core/reboot/ruleset.js';
 import { genericArt } from './core/pack.js';
 import * as B from './core/batch.js';
 import { aiTurn, aiDomestic } from './core/ai.js';
@@ -54,6 +55,8 @@ import { fresh as freshInput, padPressed, GUARD } from './commitguard.js';
 import { PREF, readFlag, writeFlag, readPref, writePref } from './prefs.js';
 
 const { name, cityName, NONE } = G;
+const ACTIVE_RULESET = resolveRuleset(location.search, (() => { try { return localStorage.getItem('haou-ruleset'); } catch { return null; } })());
+document.body.dataset.ruleset = ACTIVE_RULESET;
 const factionName = (f) => G.factionName(g, f);
 // Everything the title waits for is asked for at once; each optional list fails on its own (an empty list), as when they were
 // fetched one after another, and is applied in the same order (the portrait list over the manifest's).
@@ -4146,7 +4149,7 @@ async function quickTactical(aId = 38, dId = 51, terrain = 2, { month = g?.month
   const res = await runTactical({ battle, hs: human, looks, troopLooks, view: tview, duel: duelStage(), audio, face, name, D, banner, message, profiles: battleProfiles, warm: () => prewarm(tview) });
   document.body.classList.remove('cine'); return res;
 }
-window.__game = { qualityIdle, get g() { return g; }, get mode() { return document.body.dataset.screen; }, io, G, audio, strategy, tview, get war() { return war; }, get warNav() { return warNav; }, get warRoster() { return warRoster; }, pad: { get state() { return { zone: (z => z instanceof Element ? z.className || z.tagName : z)(padZone()), cur: { ...cur, hit: undefined }, input: document.body.dataset.input, family: pad.family, confirm: pad.confirm }; } }, debug: { renderer, quality, hud: () => hud(), addLog: (x) => addLog(x), cycleDock: (d) => commandDock.cycle?.(d), holdCommand: (on) => { busy = !!on; }, setupWar, fieldWar, cutIn, quickTactical, settleMenu, duelView: dview, post, show: (k) => setMode({ strategy, tview, dview }[k]) } };
+window.__game = { ruleset: ACTIVE_RULESET, qualityIdle, get g() { return g; }, get mode() { return document.body.dataset.screen; }, io, G, audio, strategy, tview, get war() { return war; }, get warNav() { return warNav; }, get warRoster() { return warRoster; }, pad: { get state() { return { zone: (z => z instanceof Element ? z.className || z.tagName : z)(padZone()), cur: { ...cur, hit: undefined }, input: document.body.dataset.input, family: pad.family, confirm: pad.confirm }; } }, debug: { renderer, quality, hud: () => hud(), addLog: (x) => addLog(x), cycleDock: (d) => commandDock.cycle?.(d), holdCommand: (on) => { busy = !!on; }, setupWar, fieldWar, cutIn, quickTactical, settleMenu, duelView: dview, post, show: (k) => setMode({ strategy, tview, dview }[k]) } };
 // A fresh start shows the boot splash first (not a record loading, nor back from 记录编辑); the title, and its music, start
 // when it is over. Pages driven by Playwright (navigator.webdriver: the tests and capture tools, which go straight to their
 // scene through the debug hooks) start at the title unless they ask for the splash with window.__splash = true.

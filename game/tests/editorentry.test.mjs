@@ -28,7 +28,7 @@ test('系统 → 记录编辑 opens the editor and 返回游戏 comes back to th
   await page.click('#back');
   await page.locator('.modal button', { hasText: '放弃并返回' }).click();
   await page.waitForFunction(() => window.__game?.debug && document.querySelector('.tt'), null, { timeout: 60000 });
-  assert.match(page.url(), /\/index\.html\?mute$/);
+  assert.match(page.url(), /\/index\.html\?mute(?:&ruleset=classic)?$/);
   assert.ok(await page.evaluate(() => !!document.querySelector('.tt.done, .tt.instant')), 'the title shows at once');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('haou-hd2d-save:1')).officers[0].war !== 1), true, 'the change was not written');
 });
@@ -349,7 +349,7 @@ test('导入 of a version-1 export migrates it before it is written to the slot'
   assert.equal(await p.evaluate((id) => window.__editor.g.officers[id].army, hill), 'mountain', 'the editor shows the migrated record');
   // Back in the game (the same browser profile, so the same slots): the record loads, and the 山 officer can march and be
   // priced on a war map.
-  await p.goto(new URL('index.html?mute', p.url()).href);
+  await p.goto(new URL('index.html?mute&ruleset=classic', p.url()).href);
   await p.waitForFunction(() => window.__game?.debug, null, { timeout: 60000 });
   const priced = await p.evaluate(async (id) => {
     const { G } = window.__game, g = G.load(3), D = G.data();

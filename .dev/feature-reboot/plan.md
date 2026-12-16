@@ -6,13 +6,14 @@
 
 ## Frontier (can start immediately)
 
-- #1 [T-001]
+- #2 [T-002] (content pipeline)
+- #3 [T-003] (3D lazy-loading & no-WebGL boot)
 
 ## Ticket Graph
 
 | Local ID | GitHub Issue | Module | Type | Blocked by | Title |
 |---|---|---|---|---|---|
-| T-001 | [#1](https://github.com/ariesfish/sanguo/issues/1) | ruleset | AFK | — | 新规则集地基、对称判定引擎与存档/测试路由隔离 |
+| T-001 | [#1](https://github.com/ariesfish/sanguo/issues/1) (Closed) | ruleset | AFK | — | 新规则集地基、对称判定引擎与存档/测试路由隔离 |
 | T-002 | [#2](https://github.com/ariesfish/sanguo/issues/2) | content | AFK | #1 | 首批内容管线：4 份 CSV 转 data/reboot JSON、三语 i18n 与离线校验器 |
 | T-003 | [#3](https://github.com/ariesfish/sanguo/issues/3) | ui-2d | AFK | #1 | 前端 3D 懒加载与无 WebGL 启动底座 |
 | T-004 | [#4](https://github.com/ariesfish/sanguo/issues/4) | ui-2d | AFK | #2, #3 | 纯地形无路 4 季 2D 战略底图重烘与动态城/关/路渲染器 |

@@ -1,0 +1,7 @@
+{
+ "reboot_rules.err_classic_in_reboot": "这是经典版（classic）存档，无法在新规则集（150 制）中读取；请切回经典模式加载。",
+ "reboot_rules.err_reboot_in_classic": "这是新规则集（150 制）存档，无法在经典版（classic）中读取；请切回新规则集加载。",
+ "reboot_rules.err_unknown_ruleset": "未知规则集存档，无法读取。",
+ "reboot_rules.save_damaged": "新规则集存档已损坏，无法读取。",
+ "reboot_rules.save_newer": "该存档由更新版本的新规则集写入，当前版本无法读取。"
+}
