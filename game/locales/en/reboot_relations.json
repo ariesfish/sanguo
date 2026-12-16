@@ -1,0 +1,17 @@
+{
+ "reboot_relations.sworn": "Sworn Kin",
+ "reboot_relations.sworn.battle": "+8 accuracy & attack/defense within 2 tiles",
+ "reboot_relations.sworn.skirmish": "United Aid: +15% squad attack/defense and +10 morale this turn",
+ "reboot_relations.lord_vassal": "Lord & Vassal",
+ "reboot_relations.lord_vassal.battle": "+6 accuracy & attack/defense within 2 tiles",
+ "reboot_relations.lord_vassal.skirmish": "Loyal Guard: +10 morale and -10% damage taken this turn",
+ "reboot_relations.mentor": "Mentor & Disciple",
+ "reboot_relations.mentor.battle": "+8 stratagem accuracy & insight within 2 tiles",
+ "reboot_relations.mentor.skirmish": "Guided Mastery: +4 tactical points and +12% tactic power",
+ "reboot_relations.comrade": "Comrades-in-Arms",
+ "reboot_relations.comrade.battle": "+5 accuracy & attack/defense within 2 tiles",
+ "reboot_relations.comrade.skirmish": "Coordinated Strike: triggers an off-formation volley or charge",
+ "reboot_relations.rival": "Sworn Rivals",
+ "reboot_relations.rival.battle": "On clash, both sides gain +15% attack and -10% defense",
+ "reboot_relations.rival.skirmish": "Bitter Duel: +15% attack, -10% defense, and +/-15 morale swing on outcome"
+}

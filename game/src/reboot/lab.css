@@ -61,3 +61,29 @@ body {
 .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-right: 8px; }
 .badge.ok { background: #1d3c2b; color: var(--good); }
 .badge.refuse { background: #431f21; color: var(--bad); }
+.badge.pass { background: #3b2f16; color: var(--overflow); }
+.badge.mythic { background: #452814; color: #f6c453; }
+.badge.rare { background: #222c4a; color: #7bb4ff; }
+.badge.fine { background: #1f362c; color: #67d195; }
+.badge.std { background: #262c38; color: var(--dim); }
+
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filter-bar input[type="search"], .filter-bar select { background: var(--panel-alt); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+.filter-bar input[type="search"] { min-width: 240px; flex: 1; }
+.filter-count { font-size: 12px; color: var(--dim); margin-left: auto; }
+
+.table-scroll { overflow-x: auto; max-height: 520px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+.lab-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.lab-table th, .lab-table td { padding: 7px 9px; border-bottom: 1px solid #262e3d; text-align: left; white-space: nowrap; }
+.lab-table th { position: sticky; top: 0; background: #161b25; color: var(--dim); font-weight: 600; z-index: 1; }
+.lab-table tr:hover td { background: #202736; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.qual-S { color: #f6c453; font-weight: 700; }
+.qual-A { color: #67d195; font-weight: 700; }
+.qual-B { color: #7bb4ff; }
+.qual-C { color: #c7cdd9; }
+.qual-D { color: #798399; }
+

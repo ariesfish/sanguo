@@ -1,0 +1,12 @@
+{
+ "reboot_offices.none": "無官",
+ "reboot_offices.colonel": "校尉",
+ "reboot_offices.commandant": "都尉",
+ "reboot_offices.household_general": "中郎将",
+ "reboot_offices.lieutenant_general": "偏将軍",
+ "reboot_offices.titled_general": "雑号将軍",
+ "reboot_offices.cardinal_general": "四征・四鎮将軍",
+ "reboot_offices.directional_general": "前後左右将軍",
+ "reboot_offices.cavalry_general": "衛・車騎・驃騎将軍",
+ "reboot_offices.grand_general": "大将軍"
+}

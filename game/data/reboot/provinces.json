@@ -1,0 +1,130 @@
+[
+ {
+  "id": 0,
+  "key": "si_li",
+  "cities": [
+   0,
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "id": 1,
+  "key": "you_zhou",
+  "cities": [
+   4,
+   5
+  ]
+ },
+ {
+  "id": 2,
+  "key": "bing_zhou",
+  "cities": [
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "id": 3,
+  "key": "ji_zhou",
+  "cities": [
+   9,
+   10
+  ]
+ },
+ {
+  "id": 4,
+  "key": "qing_zhou",
+  "cities": [
+   11,
+   12
+  ]
+ },
+ {
+  "id": 5,
+  "key": "yan_zhou",
+  "cities": [
+   13,
+   14
+  ]
+ },
+ {
+  "id": 6,
+  "key": "yu_zhou",
+  "cities": [
+   15,
+   16
+  ]
+ },
+ {
+  "id": 7,
+  "key": "xu_zhou",
+  "cities": [
+   17,
+   18
+  ]
+ },
+ {
+  "id": 8,
+  "key": "yang_zhou",
+  "cities": [
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25
+  ]
+ },
+ {
+  "id": 9,
+  "key": "jing_zhou",
+  "cities": [
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36
+  ]
+ },
+ {
+  "id": 10,
+  "key": "yi_zhou",
+  "cities": [
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43
+  ]
+ },
+ {
+  "id": 11,
+  "key": "liang_zhou",
+  "cities": [
+   44,
+   45,
+   46,
+   47
+  ]
+ },
+ {
+  "id": 12,
+  "key": "jiao_zhou",
+  "cities": [
+   48,
+   49
+  ]
+ }
+]

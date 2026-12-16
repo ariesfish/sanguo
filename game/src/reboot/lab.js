@@ -1,5 +1,5 @@
-// Interactive Mechanics Verification Lab driven directly by real src/core/reboot/ modules.
-// Builds control DOM once per language switch and updates readouts in place so range dragging & keyboard stepping stay smooth.
+// Interactive Mechanics & Content Verification Lab driven directly by real src/core/reboot/ and data/reboot/ files.
+// Builds control DOM once per tab/language switch and updates readouts in place so range dragging & search typing stay smooth.
 import { t, locale, setLocale } from '../core/i18n.js';
 import {
   RULESET_ID, SCHEMA_VERSION, QUAL_CAPS, BASE_STAT_MAX,
@@ -28,11 +28,20 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 
 const state = {
+  tab: new URLSearchParams(location.search).get('tab') === 'content' ? 'content' : 'ruleset',
   atkMain: 140, atkSub: 100, defMain: 80, defSub: 80,
   atkLuck: 90, defLuck: 90, base: 0, mod: 0, priorUses: 0, scale: 2, seed: 20261216,
   mc: null,
   qual: 'S', rawBase: 148, stdBonus: 6, artifactBonus: 26,
   saveResult: null,
+  // Content inspector state
+  content: null,
+  contentErr: null,
+  contentSub: 'officers',
+  query: '',
+  filterFaction: 'all',
+  filterSlot: 'all',
+  passOnly: false,
 };
 
 const PRESETS = [
@@ -45,19 +54,29 @@ const PRESETS = [
 ];
 
 const refs = {
-  sliders: new Map(),
-  seedInput: null,
-  formulaEl: null,
-  mcWrap: null,
-  qualSelect: null,
-  capFormulaEl: null,
-  barBase: null,
-  barStd: null,
-  barArt: null,
-  barCapLine: null,
-  bar150Line: null,
+  sliders: new Map(), seedInput: null, formulaEl: null, mcWrap: null,
+  qualSelect: null, capFormulaEl: null, barBase: null, barStd: null, barArt: null, barCapLine: null, bar150Line: null,
   saveLogEl: null,
+  contentTableWrap: null, contentCountEl: null,
 };
+
+async function ensureContentLoaded() {
+  if (state.content || state.contentErr) return;
+  try {
+    const load = (p) => fetch(`data/reboot/${p}`, { cache: 'no-store' }).then((r) => {
+      if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
+      return r.json();
+    });
+    const [meta, provinces, cities, factions, officers, items, relations] = await Promise.all([
+      load('meta.json'), load('provinces.json'), load('cities.json'),
+      load('factions.json'), load('officers.json'), load('items.json'), load('relations.json'),
+    ]);
+    state.content = { meta, provinces, cities, factions, officers, items, relations };
+  } catch (err) {
+    state.contentErr = err?.message || String(err);
+  }
+  if (state.tab === 'content') mount();
+}
 
 function computeMonteCarlo() {
   const N = 10000;
@@ -84,7 +103,7 @@ function computeMonteCarlo() {
   };
 }
 
-function updateReadouts() {
+function updateRulesetReadouts() {
   const prev = previewCheck(state);
   const b = prev.breakdown;
   const fmtSigned = (n) => (n >= 0 ? `+${n}` : `${n}`);
@@ -93,9 +112,7 @@ function updateReadouts() {
     if (Number(input.value) !== state[prop]) input.value = String(state[prop]);
     valEl.textContent = String(state[prop]);
   }
-  if (refs.seedInput && Number(refs.seedInput.value) !== state.seed) {
-    refs.seedInput.value = String(state.seed);
-  }
+  if (refs.seedInput && Number(refs.seedInput.value) !== state.seed) refs.seedInput.value = String(state.seed);
   if (refs.qualSelect) refs.qualSelect.value = state.qual;
 
   refs.formulaEl.textContent = t('reboot_lab.formula_line', {
@@ -169,7 +186,7 @@ function runSaveTest(kind) {
     const rec = loadSlot(1, mem);
     state.saveResult = { kind: 'ok', text: t('reboot_lab.save_restored', { year: rec?.year ?? 'N/A' }) };
   }
-  updateReadouts();
+  updateRulesetReadouts();
 }
 
 function makeSlider(labelKey, prop, min, max, step = 1, clearMc = true) {
@@ -179,7 +196,7 @@ function makeSlider(labelKey, prop, min, max, step = 1, clearMc = true) {
     oninput: (e) => {
       state[prop] = Number(e.target.value);
       if (clearMc) state.mc = null;
-      updateReadouts();
+      updateRulesetReadouts();
     },
   });
   refs.sliders.set(prop, { input, valEl });
@@ -189,14 +206,142 @@ function makeSlider(labelKey, prop, min, max, step = 1, clearMc = true) {
   );
 }
 
-function mount() {
-  document.documentElement.lang = locale();
-  document.title = t('reboot_lab.lab_title');
-  refs.sliders.clear();
+function renderContentTable() {
+  const d = state.content;
+  if (!d || !refs.contentTableWrap) return;
+  const q = state.query.trim().toLowerCase();
+  const facName = (id) => (id < 0 ? t('reboot_lab.data_unowned') : t(`reboot_factions.${d.factions[id].key}`));
+  const cityName = (id) => (id < 0 || !d.cities[id] ? '—' : t(`reboot_cities.${d.cities[id].key}`));
+  const provName = (id) => t(`reboot_provinces.${d.provinces[id].key}`);
+  const offName = (id) => t(`reboot_officers.${d.officers[id].key}`);
+  const officeName = (rank) => t(`reboot_offices.${d.meta.officeRanks[rank]?.rankKey ?? 'none'}`);
+  const armyLabel = (a) => t(`reboot_lab.enum_army_${a}`);
+  const tierLabel = (tr) => t(`reboot_lab.enum_tier_${tr}`);
+  const terrainLabel = (tr) => t(`reboot_lab.enum_terrain_${tr}`);
+  const slotLabel = (s) => t(`reboot_lab.enum_slot_${s}`);
 
+  let headers = [];
+  let rows = [];
+  let total = 0;
+
+  if (state.contentSub === 'officers') {
+    total = d.officers.length;
+    headers = [t('reboot_lab.data_col_name'), t('reboot_lab.data_col_faction'), t('reboot_lab.data_col_city'), t('reboot_lab.data_col_army'), t('reboot_lab.data_col_stats'), t('reboot_lab.data_col_office')];
+    const filtered = d.officers.filter((o) => {
+      if (state.filterFaction !== 'all' && String(o.initFaction) !== state.filterFaction) return false;
+      if (!q) return true;
+      return `${o.key} ${offName(o.id)} ${cityName(o.initCity)} ${facName(o.initFaction)}`.toLowerCase().includes(q);
+    });
+    rows = filtered.map((o) => {
+      const statCell = el('td', { class: 'mono' },
+        ...['war', 'lead', 'int', 'pol', 'cha', 'luck'].flatMap((k, idx) => [
+          idx ? ' / ' : '',
+          el('span', { class: `qual-${o.qual[k]}` }, `${o.base[k]}(${o.qual[k]})`),
+        ]),
+      );
+      return el('tr', {},
+        el('td', {}, offName(o.id), ' ', el('small', { style: { color: '#798399' } }, o.key)),
+        el('td', {}, o.initFaction >= 0 ? el('span', { class: 'swatch', style: { background: d.factions[o.initFaction].color } }) : null, facName(o.initFaction)),
+        el('td', {}, cityName(o.initCity)),
+        el('td', {}, armyLabel(o.army)),
+        statCell,
+        el('td', { class: 'mono' }, `${officeName(o.initOfficeRank)} · ${o.initSoldiers}/${o.initTroopCap}`),
+      );
+    });
+  } else if (state.contentSub === 'cities') {
+    total = d.cities.length;
+    headers = [t('reboot_lab.data_col_name'), t('reboot_lab.data_col_prov'), t('reboot_lab.data_col_tier'), t('reboot_lab.data_col_faction'), t('reboot_lab.data_col_econ'), t('reboot_lab.data_col_roads')];
+    const filtered = d.cities.filter((c) => {
+      if (state.passOnly && !c.isPass) return false;
+      if (state.filterFaction !== 'all' && String(c.init.faction) !== state.filterFaction) return false;
+      if (!q) return true;
+      return `${c.key} ${cityName(c.id)} ${provName(c.province)} ${facName(c.init.faction)}`.toLowerCase().includes(q);
+    });
+    rows = filtered.map((c) => el('tr', {},
+      el('td', {}, c.isPass ? el('span', { class: 'badge pass' }, t('reboot_lab.data_pass_badge')) : null, cityName(c.id)),
+      el('td', {}, provName(c.province)),
+      el('td', {}, `${tierLabel(c.tier)} / ${terrainLabel(c.terrain)}`),
+      el('td', {}, c.init.faction >= 0 ? el('span', { class: 'swatch', style: { background: d.factions[c.init.faction].color } }) : null, facName(c.init.faction)),
+      el('td', { class: 'mono' }, `${c.init.commerce}/${c.init.agriculture}/${c.init.defense}`),
+      el('td', {}, c.roads.map((r) => cityName(r)).join(', ')),
+    ));
+  } else if (state.contentSub === 'items') {
+    total = d.items.length;
+    headers = [t('reboot_lab.data_col_name'), t('reboot_lab.data_col_slot'), t('reboot_lab.data_col_bonus'), t('reboot_lab.data_col_owner')];
+    const filtered = d.items.filter((it) => {
+      if (state.filterSlot !== 'all' && it.slot !== state.filterSlot) return false;
+      if (!q) return true;
+      const ownerStr = it.ownerType === 'officer' ? offName(it.ownerTarget) : it.ownerTarget != null ? cityName(it.ownerTarget) : t('reboot_lab.data_owner_shop', { price: it.price });
+      return `${it.key} ${t(`reboot_items.${it.key}`)} ${slotLabel(it.slot)} ${tierLabel(it.tier)} ${ownerStr}`.toLowerCase().includes(q);
+    });
+    rows = filtered.map((it) => {
+      const statsStr = Object.entries(it.stats).filter(([, v]) => v > 0).map(([k, v]) => `${k}+${v}`).join(' ');
+      const effStr = it.effect && it.effect !== 'none' ? ` · ${t(`reboot_item_effects.${it.effect}`)}` : '';
+      const ownerStr = it.ownerType === 'shop' ? t('reboot_lab.data_owner_shop', { price: it.price })
+        : it.ownerType === 'officer' ? offName(it.ownerTarget)
+        : it.ownerType === 'vault' ? t('reboot_lab.data_owner_vault', { city: cityName(it.ownerTarget) })
+        : t('reboot_lab.data_owner_hidden', { city: cityName(it.ownerTarget) });
+      const tierCls = it.tier === 'standard' ? 'std' : it.tier;
+      return el('tr', {},
+        el('td', {}, t(`reboot_items.${it.key}`)),
+        el('td', {}, el('span', { class: `badge ${tierCls}` }, tierLabel(it.tier)), slotLabel(it.slot)),
+        el('td', { class: 'mono' }, `${statsStr}${effStr}`),
+        el('td', {}, ownerStr),
+      );
+    });
+  } else if (state.contentSub === 'relations') {
+    total = d.relations.length;
+    headers = [t('reboot_lab.data_col_pair'), t('reboot_lab.data_col_type'), t('reboot_lab.data_col_loy_mod')];
+    const filtered = d.relations.filter((r) => {
+      if (!q) return true;
+      return `${offName(r.a)} ${offName(r.b)} ${r.aKey} ${r.bKey} ${r.type}`.toLowerCase().includes(q);
+    });
+    rows = filtered.map((r) => el('tr', {},
+      el('td', {}, `${offName(r.a)} ↔ ${offName(r.b)}`),
+      el('td', {}, t(`reboot_relations.${r.type}`)),
+      el('td', { class: 'mono' }, r.loyaltyMod >= 0 ? `+${r.loyaltyMod}` : String(r.loyaltyMod)),
+    ));
+  } else if (state.contentSub === 'factions') {
+    total = d.factions.length;
+    headers = [
+      t('reboot_lab.data_col_faction'), t('reboot_lab.data_col_ruler'),
+      t('reboot_lab.data_col_formal_pass'), t('reboot_lab.data_col_start_officers'),
+      t('reboot_lab.data_col_soldiers'), t('reboot_lab.data_col_gold_rice'),
+    ];
+    rows = d.factions.map((f) => {
+      const fCities = d.cities.filter((c) => c.init.faction === f.id);
+      const formal = fCities.filter((c) => !c.isPass).length;
+      const pass = fCities.length - formal;
+      const fOffs = d.officers.filter((o) => o.initFaction === f.id && o.entryMode === 'starting');
+      const soldiers = fOffs.reduce((s, o) => s + o.initSoldiers, 0);
+      const cap = fOffs.reduce((s, o) => s + o.initTroopCap, 0);
+      const gold = fCities.reduce((s, c) => s + c.init.gold, 0);
+      const rice = fCities.reduce((s, c) => s + c.init.rice, 0);
+      return el('tr', {},
+        el('td', {}, el('span', { class: 'swatch', style: { background: f.color } }), t(`reboot_factions.${f.key}`)),
+        el('td', {}, offName(f.ruler)),
+        el('td', { class: 'mono' }, `${formal} / ${pass}`),
+        el('td', { class: 'mono' }, String(fOffs.length)),
+        el('td', { class: 'mono' }, `${soldiers} / ${cap}`),
+        el('td', { class: 'mono' }, `${gold} / ${rice}`),
+      );
+    });
+  }
+
+  refs.contentCountEl.textContent = t('reboot_lab.data_showing', { shown: rows.length, total });
+  refs.contentTableWrap.replaceChildren(
+    el('table', { class: 'lab-table' },
+      el('thead', {}, el('tr', {}, ...headers.map((h) => el('th', {}, h)))),
+      el('tbody', {}, ...rows),
+    ),
+  );
+}
+
+function buildRulesetCards() {
+  refs.sliders.clear();
   refs.seedInput = el('input', {
     type: 'number', value: state.seed, step: 1,
-    oninput: (e) => { state.seed = Number(e.target.value) || 0; state.mc = null; updateReadouts(); },
+    oninput: (e) => { state.seed = Number(e.target.value) || 0; state.mc = null; updateRulesetReadouts(); },
   });
   refs.formulaEl = el('div', { class: 'formula' });
   refs.mcWrap = el('div', { class: 'metrics' });
@@ -206,7 +351,7 @@ function mount() {
     el('div', { class: 'presets' },
       ...PRESETS.map((p) => el('button', {
         class: 'btn',
-        onclick: () => { Object.assign(state, p.vals); computeMonteCarlo(); updateReadouts(); },
+        onclick: () => { Object.assign(state, p.vals); computeMonteCarlo(); updateRulesetReadouts(); },
       }, t(`reboot_lab.${p.key}`))),
     ),
     el('div', { class: 'grid2' },
@@ -224,13 +369,13 @@ function mount() {
     ),
     refs.formulaEl,
     el('div', { class: 'presets' },
-      el('button', { class: 'btn primary', onclick: () => { computeMonteCarlo(); updateReadouts(); } }, t('reboot_lab.btn_run_mc')),
+      el('button', { class: 'btn primary', onclick: () => { computeMonteCarlo(); updateRulesetReadouts(); } }, t('reboot_lab.btn_run_mc')),
     ),
     refs.mcWrap,
   );
 
   refs.qualSelect = el('select', {
-    onchange: (e) => { state.qual = e.target.value; updateReadouts(); },
+    onchange: (e) => { state.qual = e.target.value; updateRulesetReadouts(); },
   }, ...Object.entries(QUAL_CAPS).map(([q, cap]) => el('option', { value: q, selected: state.qual === q }, `${q} (${cap})`)));
   refs.capFormulaEl = el('div', { class: 'formula' });
   refs.barBase = el('div', { class: 'bar-base' });
@@ -263,27 +408,99 @@ function mount() {
     ),
     refs.saveLogEl,
   );
+  return [cardCheck, cardCap, cardSave];
+}
 
+function buildContentCard() {
+  if (state.contentErr) {
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  }
+  if (!state.content) {
+    ensureContentLoaded();
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))];
+  }
+  const d = state.content;
+  const passes = d.cities.filter((c) => c.isPass).length;
+  const stdCount = d.items.filter((i) => i.system === 'standard').length;
+  const artCount = d.items.length - stdCount;
+  const subtabs = [
+    ['officers', 'data_officers'], ['cities', 'data_cities'],
+    ['items', 'data_items'], ['relations', 'data_relations'], ['factions', 'data_factions'],
+  ];
+
+  const searchInput = el('input', {
+    type: 'search', value: state.query, placeholder: t('reboot_lab.data_search_ph'),
+    oninput: (e) => { state.query = e.target.value; renderContentTable(); },
+  });
+  const factionSelect = (state.contentSub === 'officers' || state.contentSub === 'cities')
+    ? el('select', { onchange: (e) => { state.filterFaction = e.target.value; renderContentTable(); } },
+        el('option', { value: 'all', selected: state.filterFaction === 'all' }, `${t('reboot_lab.data_col_faction')}: ${t('reboot_lab.data_all')}`),
+        el('option', { value: '-1', selected: state.filterFaction === '-1' }, t('reboot_lab.data_unowned')),
+        ...d.factions.map((f) => el('option', { value: String(f.id), selected: state.filterFaction === String(f.id) }, t(`reboot_factions.${f.key}`))),
+      )
+    : null;
+  const slotSelect = state.contentSub === 'items'
+    ? el('select', { onchange: (e) => { state.filterSlot = e.target.value; renderContentTable(); } },
+        el('option', { value: 'all', selected: state.filterSlot === 'all' }, `${t('reboot_lab.data_col_slot')}: ${t('reboot_lab.data_all')}`),
+        ...['weapon', 'armor', 'mount', 'book', 'relic'].map((s) => el('option', { value: s, selected: state.filterSlot === s }, t(`reboot_lab.enum_slot_${s}`))),
+      )
+    : null;
+  const passToggle = state.contentSub === 'cities'
+    ? el('button', {
+        class: `btn ${state.passOnly ? 'primary' : ''}`,
+        onclick: () => { state.passOnly = !state.passOnly; mount(); },
+      }, t('reboot_lab.data_pass_only'))
+    : null;
+
+  refs.contentCountEl = el('span', { class: 'filter-count' });
+  refs.contentTableWrap = el('div', { class: 'table-scroll' });
+
+  const card = el('section', { class: 'lab-card' },
+    el('div', { class: 'formula', style: { marginTop: '0' } }, t('reboot_lab.data_summary', {
+      cities: d.cities.length, passes, provinces: d.provinces.length,
+      factions: d.factions.length, officers: d.officers.length,
+      items: d.items.length, std: stdCount, art: artCount, rels: d.relations.length,
+    })),
+    el('div', { class: 'subtabs' },
+      ...subtabs.map(([id, key]) => el('button', {
+        class: `btn ${state.contentSub === id ? 'primary' : ''}`,
+        onclick: () => { state.contentSub = id; mount(); },
+      }, t(`reboot_lab.${key}`))),
+    ),
+    el('div', { class: 'filter-bar' }, searchInput, factionSelect, slotSelect, passToggle, refs.contentCountEl),
+    refs.contentTableWrap,
+  );
+  return [card];
+}
+
+function mount() {
+  document.documentElement.lang = locale();
+  document.title = t('reboot_lab.lab_title');
+
+  const bodyCards = state.tab === 'content' ? buildContentCard() : buildRulesetCards();
   const wrap = el('div', { class: 'lab-wrap' },
     el('header', { class: 'lab-head' },
       el('div', {},
         el('h1', {}, t('reboot_lab.lab_title')),
         el('p', {}, t('reboot_lab.lab_subtitle')),
       ),
-      el('button', {
-        class: 'btn',
-        onclick: () => { setLocale(locale() === 'en' ? 'zh-Hans' : 'en'); mount(); },
-      }, t('reboot_lab.lang_switch')),
+      el('div', { class: 'head-actions' },
+        el('a', { class: 'btn primary', href: 'index.html?ruleset=reboot&mute', style: { textDecoration: 'none' } }, t('reboot_lab.btn_open_shell')),
+        el('button', {
+          class: 'btn',
+          onclick: () => { setLocale(locale() === 'en' ? 'zh-Hans' : 'en'); mount(); },
+        }, t('reboot_lab.lang_switch')),
+      ),
     ),
     el('nav', { class: 'lab-tabs' },
-      el('button', { class: 'lab-tab active' }, t('reboot_lab.tab_ruleset')),
+      el('button', { class: `lab-tab ${state.tab === 'ruleset' ? 'active' : ''}`, onclick: () => { state.tab = 'ruleset'; mount(); } }, t('reboot_lab.tab_ruleset')),
+      el('button', { class: `lab-tab ${state.tab === 'content' ? 'active' : ''}`, onclick: () => { state.tab = 'content'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_content')),
     ),
-    cardCheck,
-    cardCap,
-    cardSave,
+    ...bodyCards,
   );
   document.getElementById('lab-root').replaceChildren(wrap);
-  updateReadouts();
+  if (state.tab === 'ruleset') updateRulesetReadouts();
+  else if (state.content) renderContentTable();
 }
 
 computeMonteCarlo();

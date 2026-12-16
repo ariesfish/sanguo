@@ -1,0 +1,17 @@
+{
+ "reboot_relations.sworn": "義兄弟・血縁",
+ "reboot_relations.sworn.battle": "2マス以内で命中・攻防+8",
+ "reboot_relations.sworn.skirmish": "一心援護：当ターン全隊攻防+15%・士気+10",
+ "reboot_relations.lord_vassal": "名君・忠臣",
+ "reboot_relations.lord_vassal.battle": "2マス以内で命中・攻防+6",
+ "reboot_relations.lord_vassal.skirmish": "佐命護主：士気+10・当ターン被ダメージ10%軽減",
+ "reboot_relations.mentor": "師弟・継承",
+ "reboot_relations.mentor.battle": "2マス以内で計略命中・看破+8",
+ "reboot_relations.mentor.skirmish": "伝道授業：戦術点TP+4・戦法威力+12%",
+ "reboot_relations.comrade": "双璧・摯友",
+ "reboot_relations.comrade.battle": "2マス以内で命中・攻防+5",
+ "reboot_relations.comrade.skirmish": "並肩合撃：陣外援護射撃または突撃を1回発動",
+ "reboot_relations.rival": "宿敵・仇敵",
+ "reboot_relations.rival.battle": "交戦時、双方攻撃+15%・防御-10%",
+ "reboot_relations.rival.skirmish": "死闘激昂：攻撃+15%・防御-10%、勝敗士気変動±15"
+}

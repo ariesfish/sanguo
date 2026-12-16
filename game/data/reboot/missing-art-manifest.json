@@ -1,0 +1,1214 @@
+{
+ "schemaVersion": 1,
+ "ruleset": "reboot",
+ "summary": {
+  "addedOfficers": 63,
+  "passes": 9,
+  "artifacts": 80,
+  "totalMissing": 152
+ },
+ "officers": [
+  {
+   "id": 237,
+   "key": "gongsun_zan",
+   "portraitKey": "portrait_144",
+   "fallbackLegacyOfficerId": 144,
+   "fallbackLegacyOfficerKey": "zhao_yun",
+   "fallbackPortrait": "assets/ai/portraits/144.webp"
+  },
+  {
+   "id": 238,
+   "key": "gongsun_fan",
+   "portraitKey": "portrait_74",
+   "fallbackLegacyOfficerId": 74,
+   "fallbackLegacyOfficerKey": "gongsun_kang",
+   "fallbackPortrait": "assets/ai/portraits/74.webp"
+  },
+  {
+   "id": 239,
+   "key": "gongsun_yue",
+   "portraitKey": "portrait_73",
+   "fallbackLegacyOfficerId": 73,
+   "fallbackLegacyOfficerKey": "gongsun_yuan",
+   "fallbackPortrait": "assets/ai/portraits/73.webp"
+  },
+  {
+   "id": 240,
+   "key": "tian_yu",
+   "portraitKey": "portrait_166",
+   "fallbackLegacyOfficerId": 166,
+   "fallbackLegacyOfficerKey": "tian_chou",
+   "fallbackPortrait": "assets/ai/portraits/166.webp"
+  },
+  {
+   "id": 241,
+   "key": "yuan_shu",
+   "portraitKey": "portrait_8",
+   "fallbackLegacyOfficerId": 8,
+   "fallbackLegacyOfficerKey": "yuan_shao",
+   "fallbackPortrait": "assets/ai/portraits/8.webp"
+  },
+  {
+   "id": 242,
+   "key": "qiao_rui",
+   "portraitKey": "portrait_59",
+   "fallbackLegacyOfficerId": 59,
+   "fallbackLegacyOfficerKey": "ji_ling",
+   "fallbackPortrait": "assets/ai/portraits/59.webp"
+  },
+  {
+   "id": 243,
+   "key": "zhang_xun",
+   "portraitKey": "portrait_152",
+   "fallbackLegacyOfficerId": 152,
+   "fallbackLegacyOfficerKey": "zhang_nan",
+   "fallbackPortrait": "assets/ai/portraits/152.webp"
+  },
+  {
+   "id": 244,
+   "key": "yan_xiang",
+   "portraitKey": "portrait_10",
+   "fallbackLegacyOfficerId": 10,
+   "fallbackLegacyOfficerKey": "yan_pu",
+   "fallbackPortrait": "assets/ai/portraits/10.webp"
+  },
+  {
+   "id": 245,
+   "key": "yang_hong_ys",
+   "portraitKey": "portrait_205",
+   "fallbackLegacyOfficerId": 205,
+   "fallbackLegacyOfficerKey": "yang_hong",
+   "fallbackPortrait": "assets/ai/portraits/205.webp"
+  },
+  {
+   "id": 246,
+   "key": "liu_biao",
+   "portraitKey": "portrait_220",
+   "fallbackLegacyOfficerId": 220,
+   "fallbackLegacyOfficerKey": "liu_zhang",
+   "fallbackPortrait": "assets/ai/portraits/220.webp"
+  },
+  {
+   "id": 247,
+   "key": "huang_zu",
+   "portraitKey": "portrait_67",
+   "fallbackLegacyOfficerId": 67,
+   "fallbackLegacyOfficerKey": "huang_gai",
+   "fallbackPortrait": "assets/ai/portraits/67.webp"
+  },
+  {
+   "id": 248,
+   "key": "cai_mao",
+   "portraitKey": "portrait_83",
+   "fallbackLegacyOfficerId": 83,
+   "fallbackLegacyOfficerKey": "cai_yang",
+   "fallbackPortrait": "assets/ai/portraits/83.webp"
+  },
+  {
+   "id": 249,
+   "key": "zhang_yun",
+   "portraitKey": "portrait_148",
+   "fallbackLegacyOfficerId": 148,
+   "fallbackLegacyOfficerKey": "zhao_yue",
+   "fallbackPortrait": "assets/ai/portraits/148.webp"
+  },
+  {
+   "id": 250,
+   "key": "huo_jun",
+   "portraitKey": "portrait_25",
+   "fallbackLegacyOfficerId": 25,
+   "fallbackLegacyOfficerKey": "hao_zhao",
+   "fallbackPortrait": "assets/ai/portraits/25.webp"
+  },
+  {
+   "id": 251,
+   "key": "tao_qian",
+   "portraitKey": "portrait_221",
+   "fallbackLegacyOfficerId": 221,
+   "fallbackLegacyOfficerKey": "liu_du",
+   "fallbackPortrait": "assets/ai/portraits/221.webp"
+  },
+  {
+   "id": 252,
+   "key": "chen_deng",
+   "portraitKey": "portrait_157",
+   "fallbackLegacyOfficerId": 157,
+   "fallbackLegacyOfficerKey": "chen_zhen",
+   "fallbackPortrait": "assets/ai/portraits/157.webp"
+  },
+  {
+   "id": 253,
+   "key": "chen_gui",
+   "portraitKey": "portrait_160",
+   "fallbackLegacyOfficerId": 160,
+   "fallbackLegacyOfficerKey": "chen_lin",
+   "fallbackPortrait": "assets/ai/portraits/160.webp"
+  },
+  {
+   "id": 254,
+   "key": "jia_kui",
+   "portraitKey": "portrait_20",
+   "fallbackLegacyOfficerId": 20,
+   "fallbackLegacyOfficerKey": "jia_hua",
+   "fallbackPortrait": "assets/ai/portraits/20.webp"
+  },
+  {
+   "id": 255,
+   "key": "zang_ba",
+   "portraitKey": "portrait_5",
+   "fallbackLegacyOfficerId": 5,
+   "fallbackLegacyOfficerKey": "yu_jin",
+   "fallbackPortrait": "assets/ai/portraits/5.webp"
+  },
+  {
+   "id": 256,
+   "key": "chen_gong",
+   "portraitKey": "portrait_161",
+   "fallbackLegacyOfficerId": 161,
+   "fallbackLegacyOfficerKey": "cheng_yu",
+   "fallbackPortrait": "assets/ai/portraits/161.webp"
+  },
+  {
+   "id": 257,
+   "key": "gao_shun",
+   "portraitKey": "portrait_156",
+   "fallbackLegacyOfficerId": 156,
+   "fallbackLegacyOfficerKey": "zhang_liao",
+   "fallbackPortrait": "assets/ai/portraits/156.webp"
+  },
+  {
+   "id": 258,
+   "key": "zhang_lu",
+   "portraitKey": "portrait_145",
+   "fallbackLegacyOfficerId": 145,
+   "fallbackLegacyOfficerKey": "zhang_wei",
+   "fallbackPortrait": "assets/ai/portraits/145.webp"
+  },
+  {
+   "id": 259,
+   "key": "yang_ren",
+   "portraitKey": "portrait_207",
+   "fallbackLegacyOfficerId": 207,
+   "fallbackLegacyOfficerKey": "yang_fu",
+   "fallbackPortrait": "assets/ai/portraits/207.webp"
+  },
+  {
+   "id": 260,
+   "key": "zhang_xiu",
+   "portraitKey": "portrait_143",
+   "fallbackLegacyOfficerId": 143,
+   "fallbackLegacyOfficerKey": "zhang_ji",
+   "fallbackPortrait": "assets/ai/portraits/143.webp"
+  },
+  {
+   "id": 261,
+   "key": "xun_you",
+   "portraitKey": "portrait_99",
+   "fallbackLegacyOfficerId": 99,
+   "fallbackLegacyOfficerKey": "xun_yu",
+   "fallbackPortrait": "assets/ai/portraits/99.webp"
+  },
+  {
+   "id": 262,
+   "key": "xi_zhicai",
+   "portraitKey": "portrait_24",
+   "fallbackLegacyOfficerId": 24,
+   "fallbackLegacyOfficerKey": "guo_jia",
+   "fallbackPortrait": "assets/ai/portraits/24.webp"
+  },
+  {
+   "id": 263,
+   "key": "chen_qun",
+   "portraitKey": "portrait_160",
+   "fallbackLegacyOfficerId": 160,
+   "fallbackLegacyOfficerKey": "chen_lin",
+   "fallbackPortrait": "assets/ai/portraits/160.webp"
+  },
+  {
+   "id": 264,
+   "key": "zhong_yao",
+   "portraitKey": "portrait_103",
+   "fallbackLegacyOfficerId": 103,
+   "fallbackLegacyOfficerKey": "zhong_hui",
+   "fallbackPortrait": "assets/ai/portraits/103.webp"
+  },
+  {
+   "id": 265,
+   "key": "man_chong",
+   "portraitKey": "portrait_130",
+   "fallbackLegacyOfficerId": 130,
+   "fallbackLegacyOfficerKey": "cao_ren",
+   "fallbackPortrait": "assets/ai/portraits/130.webp"
+  },
+  {
+   "id": 266,
+   "key": "dong_zhao",
+   "portraitKey": "portrait_168",
+   "fallbackLegacyOfficerId": 168,
+   "fallbackLegacyOfficerKey": "dong_yun",
+   "fallbackPortrait": "assets/ai/portraits/168.webp"
+  },
+  {
+   "id": 267,
+   "key": "jiang_ji",
+   "portraitKey": "portrait_104",
+   "fallbackLegacyOfficerId": 104,
+   "fallbackLegacyOfficerKey": "jiang_wan",
+   "fallbackPortrait": "assets/ai/portraits/104.webp"
+  },
+  {
+   "id": 268,
+   "key": "cao_chun",
+   "portraitKey": "portrait_129",
+   "fallbackLegacyOfficerId": 129,
+   "fallbackLegacyOfficerKey": "cao_zhen",
+   "fallbackPortrait": "assets/ai/portraits/129.webp"
+  },
+  {
+   "id": 269,
+   "key": "qian_zhao",
+   "portraitKey": "portrait_166",
+   "fallbackLegacyOfficerId": 166,
+   "fallbackLegacyOfficerKey": "tian_chou",
+   "fallbackPortrait": "assets/ai/portraits/166.webp"
+  },
+  {
+   "id": 270,
+   "key": "wang_ji",
+   "portraitKey": "portrait_15",
+   "fallbackLegacyOfficerId": 15,
+   "fallbackLegacyOfficerKey": "wang_ping",
+   "fallbackPortrait": "assets/ai/portraits/15.webp"
+  },
+  {
+   "id": 271,
+   "key": "sun_jian",
+   "portraitKey": "portrait_138",
+   "fallbackLegacyOfficerId": 138,
+   "fallbackLegacyOfficerKey": "sun_ce",
+   "fallbackPortrait": "assets/ai/portraits/138.webp"
+  },
+  {
+   "id": 272,
+   "key": "zhang_zhao",
+   "portraitKey": "portrait_79",
+   "fallbackLegacyOfficerId": 79,
+   "fallbackLegacyOfficerKey": "gu_yong",
+   "fallbackPortrait": "assets/ai/portraits/79.webp"
+  },
+  {
+   "id": 273,
+   "key": "zhang_hong",
+   "portraitKey": "portrait_61",
+   "fallbackLegacyOfficerId": 61,
+   "fallbackLegacyOfficerKey": "yu_fan",
+   "fallbackPortrait": "assets/ai/portraits/61.webp"
+  },
+  {
+   "id": 274,
+   "key": "kan_ze",
+   "portraitKey": "portrait_121",
+   "fallbackLegacyOfficerId": 121,
+   "fallbackLegacyOfficerKey": "xue_zong",
+   "fallbackPortrait": "assets/ai/portraits/121.webp"
+  },
+  {
+   "id": 275,
+   "key": "ding_feng",
+   "portraitKey": "portrait_91",
+   "fallbackLegacyOfficerId": 91,
+   "fallbackLegacyOfficerKey": "zhou_tai",
+   "fallbackPortrait": "assets/ai/portraits/91.webp"
+  },
+  {
+   "id": 276,
+   "key": "liu_zan",
+   "portraitKey": "portrait_223",
+   "fallbackLegacyOfficerId": 223,
+   "fallbackLegacyOfficerKey": "liu_ping",
+   "fallbackPortrait": "assets/ai/portraits/223.webp"
+  },
+  {
+   "id": 277,
+   "key": "chen_dao",
+   "portraitKey": "portrait_144",
+   "fallbackLegacyOfficerId": 144,
+   "fallbackLegacyOfficerKey": "zhao_yun",
+   "fallbackPortrait": "assets/ai/portraits/144.webp"
+  },
+  {
+   "id": 278,
+   "key": "liu_ba",
+   "portraitKey": "portrait_187",
+   "fallbackLegacyOfficerId": 187,
+   "fallbackLegacyOfficerKey": "fei_yi",
+   "fallbackPortrait": "assets/ai/portraits/187.webp"
+  },
+  {
+   "id": 279,
+   "key": "xiang_lang",
+   "portraitKey": "portrait_105",
+   "fallbackLegacyOfficerId": 105,
+   "fallbackLegacyOfficerKey": "xiang_chong",
+   "fallbackPortrait": "assets/ai/portraits/105.webp"
+  },
+  {
+   "id": 280,
+   "key": "yang_hu",
+   "portraitKey": "portrait_213",
+   "fallbackLegacyOfficerId": 213,
+   "fallbackLegacyOfficerKey": "lu_xun",
+   "fallbackPortrait": "assets/ai/portraits/213.webp"
+  },
+  {
+   "id": 281,
+   "key": "du_yu",
+   "portraitKey": "portrait_169",
+   "fallbackLegacyOfficerId": 169,
+   "fallbackLegacyOfficerKey": "deng_ai",
+   "fallbackPortrait": "assets/ai/portraits/169.webp"
+  },
+  {
+   "id": 282,
+   "key": "lu_kang",
+   "portraitKey": "portrait_213",
+   "fallbackLegacyOfficerId": 213,
+   "fallbackLegacyOfficerKey": "lu_xun",
+   "fallbackPortrait": "assets/ai/portraits/213.webp"
+  },
+  {
+   "id": 283,
+   "key": "wen_yang",
+   "portraitKey": "portrait_192",
+   "fallbackLegacyOfficerId": 192,
+   "fallbackLegacyOfficerKey": "wen_pin",
+   "fallbackPortrait": "assets/ai/portraits/192.webp"
+  },
+  {
+   "id": 284,
+   "key": "zhuge_dan",
+   "portraitKey": "portrait_107",
+   "fallbackLegacyOfficerId": 107,
+   "fallbackLegacyOfficerKey": "zhuge_jin",
+   "fallbackPortrait": "assets/ai/portraits/107.webp"
+  },
+  {
+   "id": 285,
+   "key": "chen_tai",
+   "portraitKey": "portrait_28",
+   "fallbackLegacyOfficerId": 28,
+   "fallbackLegacyOfficerKey": "guo_huai",
+   "fallbackPortrait": "assets/ai/portraits/28.webp"
+  },
+  {
+   "id": 286,
+   "key": "luo_xian",
+   "portraitKey": "portrait_25",
+   "fallbackLegacyOfficerId": 25,
+   "fallbackLegacyOfficerKey": "hao_zhao",
+   "fallbackPortrait": "assets/ai/portraits/25.webp"
+  },
+  {
+   "id": 287,
+   "key": "zhang_ti",
+   "portraitKey": "portrait_199",
+   "fallbackLegacyOfficerId": 199,
+   "fallbackLegacyOfficerKey": "bu_zhi",
+   "fallbackPortrait": "assets/ai/portraits/199.webp"
+  },
+  {
+   "id": 288,
+   "key": "huangfu_song",
+   "portraitKey": "portrait_163",
+   "fallbackLegacyOfficerId": 163,
+   "fallbackLegacyOfficerKey": "cheng_pu",
+   "fallbackPortrait": "assets/ai/portraits/163.webp"
+  },
+  {
+   "id": 289,
+   "key": "zhu_jun",
+   "portraitKey": "portrait_96",
+   "fallbackLegacyOfficerId": 96,
+   "fallbackLegacyOfficerKey": "zhu_zhi",
+   "fallbackPortrait": "assets/ai/portraits/96.webp"
+  },
+  {
+   "id": 290,
+   "key": "lu_zhi",
+   "portraitKey": "portrait_235",
+   "fallbackLegacyOfficerId": 235,
+   "fallbackLegacyOfficerKey": "lu_su",
+   "fallbackPortrait": "assets/ai/portraits/235.webp"
+  },
+  {
+   "id": 291,
+   "key": "gongsun_du",
+   "portraitKey": "portrait_74",
+   "fallbackLegacyOfficerId": 74,
+   "fallbackLegacyOfficerKey": "gongsun_kang",
+   "fallbackPortrait": "assets/ai/portraits/74.webp"
+  },
+  {
+   "id": 292,
+   "key": "kong_rong",
+   "portraitKey": "portrait_12",
+   "fallbackLegacyOfficerId": 12,
+   "fallbackLegacyOfficerKey": "wang_can",
+   "fallbackPortrait": "assets/ai/portraits/12.webp"
+  },
+  {
+   "id": 293,
+   "key": "liu_yao",
+   "portraitKey": "portrait_221",
+   "fallbackLegacyOfficerId": 221,
+   "fallbackLegacyOfficerKey": "liu_du",
+   "fallbackPortrait": "assets/ai/portraits/221.webp"
+  },
+  {
+   "id": 294,
+   "key": "wang_lang",
+   "portraitKey": "portrait_21",
+   "fallbackLegacyOfficerId": 21,
+   "fallbackLegacyOfficerKey": "hua_xin",
+   "fallbackPortrait": "assets/ai/portraits/21.webp"
+  },
+  {
+   "id": 295,
+   "key": "shi_xie",
+   "portraitKey": "portrait_220",
+   "fallbackLegacyOfficerId": 220,
+   "fallbackLegacyOfficerKey": "liu_zhang",
+   "fallbackPortrait": "assets/ai/portraits/220.webp"
+  },
+  {
+   "id": 296,
+   "key": "zhu_rong",
+   "portraitKey": "portrait_200",
+   "fallbackLegacyOfficerId": 200,
+   "fallbackLegacyOfficerKey": "meng_huo",
+   "fallbackPortrait": "assets/ai/portraits/200.webp"
+  },
+  {
+   "id": 297,
+   "key": "sha_moke",
+   "portraitKey": "portrait_0",
+   "fallbackLegacyOfficerId": 0,
+   "fallbackLegacyOfficerKey": "ahuinan",
+   "fallbackPortrait": "assets/ai/portraits/0.webp"
+  },
+  {
+   "id": 298,
+   "key": "diao_chan",
+   "portraitKey": "portrait_128",
+   "fallbackLegacyOfficerId": 128,
+   "fallbackLegacyOfficerKey": "cao_zhi",
+   "fallbackPortrait": "assets/ai/portraits/128.webp"
+  },
+  {
+   "id": 299,
+   "key": "hua_tuo",
+   "portraitKey": "portrait_212",
+   "fallbackLegacyOfficerId": 212,
+   "fallbackLegacyOfficerKey": "lu_ji",
+   "fallbackPortrait": "assets/ai/portraits/212.webp"
+  }
+ ],
+ "passes": [
+  {
+   "id": 2,
+   "key": "tong_guan",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 3,
+   "key": "hu_lao_guan",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 8,
+   "key": "hu_guan",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 21,
+   "key": "ru_xu_kou",
+   "terrain": "river",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 26,
+   "key": "wu_guan",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 36,
+   "key": "bai_di_guan",
+   "terrain": "river",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 37,
+   "key": "san_guan",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 39,
+   "key": "jian_ge",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  },
+  {
+   "id": 47,
+   "key": "xi_ping_guan",
+   "terrain": "mountain",
+   "fallbackIcon": "assets/ai/citygate/gate.webp"
+  }
+ ],
+ "artifacts": [
+  {
+   "id": 24,
+   "key": "art_yajiao_spear",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 25,
+   "key": "art_guding_blade",
+   "slot": "weapon",
+   "subcat": "blade",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/12.webp"
+  },
+  {
+   "id": 26,
+   "key": "art_twin_swords",
+   "slot": "weapon",
+   "subcat": "sword",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/4.webp"
+  },
+  {
+   "id": 27,
+   "key": "art_zhanjin_spear",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 28,
+   "key": "art_yangyouji_bow",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 29,
+   "key": "art_dual_iron_halberd",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 30,
+   "key": "art_xuanhua_axe",
+   "slot": "weapon",
+   "subcat": "blade",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/12.webp"
+  },
+  {
+   "id": 31,
+   "key": "art_sanjian_blade",
+   "slot": "weapon",
+   "subcat": "blade",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/12.webp"
+  },
+  {
+   "id": 32,
+   "key": "art_liguang_bow",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 33,
+   "key": "art_tieji_spear",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 34,
+   "key": "art_baipi_dao",
+   "slot": "weapon",
+   "subcat": "blade",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/12.webp"
+  },
+  {
+   "id": 35,
+   "key": "art_bawang_spear",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 36,
+   "key": "art_huanglong_gou",
+   "slot": "weapon",
+   "subcat": "blade",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/12.webp"
+  },
+  {
+   "id": 37,
+   "key": "art_shoushe_bow",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 38,
+   "key": "art_tietai_bow",
+   "slot": "weapon",
+   "subcat": "spear",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/20.webp"
+  },
+  {
+   "id": 39,
+   "key": "art_feidao",
+   "slot": "weapon",
+   "subcat": "blade",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/12.webp"
+  },
+  {
+   "id": 42,
+   "key": "art_bright_silver",
+   "slot": "armor",
+   "subcat": "heavy_armor",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 43,
+   "key": "art_golden_mail",
+   "slot": "armor",
+   "subcat": "heavy_armor",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 44,
+   "key": "art_rattan_armor",
+   "slot": "armor",
+   "subcat": "special_armor",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 45,
+   "key": "art_bagua_robe",
+   "slot": "armor",
+   "subcat": "robe",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/28.webp"
+  },
+  {
+   "id": 46,
+   "key": "art_silver_lion",
+   "slot": "armor",
+   "subcat": "heavy_armor",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 47,
+   "key": "art_mingguang_armor",
+   "slot": "armor",
+   "subcat": "heavy_armor",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 48,
+   "key": "art_fish_scale_armor",
+   "slot": "armor",
+   "subcat": "heavy_armor",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 49,
+   "key": "art_rhino_armor",
+   "slot": "armor",
+   "subcat": "light_armor",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/27.webp"
+  },
+  {
+   "id": 50,
+   "key": "art_xuan_iron_armor",
+   "slot": "armor",
+   "subcat": "heavy_armor",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/29.webp"
+  },
+  {
+   "id": 51,
+   "key": "art_sichuan_brocade",
+   "slot": "armor",
+   "subcat": "robe",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/28.webp"
+  },
+  {
+   "id": 52,
+   "key": "art_baihua_robe",
+   "slot": "armor",
+   "subcat": "robe",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/28.webp"
+  },
+  {
+   "id": 53,
+   "key": "art_black_cloak",
+   "slot": "armor",
+   "subcat": "robe",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/28.webp"
+  },
+  {
+   "id": 54,
+   "key": "art_red_hare",
+   "slot": "mount",
+   "subcat": "legendary_steed",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 55,
+   "key": "art_di_lu",
+   "slot": "mount",
+   "subcat": "legendary_steed",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 56,
+   "key": "art_jue_ying",
+   "slot": "mount",
+   "subcat": "legendary_steed",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 57,
+   "key": "art_zhuahuang",
+   "slot": "mount",
+   "subcat": "famed_steed",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 58,
+   "key": "art_zhaoye_lion",
+   "slot": "mount",
+   "subcat": "famed_steed",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 59,
+   "key": "art_liaoyuan_fire",
+   "slot": "mount",
+   "subcat": "famed_steed",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 60,
+   "key": "art_dayuan_steed",
+   "slot": "mount",
+   "subcat": "famed_steed",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 61,
+   "key": "art_war_elephant",
+   "slot": "mount",
+   "subcat": "exotic_mount",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 62,
+   "key": "art_white_horse",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 63,
+   "key": "art_wusun_horse",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 64,
+   "key": "art_xiliang_charger",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 65,
+   "key": "art_zi_xing",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 66,
+   "key": "art_kuai_hang",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 67,
+   "key": "art_wu_zhui",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 68,
+   "key": "art_bai_gu",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 69,
+   "key": "art_qing_cong",
+   "slot": "mount",
+   "subcat": "fine_steed",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/26.webp"
+  },
+  {
+   "id": 70,
+   "key": "art_sunzi_bingfa",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 71,
+   "key": "art_bingfa_24",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 72,
+   "key": "art_mengde_xinshu",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 73,
+   "key": "art_dunjia_tianshu",
+   "slot": "book",
+   "subcat": "esoteric_manual",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 74,
+   "key": "art_liu_tao",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 75,
+   "key": "art_san_lue",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 76,
+   "key": "art_wuzi_bingfa",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 77,
+   "key": "art_taiping_yaoshu",
+   "slot": "book",
+   "subcat": "esoteric_manual",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 78,
+   "key": "art_guiguzi",
+   "slot": "book",
+   "subcat": "diplomacy_treatise",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 79,
+   "key": "art_qingnang_shu",
+   "slot": "book",
+   "subcat": "medical_classic",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 80,
+   "key": "art_sima_fa",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 81,
+   "key": "art_weiliaozi",
+   "slot": "book",
+   "subcat": "military_treatise",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 82,
+   "key": "art_mozi",
+   "slot": "book",
+   "subcat": "siegecraft",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 83,
+   "key": "art_zuozhuan",
+   "slot": "book",
+   "subcat": "classics",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 84,
+   "key": "art_zhanguoce",
+   "slot": "book",
+   "subcat": "diplomacy_treatise",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 85,
+   "key": "art_hanfeizi",
+   "slot": "book",
+   "subcat": "legalism",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 86,
+   "key": "art_guanzi",
+   "slot": "book",
+   "subcat": "statecraft",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 87,
+   "key": "art_taigong_yinfu",
+   "slot": "book",
+   "subcat": "esoteric_manual",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/24.webp"
+  },
+  {
+   "id": 88,
+   "key": "art_imperial_seal",
+   "slot": "relic",
+   "subcat": "imperial_regalia",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 89,
+   "key": "art_nine_bestowments",
+   "slot": "relic",
+   "subcat": "ritual_vessel",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 90,
+   "key": "art_heshi_bi",
+   "slot": "relic",
+   "subcat": "jade_disc",
+   "tier": "mythic",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 91,
+   "key": "art_bronze_tally",
+   "slot": "relic",
+   "subcat": "military_tally",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 92,
+   "key": "art_feather_fan",
+   "slot": "relic",
+   "subcat": "famed_keepsake",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 93,
+   "key": "art_seven_star_lamp",
+   "slot": "relic",
+   "subcat": "curio",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 94,
+   "key": "art_jiaowei_qin",
+   "slot": "relic",
+   "subcat": "refined_vessel",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 95,
+   "key": "art_han_gold_seal",
+   "slot": "relic",
+   "subcat": "seal_ribbon",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 96,
+   "key": "art_tongque_inkstone",
+   "slot": "relic",
+   "subcat": "scholar_study",
+   "tier": "rare",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 97,
+   "key": "art_boshan_censer",
+   "slot": "relic",
+   "subcat": "refined_vessel",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 98,
+   "key": "art_yulong_bi",
+   "slot": "relic",
+   "subcat": "jade_disc",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 99,
+   "key": "art_dukang_wine",
+   "slot": "relic",
+   "subcat": "famed_keepsake",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 100,
+   "key": "art_shanhaijing",
+   "slot": "relic",
+   "subcat": "scroll",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 101,
+   "key": "art_changxin_lamp",
+   "slot": "relic",
+   "subcat": "refined_vessel",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 102,
+   "key": "art_night_pearl",
+   "slot": "relic",
+   "subcat": "rarity",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 103,
+   "key": "art_jade_belt",
+   "slot": "relic",
+   "subcat": "attire",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 104,
+   "key": "art_bronze_chime",
+   "slot": "relic",
+   "subcat": "ritual_vessel",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  },
+  {
+   "id": 105,
+   "key": "art_gold_inlaid_coin",
+   "slot": "relic",
+   "subcat": "rarity",
+   "tier": "fine",
+   "fallbackIcon": "assets/ai/icon/equip/30.webp"
+  }
+ ]
+}

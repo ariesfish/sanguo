@@ -1,0 +1,1118 @@
+[
+ {
+  "id": 0,
+  "a": 222,
+  "b": 38,
+  "aKey": "liu_bei",
+  "bKey": "guan_yu",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 1,
+  "a": 222,
+  "b": 153,
+  "aKey": "liu_bei",
+  "bKey": "zhang_fei",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 2,
+  "a": 38,
+  "b": 153,
+  "aKey": "guan_yu",
+  "bKey": "zhang_fei",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 3,
+  "a": 138,
+  "b": 93,
+  "aKey": "sun_ce",
+  "bKey": "zhou_yu",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 4,
+  "a": 271,
+  "b": 138,
+  "aKey": "sun_jian",
+  "bKey": "sun_ce",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 5,
+  "a": 138,
+  "b": 137,
+  "aKey": "sun_ce",
+  "bKey": "sun_quan",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 6,
+  "a": 131,
+  "b": 30,
+  "aKey": "cao_cao",
+  "bKey": "xiahou_dun",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 7,
+  "a": 131,
+  "b": 29,
+  "aKey": "cao_cao",
+  "bKey": "xiahou_yuan",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 8,
+  "a": 131,
+  "b": 130,
+  "aKey": "cao_cao",
+  "bKey": "cao_ren",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 9,
+  "a": 131,
+  "b": 126,
+  "aKey": "cao_cao",
+  "bKey": "cao_hong",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 10,
+  "a": 30,
+  "b": 29,
+  "aKey": "xiahou_dun",
+  "bKey": "xiahou_yuan",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 11,
+  "a": 38,
+  "b": 48,
+  "aKey": "guan_yu",
+  "bKey": "guan_ping",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 12,
+  "a": 38,
+  "b": 42,
+  "aKey": "guan_yu",
+  "bKey": "guan_xing",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 13,
+  "a": 42,
+  "b": 154,
+  "aKey": "guan_xing",
+  "bKey": "zhang_bao",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 14,
+  "a": 182,
+  "b": 180,
+  "aKey": "ma_teng",
+  "bKey": "ma_chao",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 15,
+  "a": 180,
+  "b": 179,
+  "aKey": "ma_chao",
+  "bKey": "ma_dai",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 16,
+  "a": 86,
+  "b": 87,
+  "aKey": "sima_yi",
+  "bKey": "sima_shi",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 17,
+  "a": 86,
+  "b": 88,
+  "aKey": "sima_yi",
+  "bKey": "sima_zhao",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 18,
+  "a": 87,
+  "b": 88,
+  "aKey": "sima_shi",
+  "bKey": "sima_zhao",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 19,
+  "a": 237,
+  "b": 239,
+  "aKey": "gongsun_zan",
+  "bKey": "gongsun_yue",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 20,
+  "a": 8,
+  "b": 9,
+  "aKey": "yuan_shao",
+  "bKey": "yuan_tan",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 21,
+  "a": 258,
+  "b": 145,
+  "aKey": "zhang_lu",
+  "bKey": "zhang_wei",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 22,
+  "a": 253,
+  "b": 252,
+  "aKey": "chen_gui",
+  "bKey": "chen_deng",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 23,
+  "a": 213,
+  "b": 282,
+  "aKey": "lu_xun",
+  "bKey": "lu_kang",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 24,
+  "a": 263,
+  "b": 285,
+  "aKey": "chen_qun",
+  "bKey": "chen_tai",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 25,
+  "a": 222,
+  "b": 109,
+  "aKey": "liu_bei",
+  "bKey": "zhuge_liang",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 26,
+  "a": 222,
+  "b": 144,
+  "aKey": "liu_bei",
+  "bKey": "zhao_yun",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 27,
+  "a": 222,
+  "b": 197,
+  "aKey": "liu_bei",
+  "bKey": "pang_tong",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 28,
+  "a": 222,
+  "b": 196,
+  "aKey": "liu_bei",
+  "bKey": "fa_zheng",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 29,
+  "a": 222,
+  "b": 188,
+  "aKey": "liu_bei",
+  "bKey": "mi_zhu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 30,
+  "a": 222,
+  "b": 277,
+  "aKey": "liu_bei",
+  "bKey": "chen_dao",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 31,
+  "a": 131,
+  "b": 99,
+  "aKey": "cao_cao",
+  "bKey": "xun_yu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 32,
+  "a": 131,
+  "b": 24,
+  "aKey": "cao_cao",
+  "bKey": "guo_jia",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 33,
+  "a": 131,
+  "b": 261,
+  "aKey": "cao_cao",
+  "bKey": "xun_you",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 34,
+  "a": 131,
+  "b": 165,
+  "aKey": "cao_cao",
+  "bKey": "dian_wei",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 35,
+  "a": 131,
+  "b": 57,
+  "aKey": "cao_cao",
+  "bKey": "xu_chu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 36,
+  "a": 131,
+  "b": 156,
+  "aKey": "cao_cao",
+  "bKey": "zhang_liao",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 37,
+  "a": 131,
+  "b": 161,
+  "aKey": "cao_cao",
+  "bKey": "cheng_yu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 38,
+  "a": 131,
+  "b": 22,
+  "aKey": "cao_cao",
+  "bKey": "jia_xu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 39,
+  "a": 137,
+  "b": 93,
+  "aKey": "sun_quan",
+  "bKey": "zhou_yu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 40,
+  "a": 137,
+  "b": 235,
+  "aKey": "sun_quan",
+  "bKey": "lu_su",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 41,
+  "a": 137,
+  "b": 234,
+  "aKey": "sun_quan",
+  "bKey": "lv_meng",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 42,
+  "a": 137,
+  "b": 213,
+  "aKey": "sun_quan",
+  "bKey": "lu_xun",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 43,
+  "a": 137,
+  "b": 272,
+  "aKey": "sun_quan",
+  "bKey": "zhang_zhao",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 44,
+  "a": 137,
+  "b": 91,
+  "aKey": "sun_quan",
+  "bKey": "zhou_tai",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 45,
+  "a": 271,
+  "b": 163,
+  "aKey": "sun_jian",
+  "bKey": "cheng_pu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 46,
+  "a": 271,
+  "b": 67,
+  "aKey": "sun_jian",
+  "bKey": "huang_gai",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 47,
+  "a": 271,
+  "b": 45,
+  "aKey": "sun_jian",
+  "bKey": "han_dang",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 48,
+  "a": 8,
+  "b": 167,
+  "aKey": "yuan_shao",
+  "bKey": "tian_feng",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 49,
+  "a": 8,
+  "b": 134,
+  "aKey": "yuan_shao",
+  "bKey": "ju_shou",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 50,
+  "a": 8,
+  "b": 117,
+  "aKey": "yuan_shao",
+  "bKey": "shen_pei",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 51,
+  "a": 173,
+  "b": 219,
+  "aKey": "dong_zhuo",
+  "bKey": "li_ru",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 52,
+  "a": 218,
+  "b": 257,
+  "aKey": "lv_bu",
+  "bKey": "gao_shun",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 53,
+  "a": 218,
+  "b": 256,
+  "aKey": "lv_bu",
+  "bKey": "chen_gong",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 54,
+  "a": 246,
+  "b": 19,
+  "aKey": "liu_biao",
+  "bKey": "kuai_liang",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 55,
+  "a": 246,
+  "b": 18,
+  "aKey": "liu_biao",
+  "bKey": "kuai_yue",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 56,
+  "a": 246,
+  "b": 192,
+  "aKey": "liu_biao",
+  "bKey": "wen_pin",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 57,
+  "a": 220,
+  "b": 151,
+  "aKey": "liu_zhang",
+  "bKey": "zhang_ren",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 58,
+  "a": 258,
+  "b": 10,
+  "aKey": "zhang_lu",
+  "bKey": "yan_pu",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 59,
+  "a": 251,
+  "b": 252,
+  "aKey": "tao_qian",
+  "bKey": "chen_deng",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 60,
+  "a": 182,
+  "b": 198,
+  "aKey": "ma_teng",
+  "bKey": "pang_de",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 61,
+  "a": 241,
+  "b": 59,
+  "aKey": "yuan_shu",
+  "bKey": "ji_ling",
+  "type": "lord_vassal",
+  "loyaltyMod": 12
+ },
+ {
+  "id": 62,
+  "a": 109,
+  "b": 55,
+  "aKey": "zhuge_liang",
+  "bKey": "jiang_wei",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 63,
+  "a": 109,
+  "b": 104,
+  "aKey": "zhuge_liang",
+  "bKey": "jiang_wan",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 64,
+  "a": 109,
+  "b": 187,
+  "aKey": "zhuge_liang",
+  "bKey": "fei_yi",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 65,
+  "a": 109,
+  "b": 177,
+  "aKey": "zhuge_liang",
+  "bKey": "ma_su",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 66,
+  "a": 290,
+  "b": 222,
+  "aKey": "lu_zhi",
+  "bKey": "liu_bei",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 67,
+  "a": 290,
+  "b": 237,
+  "aKey": "lu_zhi",
+  "bKey": "gongsun_zan",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 68,
+  "a": 86,
+  "b": 169,
+  "aKey": "sima_yi",
+  "bKey": "deng_ai",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 69,
+  "a": 93,
+  "b": 235,
+  "aKey": "zhou_yu",
+  "bKey": "lu_su",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 70,
+  "a": 235,
+  "b": 234,
+  "aKey": "lu_su",
+  "bKey": "lv_meng",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 71,
+  "a": 99,
+  "b": 24,
+  "aKey": "xun_yu",
+  "bKey": "guo_jia",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 72,
+  "a": 99,
+  "b": 261,
+  "aKey": "xun_yu",
+  "bKey": "xun_you",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 73,
+  "a": 99,
+  "b": 262,
+  "aKey": "xun_yu",
+  "bKey": "xi_zhicai",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 74,
+  "a": 99,
+  "b": 263,
+  "aKey": "xun_yu",
+  "bKey": "chen_qun",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 75,
+  "a": 112,
+  "b": 109,
+  "aKey": "xu_shu",
+  "bKey": "zhuge_liang",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 76,
+  "a": 280,
+  "b": 281,
+  "aKey": "yang_hu",
+  "bKey": "du_yu",
+  "type": "mentor",
+  "loyaltyMod": 10
+ },
+ {
+  "id": 77,
+  "a": 109,
+  "b": 197,
+  "aKey": "zhuge_liang",
+  "bKey": "pang_tong",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 78,
+  "a": 51,
+  "b": 191,
+  "aKey": "yan_liang",
+  "bKey": "wen_chou",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 79,
+  "a": 156,
+  "b": 216,
+  "aKey": "zhang_liao",
+  "bKey": "li_dian",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 80,
+  "a": 156,
+  "b": 26,
+  "aKey": "zhang_liao",
+  "bKey": "yue_jin",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 81,
+  "a": 165,
+  "b": 57,
+  "aKey": "dian_wei",
+  "bKey": "xu_chu",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 82,
+  "a": 111,
+  "b": 149,
+  "aKey": "xu_huang",
+  "bKey": "zhang_he",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 83,
+  "a": 5,
+  "b": 26,
+  "aKey": "yu_jin",
+  "bKey": "yue_jin",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 84,
+  "a": 138,
+  "b": 141,
+  "aKey": "sun_ce",
+  "bKey": "taishi_ci",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 85,
+  "a": 47,
+  "b": 228,
+  "aKey": "gan_ning",
+  "bKey": "ling_tong",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 86,
+  "a": 163,
+  "b": 67,
+  "aKey": "cheng_pu",
+  "bKey": "huang_gai",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 87,
+  "a": 67,
+  "b": 45,
+  "aKey": "huang_gai",
+  "bKey": "han_dang",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 88,
+  "a": 93,
+  "b": 163,
+  "aKey": "zhou_yu",
+  "bKey": "cheng_pu",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 89,
+  "a": 272,
+  "b": 273,
+  "aKey": "zhang_zhao",
+  "bKey": "zhang_hong",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 90,
+  "a": 75,
+  "b": 63,
+  "aKey": "huang_zhong",
+  "bKey": "yan_yan",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 91,
+  "a": 75,
+  "b": 52,
+  "aKey": "huang_zhong",
+  "bKey": "wei_yan",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 92,
+  "a": 240,
+  "b": 269,
+  "aKey": "tian_yu",
+  "bKey": "qian_zhao",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 93,
+  "a": 260,
+  "b": 22,
+  "aKey": "zhang_xiu",
+  "bKey": "jia_xu",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 94,
+  "a": 211,
+  "b": 23,
+  "aKey": "li_jue",
+  "bKey": "guo_si",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 95,
+  "a": 38,
+  "b": 156,
+  "aKey": "guan_yu",
+  "bKey": "zhang_liao",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 96,
+  "a": 222,
+  "b": 237,
+  "aKey": "liu_bei",
+  "bKey": "gongsun_zan",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 97,
+  "a": 280,
+  "b": 282,
+  "aKey": "yang_hu",
+  "bKey": "lu_kang",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 98,
+  "a": 218,
+  "b": 298,
+  "aKey": "lv_bu",
+  "bKey": "diao_chan",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 99,
+  "a": 109,
+  "b": 86,
+  "aKey": "zhuge_liang",
+  "bKey": "sima_yi",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 100,
+  "a": 109,
+  "b": 93,
+  "aKey": "zhuge_liang",
+  "bKey": "zhou_yu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 101,
+  "a": 131,
+  "b": 218,
+  "aKey": "cao_cao",
+  "bKey": "lv_bu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 102,
+  "a": 222,
+  "b": 218,
+  "aKey": "liu_bei",
+  "bKey": "lv_bu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 103,
+  "a": 218,
+  "b": 153,
+  "aKey": "lv_bu",
+  "bKey": "zhang_fei",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 104,
+  "a": 218,
+  "b": 173,
+  "aKey": "lv_bu",
+  "bKey": "dong_zhuo",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 105,
+  "a": 131,
+  "b": 180,
+  "aKey": "cao_cao",
+  "bKey": "ma_chao",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 106,
+  "a": 131,
+  "b": 8,
+  "aKey": "cao_cao",
+  "bKey": "yuan_shao",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 107,
+  "a": 131,
+  "b": 260,
+  "aKey": "cao_cao",
+  "bKey": "zhang_xiu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 108,
+  "a": 131,
+  "b": 256,
+  "aKey": "cao_cao",
+  "bKey": "chen_gong",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 109,
+  "a": 8,
+  "b": 237,
+  "aKey": "yuan_shao",
+  "bKey": "gongsun_zan",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 110,
+  "a": 8,
+  "b": 241,
+  "aKey": "yuan_shao",
+  "bKey": "yuan_shu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 111,
+  "a": 271,
+  "b": 247,
+  "aKey": "sun_jian",
+  "bKey": "huang_zu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 112,
+  "a": 138,
+  "b": 247,
+  "aKey": "sun_ce",
+  "bKey": "huang_zu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 113,
+  "a": 137,
+  "b": 247,
+  "aKey": "sun_quan",
+  "bKey": "huang_zu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 114,
+  "a": 47,
+  "b": 247,
+  "aKey": "gan_ning",
+  "bKey": "huang_zu",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 115,
+  "a": 38,
+  "b": 234,
+  "aKey": "guan_yu",
+  "bKey": "lv_meng",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 116,
+  "a": 38,
+  "b": 198,
+  "aKey": "guan_yu",
+  "bKey": "pang_de",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 117,
+  "a": 38,
+  "b": 111,
+  "aKey": "guan_yu",
+  "bKey": "xu_huang",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 118,
+  "a": 156,
+  "b": 137,
+  "aKey": "zhang_liao",
+  "bKey": "sun_quan",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 119,
+  "a": 213,
+  "b": 222,
+  "aKey": "lu_xun",
+  "bKey": "liu_bei",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 120,
+  "a": 29,
+  "b": 75,
+  "aKey": "xiahou_yuan",
+  "bKey": "huang_zhong",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 121,
+  "a": 55,
+  "b": 169,
+  "aKey": "jiang_wei",
+  "bKey": "deng_ai",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 122,
+  "a": 169,
+  "b": 103,
+  "aKey": "deng_ai",
+  "bKey": "zhong_hui",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 123,
+  "a": 109,
+  "b": 200,
+  "aKey": "zhuge_liang",
+  "bKey": "meng_huo",
+  "type": "rival",
+  "loyaltyMod": -10
+ }
+]

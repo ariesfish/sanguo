@@ -1,0 +1,12 @@
+{
+ "reboot_offices.none": "Unranked",
+ "reboot_offices.colonel": "Colonel",
+ "reboot_offices.commandant": "Commandant",
+ "reboot_offices.household_general": "General of the Household",
+ "reboot_offices.lieutenant_general": "Lieutenant General",
+ "reboot_offices.titled_general": "Titled General",
+ "reboot_offices.cardinal_general": "Cardinal General",
+ "reboot_offices.directional_general": "Directional General",
+ "reboot_offices.cavalry_general": "Chariot & Cavalry General",
+ "reboot_offices.grand_general": "Grand General"
+}

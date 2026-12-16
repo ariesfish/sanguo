@@ -1,0 +1,131 @@
+{
+ "ruleset": "reboot",
+ "schemaVersion": 1,
+ "none": -1,
+ "baseMax": 150,
+ "effMax": 250,
+ "qualCaps": {
+  "S": 150,
+  "A": 135,
+  "B": 120,
+  "C": 105,
+  "D": 90
+ },
+ "garrisonCap": {
+  "formal": 15,
+  "pass": 8
+ },
+ "battleCap": 10,
+ "troopCapMin": 1000,
+ "troopCapMax": 15000,
+ "troopCapLeadScale": 30,
+ "officeRanks": [
+  {
+   "rank": 0,
+   "rankKey": "none",
+   "baseTroops": 1000,
+   "formalCitiesRequired": 0,
+   "slots": null,
+   "loyaltyBonus": 0
+  },
+  {
+   "rank": 1,
+   "rankKey": "colonel",
+   "baseTroops": 2000,
+   "formalCitiesRequired": 1,
+   "slots": 2,
+   "loyaltyBonus": 2
+  },
+  {
+   "rank": 2,
+   "rankKey": "commandant",
+   "baseTroops": 3000,
+   "formalCitiesRequired": 3,
+   "slots": 2,
+   "loyaltyBonus": 4
+  },
+  {
+   "rank": 3,
+   "rankKey": "household_general",
+   "baseTroops": 4000,
+   "formalCitiesRequired": 3,
+   "slots": 1,
+   "loyaltyBonus": 6
+  },
+  {
+   "rank": 4,
+   "rankKey": "lieutenant_general",
+   "baseTroops": 5000,
+   "formalCitiesRequired": 6,
+   "slots": 2,
+   "loyaltyBonus": 8
+  },
+  {
+   "rank": 5,
+   "rankKey": "titled_general",
+   "baseTroops": 6000,
+   "formalCitiesRequired": 6,
+   "slots": 2,
+   "loyaltyBonus": 10
+  },
+  {
+   "rank": 6,
+   "rankKey": "cardinal_general",
+   "baseTroops": 7000,
+   "formalCitiesRequired": 6,
+   "slots": 1,
+   "loyaltyBonus": 12
+  },
+  {
+   "rank": 7,
+   "rankKey": "directional_general",
+   "baseTroops": 8000,
+   "formalCitiesRequired": 10,
+   "slots": 2,
+   "loyaltyBonus": 14
+  },
+  {
+   "rank": 8,
+   "rankKey": "cavalry_general",
+   "baseTroops": 9000,
+   "formalCitiesRequired": 10,
+   "slots": 1,
+   "bonusSlots": [
+    {
+     "formalCitiesRequired": 15,
+     "add": 1
+    }
+   ],
+   "loyaltyBonus": 16
+  },
+  {
+   "rank": 9,
+   "rankKey": "grand_general",
+   "baseTroops": 10000,
+   "formalCitiesRequired": 15,
+   "slots": 1,
+   "loyaltyBonus": 18
+  }
+ ],
+ "unificationTalentRatio": 0.55,
+ "talentFailureRatio": 0.12,
+ "talentFailureFloor": 30,
+ "itemTierBudgets": {
+  "standard": {
+   "maxSingle": 6,
+   "maxTotal": 6
+  },
+  "fine": {
+   "maxSingle": 10,
+   "maxTotal": 12
+  },
+  "rare": {
+   "maxSingle": 15,
+   "maxTotal": 18
+  },
+  "mythic": {
+   "maxSingle": 20,
+   "maxTotal": 26
+  }
+ }
+}

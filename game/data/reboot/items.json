@@ -1,0 +1,2625 @@
+[
+ {
+  "id": 0,
+  "key": "std_short_sword",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "standard",
+  "price": 120,
+  "stats": {
+   "war": 2,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   0
+  ]
+ },
+ {
+  "id": 1,
+  "key": "std_long_sword",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "standard",
+  "price": 240,
+  "stats": {
+   "war": 3,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": 2,
+  "key": "std_breaker_sword",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "standard",
+  "price": 420,
+  "stats": {
+   "war": 4,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   3
+  ]
+ },
+ {
+  "id": 3,
+  "key": "std_great_sword",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "standard",
+  "price": 700,
+  "stats": {
+   "war": 6,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   4
+  ]
+ },
+ {
+  "id": 4,
+  "key": "std_naginata",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "standard",
+  "price": 130,
+  "stats": {
+   "war": 2,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   8
+  ]
+ },
+ {
+  "id": 5,
+  "key": "std_trident_glaive",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "standard",
+  "price": 260,
+  "stats": {
+   "war": 3,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   9,
+   10
+  ]
+ },
+ {
+  "id": 6,
+  "key": "std_hook_glaive",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "standard",
+  "price": 440,
+  "stats": {
+   "war": 4,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   11
+  ]
+ },
+ {
+  "id": 7,
+  "key": "std_crescent_glaive",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "standard",
+  "price": 720,
+  "stats": {
+   "war": 6,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   12,
+   13
+  ]
+ },
+ {
+  "id": 8,
+  "key": "std_spear",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "standard",
+  "price": 140,
+  "stats": {
+   "war": 2,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   16
+  ]
+ },
+ {
+  "id": 9,
+  "key": "std_twin_halberds",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "standard",
+  "price": 280,
+  "stats": {
+   "war": 3,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   17,
+   18
+  ]
+ },
+ {
+  "id": 10,
+  "key": "std_battle_axe",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "standard",
+  "price": 460,
+  "stats": {
+   "war": 4,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   19
+  ]
+ },
+ {
+  "id": 11,
+  "key": "std_twin_hook_spear",
+  "system": "standard",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "standard",
+  "price": 740,
+  "stats": {
+   "war": 6,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   20
+  ]
+ },
+ {
+  "id": 12,
+  "key": "std_silk_kerchief",
+  "system": "standard",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "standard",
+  "price": 120,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 2,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 3
+  },
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   24,
+   25
+  ]
+ },
+ {
+  "id": 13,
+  "key": "std_iron_helmet",
+  "system": "standard",
+  "slot": "armor",
+  "subcat": "light_armor",
+  "tier": "standard",
+  "price": 260,
+  "stats": {
+   "war": 0,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 4
+  },
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   26,
+   27
+  ]
+ },
+ {
+  "id": 14,
+  "key": "std_crane_cloak",
+  "system": "standard",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "standard",
+  "price": 480,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 3,
+   "pol": 0,
+   "cha": 2,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 5
+  },
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   28
+  ]
+ },
+ {
+  "id": 15,
+  "key": "std_plate_armor",
+  "system": "standard",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "standard",
+  "price": 760,
+  "stats": {
+   "war": 0,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 7
+  },
+  "ownerType": "shop",
+  "ownerTarget": null,
+  "legacyIds": [
+   29
+  ]
+ },
+ {
+  "id": 16,
+  "key": "art_sky_piercer",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 20,
+   "lead": 4,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "duel_atk_bonus",
+  "effectParams": {
+   "duelAtkPct": 12
+  },
+  "ownerType": "officer",
+  "ownerTarget": 218,
+  "legacyIds": [
+   21
+  ]
+ },
+ {
+  "id": 17,
+  "key": "art_green_dragon",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 19,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "break_formation",
+  "effectParams": {
+   "breakFormationPct": 10
+  },
+  "ownerType": "officer",
+  "ownerTarget": 38,
+  "legacyIds": [
+   15
+  ]
+ },
+ {
+  "id": 18,
+  "key": "art_serpent_spear",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 18,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "morale_shock",
+  "effectParams": {
+   "enemyMoraleDelta": -8
+  },
+  "ownerType": "officer",
+  "ownerTarget": 153,
+  "legacyIds": [
+   23
+  ]
+ },
+ {
+  "id": 19,
+  "key": "art_yitian_sword",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 16,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "command_aura",
+  "effectParams": {
+   "armyAtkPct": 5
+  },
+  "ownerType": "officer",
+  "ownerTarget": 131,
+  "legacyIds": [
+   6
+  ]
+ },
+ {
+  "id": 20,
+  "key": "art_qinggang_sword",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 14,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "pierce_armor",
+  "effectParams": {
+   "ignoreArmorPct": 30
+  },
+  "ownerType": "vault",
+  "ownerTarget": 13,
+  "legacyIds": [
+   5
+  ]
+ },
+ {
+  "id": 21,
+  "key": "art_seven_star",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 12,
+   "lead": 0,
+   "int": 6,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "duel_crit_bonus",
+  "effectParams": {
+   "duelCritPct": 3
+  },
+  "ownerType": "officer",
+  "ownerTarget": 173,
+  "legacyIds": [
+   7
+  ]
+ },
+ {
+  "id": 22,
+  "key": "art_dragon_fang",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 14,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "duel_atk_bonus",
+  "effectParams": {
+   "duelAtkPct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 0,
+  "legacyIds": [
+   14
+  ]
+ },
+ {
+  "id": 23,
+  "key": "art_wolf_fang",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 14,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "cav_charge",
+  "effectParams": {
+   "cavalryDmgPct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 44,
+  "legacyIds": [
+   22
+  ]
+ },
+ {
+  "id": 24,
+  "key": "art_yajiao_spear",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 14,
+   "lead": 4,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "duel_def_bonus",
+  "effectParams": {
+   "duelBlockPct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 4,
+  "legacyIds": []
+ },
+ {
+  "id": 25,
+  "key": "art_guding_blade",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 13,
+   "lead": 4,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "break_formation",
+  "effectParams": {
+   "breakFormationPct": 8
+  },
+  "ownerType": "officer",
+  "ownerTarget": 271,
+  "legacyIds": []
+ },
+ {
+  "id": 26,
+  "key": "art_twin_swords",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "sword",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 10,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 8,
+   "luck": 0
+  },
+  "effect": "bond_boost",
+  "effectParams": {
+   "bondAssistPct": 5
+  },
+  "ownerType": "officer",
+  "ownerTarget": 222,
+  "legacyIds": []
+ },
+ {
+  "id": 27,
+  "key": "art_zhanjin_spear",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 14,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "cav_charge",
+  "effectParams": {
+   "cavalryDmgPct": 10
+  },
+  "ownerType": "vault",
+  "ownerTarget": 44,
+  "legacyIds": []
+ },
+ {
+  "id": 28,
+  "key": "art_yangyouji_bow",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 13,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "archer_bonus",
+  "effectParams": {
+   "archerDmgPct": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 32,
+  "legacyIds": []
+ },
+ {
+  "id": 29,
+  "key": "art_dual_iron_halberd",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 9,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "duel_atk_bonus",
+  "effectParams": {
+   "duelAtkPct": 6
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 13,
+  "legacyIds": []
+ },
+ {
+  "id": 30,
+  "key": "art_xuanhua_axe",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 9,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "break_formation",
+  "effectParams": {
+   "breakFormationPct": 6
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 6,
+  "legacyIds": []
+ },
+ {
+  "id": 31,
+  "key": "art_sanjian_blade",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "officer",
+  "ownerTarget": 59,
+  "legacyIds": []
+ },
+ {
+  "id": 32,
+  "key": "art_liguang_bow",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 9,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "archer_bonus",
+  "effectParams": {
+   "archerDmgPct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 45,
+  "legacyIds": []
+ },
+ {
+  "id": 33,
+  "key": "art_tieji_spear",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "hidden_city",
+  "ownerTarget": 38,
+  "legacyIds": []
+ },
+ {
+  "id": 34,
+  "key": "art_baipi_dao",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "hidden_city",
+  "ownerTarget": 9,
+  "legacyIds": []
+ },
+ {
+  "id": 35,
+  "key": "art_bawang_spear",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 9,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "morale_shock",
+  "effectParams": {
+   "enemyMoraleDelta": -5
+  },
+  "ownerType": "officer",
+  "ownerTarget": 138,
+  "legacyIds": []
+ },
+ {
+  "id": 36,
+  "key": "art_huanglong_gou",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 9,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "hidden_city",
+  "ownerTarget": 14,
+  "legacyIds": []
+ },
+ {
+  "id": 37,
+  "key": "art_shoushe_bow",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 4
+  },
+  "effect": "duel_init_bonus",
+  "effectParams": {
+   "duelInitiative": 4
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 11,
+  "legacyIds": []
+ },
+ {
+  "id": 38,
+  "key": "art_tietai_bow",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "spear",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 2,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "archer_bonus",
+  "effectParams": {
+   "archerDmgPct": 7
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 40,
+  "legacyIds": []
+ },
+ {
+  "id": 39,
+  "key": "art_feidao",
+  "system": "artifact",
+  "slot": "weapon",
+  "subcat": "blade",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 4
+  },
+  "effect": "duel_init_bonus",
+  "effectParams": {
+   "duelInitiative": 4
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 42,
+  "legacyIds": []
+ },
+ {
+  "id": 40,
+  "key": "art_dragon_scale",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 10,
+   "int": 0,
+   "pol": 0,
+   "cha": 6,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 16,
+   "preventSevereWound": true
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 1,
+  "legacyIds": [
+   31
+  ]
+ },
+ {
+  "id": 41,
+  "key": "art_sage_robe",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 8,
+   "pol": 0,
+   "cha": 12,
+   "luck": 0
+  },
+  "effect": "strat_resist",
+  "effectParams": {
+   "stratResist": 12,
+   "dmgReducePct": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 17,
+  "legacyIds": [
+   30
+  ]
+ },
+ {
+  "id": 42,
+  "key": "art_bright_silver",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 6,
+   "lead": 8,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 13
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 29,
+  "legacyIds": []
+ },
+ {
+  "id": 43,
+  "key": "art_golden_mail",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 8,
+   "int": 0,
+   "pol": 0,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 13
+  },
+  "ownerType": "vault",
+  "ownerTarget": 0,
+  "legacyIds": []
+ },
+ {
+  "id": 44,
+  "key": "art_rattan_armor",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "special_armor",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 10,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "rattan_armor",
+  "effectParams": {
+   "physDmgReducePct": 22,
+   "fireDmgTakenPct": 35
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 43,
+  "legacyIds": []
+ },
+ {
+  "id": 45,
+  "key": "art_bagua_robe",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 10,
+   "pol": 0,
+   "cha": 0,
+   "luck": 4
+  },
+  "effect": "strat_resist",
+  "effectParams": {
+   "stratResist": 10,
+   "dmgReducePct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 28,
+  "legacyIds": []
+ },
+ {
+  "id": 46,
+  "key": "art_silver_lion",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 5,
+   "lead": 7,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "wound_resist",
+  "effectParams": {
+   "woundRateReducePct": 40,
+   "dmgReducePct": 11
+  },
+  "ownerType": "vault",
+  "ownerTarget": 46,
+  "legacyIds": []
+ },
+ {
+  "id": 47,
+  "key": "art_mingguang_armor",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 3,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 10
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 15,
+  "legacyIds": []
+ },
+ {
+  "id": 48,
+  "key": "art_fish_scale_armor",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 10
+  },
+  "ownerType": "vault",
+  "ownerTarget": 9,
+  "legacyIds": []
+ },
+ {
+  "id": 49,
+  "key": "art_rhino_armor",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "light_armor",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 4,
+   "lead": 4,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 9
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 48,
+  "legacyIds": []
+ },
+ {
+  "id": 50,
+  "key": "art_xuan_iron_armor",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "heavy_armor",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 5,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 11
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 10,
+  "legacyIds": []
+ },
+ {
+  "id": 51,
+  "key": "art_sichuan_brocade",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 4,
+   "cha": 6,
+   "luck": 0
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 8
+  },
+  "ownerType": "vault",
+  "ownerTarget": 40,
+  "legacyIds": []
+ },
+ {
+  "id": 52,
+  "key": "art_baihua_robe",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 7,
+   "luck": 3
+  },
+  "effect": "dmg_reduce",
+  "effectParams": {
+   "dmgReducePct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 23,
+  "legacyIds": []
+ },
+ {
+  "id": 53,
+  "key": "art_black_cloak",
+  "system": "artifact",
+  "slot": "armor",
+  "subcat": "robe",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 5
+  },
+  "effect": "illness_resist",
+  "effectParams": {
+   "illnessRateReducePct": 50,
+   "winterOnly": true,
+   "dmgReducePct": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 5,
+  "legacyIds": []
+ },
+ {
+  "id": 54,
+  "key": "art_red_hare",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "legendary_steed",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 6,
+   "lead": 8,
+   "int": 0,
+   "pol": 0,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "mount_legend",
+  "effectParams": {
+   "moveCostDelta": -2,
+   "duelInitiative": 8,
+   "retreatBonusPct": 30
+  },
+  "ownerType": "officer",
+  "ownerTarget": 218,
+  "legacyIds": []
+ },
+ {
+  "id": 55,
+  "key": "art_di_lu",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "legendary_steed",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 6,
+   "luck": 6
+  },
+  "effect": "retreat_safe",
+  "effectParams": {
+   "moveCostDelta": -2,
+   "retreatBonusPct": 35,
+   "guaranteedRetreat": true
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 29,
+  "legacyIds": []
+ },
+ {
+  "id": 56,
+  "key": "art_jue_ying",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "legendary_steed",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 4,
+   "lead": 8,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 4
+  },
+  "effect": "mount_swift",
+  "effectParams": {
+   "moveCostDelta": -2,
+   "duelInitiative": 6,
+   "retreatBonusPct": 25
+  },
+  "ownerType": "officer",
+  "ownerTarget": 131,
+  "legacyIds": []
+ },
+ {
+  "id": 57,
+  "key": "art_zhuahuang",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "famed_steed",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 6,
+   "luck": 0
+  },
+  "effect": "mount_swift",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 5,
+   "retreatBonusPct": 18
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 15,
+  "legacyIds": []
+ },
+ {
+  "id": 58,
+  "key": "art_zhaoye_lion",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "famed_steed",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 6,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_swift",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 6,
+   "retreatBonusPct": 20
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 12,
+  "legacyIds": []
+ },
+ {
+  "id": 59,
+  "key": "art_liaoyuan_fire",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "famed_steed",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 6,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_swift",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 5,
+   "retreatBonusPct": 18
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 27,
+  "legacyIds": []
+ },
+ {
+  "id": 60,
+  "key": "art_dayuan_steed",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "famed_steed",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 4,
+   "lead": 7,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_swift",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 5,
+   "retreatBonusPct": 18
+  },
+  "ownerType": "officer",
+  "ownerTarget": 182,
+  "legacyIds": []
+ },
+ {
+  "id": 61,
+  "key": "art_war_elephant",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "exotic_mount",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 8,
+   "lead": 6,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "elephant_crush",
+  "effectParams": {
+   "shockPct": 10,
+   "moveCostDelta": 0
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 42,
+  "legacyIds": []
+ },
+ {
+  "id": 62,
+  "key": "art_white_horse",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 3,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 3,
+   "retreatBonusPct": 12
+  },
+  "ownerType": "officer",
+  "ownerTarget": 237,
+  "legacyIds": []
+ },
+ {
+  "id": 63,
+  "key": "art_wusun_horse",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 3,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 3,
+   "retreatBonusPct": 12
+  },
+  "ownerType": "vault",
+  "ownerTarget": 45,
+  "legacyIds": []
+ },
+ {
+  "id": 64,
+  "key": "art_xiliang_charger",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 5,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 3,
+   "retreatBonusPct": 12
+  },
+  "ownerType": "vault",
+  "ownerTarget": 47,
+  "legacyIds": []
+ },
+ {
+  "id": 65,
+  "key": "art_zi_xing",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 3,
+   "int": 0,
+   "pol": 0,
+   "cha": 5,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 3,
+   "retreatBonusPct": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 22,
+  "legacyIds": []
+ },
+ {
+  "id": 66,
+  "key": "art_kuai_hang",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 4
+  },
+  "effect": "retreat_safe",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "retreatBonusPct": 18
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 20,
+  "legacyIds": []
+ },
+ {
+  "id": 67,
+  "key": "art_wu_zhui",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 5,
+   "lead": 4,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 4,
+   "retreatBonusPct": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 7,
+  "legacyIds": []
+ },
+ {
+  "id": 68,
+  "key": "art_bai_gu",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 4,
+   "int": 0,
+   "pol": 0,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 3,
+   "retreatBonusPct": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 19,
+  "legacyIds": []
+ },
+ {
+  "id": 69,
+  "key": "art_qing_cong",
+  "system": "artifact",
+  "slot": "mount",
+  "subcat": "fine_steed",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 2,
+   "lead": 5,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "mount_fast",
+  "effectParams": {
+   "moveCostDelta": -1,
+   "duelInitiative": 3,
+   "retreatBonusPct": 10
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 16,
+  "legacyIds": []
+ },
+ {
+  "id": 70,
+  "key": "art_sunzi_bingfa",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 6,
+   "int": 20,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "book_master",
+  "effectParams": {
+   "stratHitBonus": 8,
+   "stratResist": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 23,
+  "legacyIds": []
+ },
+ {
+  "id": 71,
+  "key": "art_bingfa_24",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 8,
+   "int": 18,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "unlock_qimen",
+  "effectParams": {
+   "unlocks": "qimen",
+   "stratResist": 10
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 38,
+  "legacyIds": []
+ },
+ {
+  "id": 72,
+  "key": "art_mengde_xinshu",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 8,
+   "int": 16,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "strat_cd_reduce",
+  "effectParams": {
+   "cooldownDelta": -1,
+   "stratHitBonus": 6
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 13,
+  "legacyIds": []
+ },
+ {
+  "id": 73,
+  "key": "art_dunjia_tianshu",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "esoteric_manual",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 16,
+   "pol": 0,
+   "cha": 0,
+   "luck": 8
+  },
+  "effect": "weather_boost",
+  "effectParams": {
+   "elementDmgPct": 15,
+   "scope": "wind_fire_water"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 40,
+  "legacyIds": []
+ },
+ {
+  "id": 74,
+  "key": "art_liu_tao",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 4,
+   "int": 14,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "strat_hit_bonus",
+  "effectParams": {
+   "stratHitBonus": 6,
+   "stratResist": 8
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 0,
+  "legacyIds": []
+ },
+ {
+  "id": 75,
+  "key": "art_san_lue",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 14,
+   "pol": 4,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "strat_resist",
+  "effectParams": {
+   "stratResist": 10
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 1,
+  "legacyIds": []
+ },
+ {
+  "id": 76,
+  "key": "art_wuzi_bingfa",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 6,
+   "int": 12,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "morale_boost",
+  "effectParams": {
+   "startMoraleBonus": 8,
+   "stratHitBonus": 5
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 9,
+  "legacyIds": []
+ },
+ {
+  "id": 77,
+  "key": "art_taiping_yaoshu",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "esoteric_manual",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 13,
+   "pol": 0,
+   "cha": 0,
+   "luck": 5
+  },
+  "effect": "weather_boost",
+  "effectParams": {
+   "elementDmgPct": 12,
+   "scope": "arcane_fire_water"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 12,
+  "legacyIds": []
+ },
+ {
+  "id": 78,
+  "key": "art_guiguzi",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "diplomacy_treatise",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 13,
+   "pol": 0,
+   "cha": 5,
+   "luck": 0
+  },
+  "effect": "diplo_bonus",
+  "effectParams": {
+   "diploHitBonus": 10,
+   "scope": "diplo_sow"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 28,
+  "legacyIds": []
+ },
+ {
+  "id": 79,
+  "key": "art_qingnang_shu",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "medical_classic",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 10,
+   "pol": 8,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "med_aura",
+  "effectParams": {
+   "cityRecoveryPct": 50
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 18,
+  "legacyIds": []
+ },
+ {
+  "id": 80,
+  "key": "art_sima_fa",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 8,
+   "int": 4,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "morale_boost",
+  "effectParams": {
+   "startMoraleBonus": 5
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 11,
+  "legacyIds": []
+ },
+ {
+  "id": 81,
+  "key": "art_weiliaozi",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "military_treatise",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 4,
+   "int": 8,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "strat_resist",
+  "effectParams": {
+   "stratResist": 6
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 17,
+  "legacyIds": []
+ },
+ {
+  "id": 82,
+  "key": "art_mozi",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "siegecraft",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 8,
+   "pol": 4,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "siege_def_bonus",
+  "effectParams": {
+   "siegeDefPct": 10
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 30,
+  "legacyIds": []
+ },
+ {
+  "id": 83,
+  "key": "art_zuozhuan",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "classics",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 5,
+   "int": 7,
+   "pol": 0,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "strat_resist",
+  "effectParams": {
+   "stratResist": 6,
+   "loyaltyCapBonus": 5
+  },
+  "ownerType": "vault",
+  "ownerTarget": 12,
+  "legacyIds": []
+ },
+ {
+  "id": 84,
+  "key": "art_zhanguoce",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "diplomacy_treatise",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 7,
+   "pol": 0,
+   "cha": 5,
+   "luck": 0
+  },
+  "effect": "diplo_bonus",
+  "effectParams": {
+   "diploHitBonus": 6,
+   "scope": "diplo_recruit"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 16,
+  "legacyIds": []
+ },
+ {
+  "id": 85,
+  "key": "art_hanfeizi",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "legalism",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 4,
+   "pol": 8,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "pol_dev_bonus",
+  "effectParams": {
+   "devOutputPct": 10,
+   "scope": "order_dev"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 15,
+  "legacyIds": []
+ },
+ {
+  "id": 86,
+  "key": "art_guanzi",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "statecraft",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 3,
+   "pol": 9,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "pol_dev_bonus",
+  "effectParams": {
+   "devOutputPct": 10,
+   "scope": "com_agr"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 10,
+  "legacyIds": []
+ },
+ {
+  "id": 87,
+  "key": "art_taigong_yinfu",
+  "system": "artifact",
+  "slot": "book",
+  "subcat": "esoteric_manual",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 9,
+   "pol": 0,
+   "cha": 0,
+   "luck": 3
+  },
+  "effect": "strat_hit_bonus",
+  "effectParams": {
+   "stratHitBonus": 5
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 41,
+  "legacyIds": []
+ },
+ {
+  "id": 88,
+  "key": "art_imperial_seal",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "imperial_regalia",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 20,
+   "luck": 6
+  },
+  "effect": "imperial_aura",
+  "effectParams": {
+   "factionLoyaltyCapBonus": 8,
+   "diploHitBonus": 12
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 0,
+  "legacyIds": []
+ },
+ {
+  "id": 89,
+  "key": "art_nine_bestowments",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "ritual_vessel",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 10,
+   "cha": 14,
+   "luck": 0
+  },
+  "effect": "pol_aura",
+  "effectParams": {
+   "cityDevPct": 15,
+   "cityLoyaltyCapBonus": 6
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 1,
+  "legacyIds": []
+ },
+ {
+  "id": 90,
+  "key": "art_heshi_bi",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "jade_disc",
+  "tier": "mythic",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 14,
+   "luck": 8
+  },
+  "effect": "diplo_bonus",
+  "effectParams": {
+   "diploHitBonus": 10,
+   "scope": "diplo_recruit"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 29,
+  "legacyIds": []
+ },
+ {
+  "id": 91,
+  "key": "art_bronze_tally",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "military_tally",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 14,
+   "int": 0,
+   "pol": 4,
+   "cha": 0,
+   "luck": 0
+  },
+  "effect": "command_aura",
+  "effectParams": {
+   "armyMoraleRecovery": 2,
+   "troopCapAura": true
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 6,
+  "legacyIds": []
+ },
+ {
+  "id": 92,
+  "key": "art_feather_fan",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "famed_keepsake",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 12,
+   "pol": 0,
+   "cha": 6,
+   "luck": 0
+  },
+  "effect": "strat_hit_bonus",
+  "effectParams": {
+   "stratHitBonus": 6,
+   "moraleSteady": true
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 30,
+  "legacyIds": []
+ },
+ {
+  "id": 93,
+  "key": "art_seven_star_lamp",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "curio",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 4,
+   "pol": 0,
+   "cha": 0,
+   "luck": 14
+  },
+  "effect": "illness_resist",
+  "effectParams": {
+   "illnessRateReducePct": 60,
+   "winterOnly": false,
+   "critBonusPct": 2
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 40,
+  "legacyIds": []
+ },
+ {
+  "id": 94,
+  "key": "art_jiaowei_qin",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "refined_vessel",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 6,
+   "pol": 0,
+   "cha": 10,
+   "luck": 0
+  },
+  "effect": "morale_boost",
+  "effectParams": {
+   "startMoraleBonus": 6,
+   "chaAura": true
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 22,
+  "legacyIds": []
+ },
+ {
+  "id": 95,
+  "key": "art_han_gold_seal",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "seal_ribbon",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 6,
+   "cha": 10,
+   "luck": 0
+  },
+  "effect": "loy_aura",
+  "effectParams": {
+   "cityLoyaltyCapBonus": 5
+  },
+  "ownerType": "vault",
+  "ownerTarget": 17,
+  "legacyIds": []
+ },
+ {
+  "id": 96,
+  "key": "art_tongque_inkstone",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "scholar_study",
+  "tier": "rare",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 12,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "pol_dev_bonus",
+  "effectParams": {
+   "devOutputPct": 12,
+   "scope": "all_domestic"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 9,
+  "legacyIds": []
+ },
+ {
+  "id": 97,
+  "key": "art_boshan_censer",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "refined_vessel",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 4,
+   "cha": 8,
+   "luck": 0
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "vault",
+  "ownerTarget": 29,
+  "legacyIds": []
+ },
+ {
+  "id": 98,
+  "key": "art_yulong_bi",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "jade_disc",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 7,
+   "luck": 5
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "hidden_city",
+  "ownerTarget": 19,
+  "legacyIds": []
+ },
+ {
+  "id": 99,
+  "key": "art_dukang_wine",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "famed_keepsake",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 6,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 0,
+   "luck": 6
+  },
+  "effect": "morale_boost",
+  "effectParams": {
+   "startMoraleBonus": 5
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 0,
+  "legacyIds": []
+ },
+ {
+  "id": 100,
+  "key": "art_shanhaijing",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "scroll",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 6,
+   "pol": 0,
+   "cha": 0,
+   "luck": 6
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "hidden_city",
+  "ownerTarget": 25,
+  "legacyIds": []
+ },
+ {
+  "id": 101,
+  "key": "art_changxin_lamp",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "refined_vessel",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 8,
+   "cha": 4,
+   "luck": 0
+  },
+  "effect": "pol_dev_bonus",
+  "effectParams": {
+   "devOutputPct": 8,
+   "scope": "commerce"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 10,
+  "legacyIds": []
+ },
+ {
+  "id": 102,
+  "key": "art_night_pearl",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "rarity",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 0,
+   "cha": 4,
+   "luck": 8
+  },
+  "effect": "none",
+  "effectParams": {},
+  "ownerType": "hidden_city",
+  "ownerTarget": 48,
+  "legacyIds": []
+ },
+ {
+  "id": 103,
+  "key": "art_jade_belt",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "attire",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 5,
+   "cha": 7,
+   "luck": 0
+  },
+  "effect": "loy_aura",
+  "effectParams": {
+   "selfLoyaltyCapBonus": 5
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 32,
+  "legacyIds": []
+ },
+ {
+  "id": 104,
+  "key": "art_bronze_chime",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "ritual_vessel",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 6,
+   "cha": 6,
+   "luck": 0
+  },
+  "effect": "pol_dev_bonus",
+  "effectParams": {
+   "devOutputPct": 8,
+   "scope": "order"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 31,
+  "legacyIds": []
+ },
+ {
+  "id": 105,
+  "key": "art_gold_inlaid_coin",
+  "system": "artifact",
+  "slot": "relic",
+  "subcat": "rarity",
+  "tier": "fine",
+  "price": 0,
+  "stats": {
+   "war": 0,
+   "lead": 0,
+   "int": 0,
+   "pol": 6,
+   "cha": 0,
+   "luck": 6
+  },
+  "effect": "pol_dev_bonus",
+  "effectParams": {
+   "devOutputPct": 8,
+   "scope": "commerce"
+  },
+  "ownerType": "hidden_city",
+  "ownerTarget": 33,
+  "legacyIds": []
+ }
+]

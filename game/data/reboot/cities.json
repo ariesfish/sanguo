@@ -1,0 +1,1616 @@
+[
+ {
+  "id": 0,
+  "key": "luo_yang",
+  "province": 0,
+  "tier": "capital",
+  "isPass": false,
+  "lon": 112.45,
+  "lat": 34.68,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 0,
+   "commerce": 620,
+   "agriculture": 540,
+   "flood": 420,
+   "order": 480,
+   "defense": 650,
+   "pop": 58000,
+   "manpower": 14000,
+   "gold": 4800,
+   "rice": 9000
+  },
+  "roads": [
+   2,
+   3,
+   27
+  ]
+ },
+ {
+  "id": 1,
+  "key": "chang_an",
+  "province": 0,
+  "tier": "capital",
+  "isPass": false,
+  "lon": 108.9,
+  "lat": 34.3,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 0,
+   "commerce": 580,
+   "agriculture": 560,
+   "flood": 440,
+   "order": 500,
+   "defense": 640,
+   "pop": 54000,
+   "manpower": 13000,
+   "gold": 4500,
+   "rice": 8800
+  },
+  "roads": [
+   2,
+   6,
+   26,
+   37,
+   45
+  ]
+ },
+ {
+  "id": 2,
+  "key": "tong_guan",
+  "province": 0,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 110.25,
+  "lat": 34.6,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": 0,
+   "commerce": 60,
+   "agriculture": 60,
+   "flood": 120,
+   "order": 350,
+   "defense": 720,
+   "pop": 6000,
+   "manpower": 3000,
+   "gold": 600,
+   "rice": 2400
+  },
+  "roads": [
+   0,
+   1
+  ]
+ },
+ {
+  "id": 3,
+  "key": "hu_lao_guan",
+  "province": 0,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 113.22,
+  "lat": 34.82,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": 0,
+   "commerce": 60,
+   "agriculture": 60,
+   "flood": 120,
+   "order": 350,
+   "defense": 700,
+   "pop": 6000,
+   "manpower": 3000,
+   "gold": 600,
+   "rice": 2400
+  },
+  "roads": [
+   0,
+   13,
+   15
+  ]
+ },
+ {
+  "id": 4,
+  "key": "you_zhou",
+  "province": 1,
+  "tier": "major",
+  "isPass": false,
+  "lon": 116.4,
+  "lat": 39.9,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 7,
+   "commerce": 380,
+   "agriculture": 360,
+   "flood": 300,
+   "order": 460,
+   "defense": 460,
+   "pop": 36000,
+   "manpower": 10000,
+   "gold": 2800,
+   "rice": 5200
+  },
+  "roads": [
+   5,
+   6,
+   10
+  ]
+ },
+ {
+  "id": 5,
+  "key": "liao_dong",
+  "province": 1,
+  "tier": "county",
+  "isPass": false,
+  "lon": 123.17,
+  "lat": 41.27,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 220,
+   "agriculture": 240,
+   "flood": 240,
+   "order": 420,
+   "defense": 380,
+   "pop": 20000,
+   "manpower": 5000,
+   "gold": 1600,
+   "rice": 3200
+  },
+  "roads": [
+   4
+  ]
+ },
+ {
+  "id": 6,
+  "key": "bing_zhou",
+  "province": 2,
+  "tier": "county",
+  "isPass": false,
+  "lon": 112.55,
+  "lat": 37.75,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 280,
+   "agriculture": 260,
+   "flood": 280,
+   "order": 400,
+   "defense": 440,
+   "pop": 25000,
+   "manpower": 7000,
+   "gold": 1800,
+   "rice": 3600
+  },
+  "roads": [
+   1,
+   4,
+   7,
+   8
+  ]
+ },
+ {
+  "id": 7,
+  "key": "xi_an_yang",
+  "province": 2,
+  "tier": "county",
+  "isPass": false,
+  "lon": 109,
+  "lat": 40.8,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 160,
+   "agriculture": 180,
+   "flood": 200,
+   "order": 360,
+   "defense": 320,
+   "pop": 15000,
+   "manpower": 4500,
+   "gold": 1200,
+   "rice": 2600
+  },
+  "roads": [
+   6,
+   45
+  ]
+ },
+ {
+  "id": 8,
+  "key": "hu_guan",
+  "province": 2,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 113.21,
+  "lat": 36.11,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 50,
+   "agriculture": 50,
+   "flood": 120,
+   "order": 320,
+   "defense": 660,
+   "pop": 5000,
+   "manpower": 2000,
+   "gold": 500,
+   "rice": 1800
+  },
+  "roads": [
+   6,
+   9
+  ]
+ },
+ {
+  "id": 9,
+  "key": "ji_zhou",
+  "province": 3,
+  "tier": "major",
+  "isPass": false,
+  "lon": 114.35,
+  "lat": 36.3,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 1,
+   "commerce": 520,
+   "agriculture": 540,
+   "flood": 400,
+   "order": 500,
+   "defense": 520,
+   "pop": 50000,
+   "manpower": 13000,
+   "gold": 4000,
+   "rice": 7800
+  },
+  "roads": [
+   8,
+   10,
+   12,
+   14
+  ]
+ },
+ {
+  "id": 10,
+  "key": "nan_pi",
+  "province": 3,
+  "tier": "county",
+  "isPass": false,
+  "lon": 116.71,
+  "lat": 38.04,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 1,
+   "commerce": 340,
+   "agriculture": 360,
+   "flood": 320,
+   "order": 450,
+   "defense": 400,
+   "pop": 32000,
+   "manpower": 8500,
+   "gold": 2400,
+   "rice": 4800
+  },
+  "roads": [
+   4,
+   9,
+   12
+  ]
+ },
+ {
+  "id": 11,
+  "key": "qing_zhou",
+  "province": 4,
+  "tier": "county",
+  "isPass": false,
+  "lon": 118.3,
+  "lat": 36.85,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 340,
+   "agriculture": 320,
+   "flood": 300,
+   "order": 440,
+   "defense": 380,
+   "pop": 30000,
+   "manpower": 6500,
+   "gold": 2200,
+   "rice": 4200
+  },
+  "roads": [
+   12,
+   17
+  ]
+ },
+ {
+  "id": 12,
+  "key": "ping_yuan",
+  "province": 4,
+  "tier": "county",
+  "isPass": false,
+  "lon": 116.43,
+  "lat": 37.16,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 4,
+   "commerce": 300,
+   "agriculture": 340,
+   "flood": 300,
+   "order": 520,
+   "defense": 380,
+   "pop": 28000,
+   "manpower": 8000,
+   "gold": 2200,
+   "rice": 4600
+  },
+  "roads": [
+   9,
+   10,
+   11,
+   14
+  ]
+ },
+ {
+  "id": 13,
+  "key": "yan_zhou",
+  "province": 5,
+  "tier": "major",
+  "isPass": false,
+  "lon": 114.62,
+  "lat": 34.72,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 2,
+   "commerce": 440,
+   "agriculture": 440,
+   "flood": 340,
+   "order": 480,
+   "defense": 460,
+   "pop": 42000,
+   "manpower": 11000,
+   "gold": 3400,
+   "rice": 6400
+  },
+  "roads": [
+   3,
+   14,
+   15,
+   18
+  ]
+ },
+ {
+  "id": 14,
+  "key": "pu_yang",
+  "province": 5,
+  "tier": "county",
+  "isPass": false,
+  "lon": 115.03,
+  "lat": 35.76,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 2,
+   "commerce": 320,
+   "agriculture": 360,
+   "flood": 280,
+   "order": 440,
+   "defense": 420,
+   "pop": 30000,
+   "manpower": 8000,
+   "gold": 2200,
+   "rice": 4600
+  },
+  "roads": [
+   9,
+   12,
+   13,
+   18
+  ]
+ },
+ {
+  "id": 15,
+  "key": "yu_zhou",
+  "province": 6,
+  "tier": "major",
+  "isPass": false,
+  "lon": 113.85,
+  "lat": 34.03,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 460,
+   "agriculture": 480,
+   "flood": 360,
+   "order": 460,
+   "defense": 480,
+   "pop": 44000,
+   "manpower": 8500,
+   "gold": 3200,
+   "rice": 6600
+  },
+  "roads": [
+   3,
+   13,
+   16,
+   27
+  ]
+ },
+ {
+  "id": 16,
+  "key": "ru_nan",
+  "province": 6,
+  "tier": "county",
+  "isPass": false,
+  "lon": 114.36,
+  "lat": 33,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 8,
+   "commerce": 360,
+   "agriculture": 380,
+   "flood": 300,
+   "order": 420,
+   "defense": 380,
+   "pop": 34000,
+   "manpower": 8000,
+   "gold": 2600,
+   "rice": 5000
+  },
+  "roads": [
+   15,
+   19,
+   28
+  ]
+ },
+ {
+  "id": 17,
+  "key": "xu_zhou",
+  "province": 7,
+  "tier": "major",
+  "isPass": false,
+  "lon": 117.95,
+  "lat": 34.3,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 10,
+   "commerce": 420,
+   "agriculture": 440,
+   "flood": 340,
+   "order": 480,
+   "defense": 440,
+   "pop": 40000,
+   "manpower": 9000,
+   "gold": 3200,
+   "rice": 6200
+  },
+  "roads": [
+   11,
+   18,
+   19,
+   22
+  ]
+ },
+ {
+  "id": 18,
+  "key": "xiao_pei",
+  "province": 7,
+  "tier": "county",
+  "isPass": false,
+  "lon": 116.93,
+  "lat": 34.73,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 10,
+   "commerce": 260,
+   "agriculture": 300,
+   "flood": 280,
+   "order": 440,
+   "defense": 360,
+   "pop": 24000,
+   "manpower": 6000,
+   "gold": 1800,
+   "rice": 3800
+  },
+  "roads": [
+   13,
+   14,
+   17,
+   19
+  ]
+ },
+ {
+  "id": 19,
+  "key": "yang_zhou",
+  "province": 8,
+  "tier": "major",
+  "isPass": false,
+  "lon": 116.78,
+  "lat": 32.57,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 8,
+   "commerce": 460,
+   "agriculture": 440,
+   "flood": 340,
+   "order": 440,
+   "defense": 480,
+   "pop": 42000,
+   "manpower": 10500,
+   "gold": 3600,
+   "rice": 6600
+  },
+  "roads": [
+   16,
+   17,
+   18,
+   20,
+   21
+  ]
+ },
+ {
+  "id": 20,
+  "key": "lu_jiang",
+  "province": 8,
+  "tier": "county",
+  "isPass": false,
+  "lon": 117.28,
+  "lat": 31.25,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 300,
+   "agriculture": 320,
+   "flood": 300,
+   "order": 420,
+   "defense": 400,
+   "pop": 28000,
+   "manpower": 6500,
+   "gold": 2000,
+   "rice": 4200
+  },
+  "roads": [
+   19,
+   21,
+   24,
+   31
+  ]
+ },
+ {
+  "id": 21,
+  "key": "ru_xu_kou",
+  "province": 8,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 117.95,
+  "lat": 31.42,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": 3,
+   "commerce": 60,
+   "agriculture": 60,
+   "flood": 200,
+   "order": 360,
+   "defense": 680,
+   "pop": 6000,
+   "manpower": 3000,
+   "gold": 600,
+   "rice": 2200
+  },
+  "roads": [
+   19,
+   20,
+   22
+  ]
+ },
+ {
+  "id": 22,
+  "key": "jian_ye",
+  "province": 8,
+  "tier": "major",
+  "isPass": false,
+  "lon": 118.78,
+  "lat": 32.05,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 3,
+   "commerce": 500,
+   "agriculture": 460,
+   "flood": 380,
+   "order": 500,
+   "defense": 520,
+   "pop": 46000,
+   "manpower": 11500,
+   "gold": 3800,
+   "rice": 7000
+  },
+  "roads": [
+   17,
+   21,
+   23,
+   24
+  ]
+ },
+ {
+  "id": 23,
+  "key": "wu_jun",
+  "province": 8,
+  "tier": "county",
+  "isPass": false,
+  "lon": 120.58,
+  "lat": 31.3,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 3,
+   "commerce": 440,
+   "agriculture": 420,
+   "flood": 380,
+   "order": 500,
+   "defense": 400,
+   "pop": 38000,
+   "manpower": 8500,
+   "gold": 3200,
+   "rice": 5800
+  },
+  "roads": [
+   22,
+   25
+  ]
+ },
+ {
+  "id": 24,
+  "key": "chai_sang",
+  "province": 8,
+  "tier": "county",
+  "isPass": false,
+  "lon": 115.99,
+  "lat": 29.71,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 320,
+   "agriculture": 340,
+   "flood": 320,
+   "order": 440,
+   "defense": 440,
+   "pop": 28000,
+   "manpower": 7000,
+   "gold": 2200,
+   "rice": 4400
+  },
+  "roads": [
+   20,
+   22,
+   25,
+   31,
+   32
+  ]
+ },
+ {
+  "id": 25,
+  "key": "jian_an",
+  "province": 8,
+  "tier": "county",
+  "isPass": false,
+  "lon": 118.32,
+  "lat": 27.05,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 220,
+   "agriculture": 240,
+   "flood": 260,
+   "order": 400,
+   "defense": 360,
+   "pop": 20000,
+   "manpower": 4500,
+   "gold": 1500,
+   "rice": 3000
+  },
+  "roads": [
+   23,
+   24,
+   48
+  ]
+ },
+ {
+  "id": 26,
+  "key": "wu_guan",
+  "province": 9,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 110.55,
+  "lat": 33.24,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": 0,
+   "commerce": 50,
+   "agriculture": 50,
+   "flood": 120,
+   "order": 340,
+   "defense": 680,
+   "pop": 5000,
+   "manpower": 2500,
+   "gold": 500,
+   "rice": 2000
+  },
+  "roads": [
+   1,
+   27
+  ]
+ },
+ {
+  "id": 27,
+  "key": "wan_cheng",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 112.53,
+  "lat": 32.99,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 380,
+   "agriculture": 400,
+   "flood": 320,
+   "order": 440,
+   "defense": 440,
+   "pop": 36000,
+   "manpower": 7500,
+   "gold": 2600,
+   "rice": 5200
+  },
+  "roads": [
+   0,
+   15,
+   26,
+   28
+  ]
+ },
+ {
+  "id": 28,
+  "key": "xin_ye",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 112.36,
+  "lat": 32.52,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 260,
+   "agriculture": 300,
+   "flood": 280,
+   "order": 440,
+   "defense": 380,
+   "pop": 24000,
+   "manpower": 5500,
+   "gold": 1800,
+   "rice": 3600
+  },
+  "roads": [
+   16,
+   27,
+   29
+  ]
+ },
+ {
+  "id": 29,
+  "key": "xiang_yang",
+  "province": 9,
+  "tier": "major",
+  "isPass": false,
+  "lon": 112.12,
+  "lat": 32.01,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 9,
+   "commerce": 500,
+   "agriculture": 500,
+   "flood": 400,
+   "order": 520,
+   "defense": 560,
+   "pop": 48000,
+   "manpower": 11500,
+   "gold": 3800,
+   "rice": 7400
+  },
+  "roads": [
+   28,
+   30,
+   31,
+   38
+  ]
+ },
+ {
+  "id": 30,
+  "key": "jing_zhou",
+  "province": 9,
+  "tier": "major",
+  "isPass": false,
+  "lon": 112.19,
+  "lat": 30.35,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 9,
+   "commerce": 440,
+   "agriculture": 460,
+   "flood": 360,
+   "order": 480,
+   "defense": 500,
+   "pop": 42000,
+   "manpower": 10000,
+   "gold": 3200,
+   "rice": 6400
+  },
+  "roads": [
+   29,
+   31,
+   32,
+   33,
+   36
+  ]
+ },
+ {
+  "id": 31,
+  "key": "jiang_xia",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 114.85,
+  "lat": 30.75,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 9,
+   "commerce": 340,
+   "agriculture": 340,
+   "flood": 320,
+   "order": 440,
+   "defense": 460,
+   "pop": 32000,
+   "manpower": 8500,
+   "gold": 2400,
+   "rice": 4800
+  },
+  "roads": [
+   20,
+   24,
+   29,
+   30,
+   32
+  ]
+ },
+ {
+  "id": 32,
+  "key": "chang_sha",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 112.98,
+  "lat": 28.2,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 340,
+   "agriculture": 360,
+   "flood": 300,
+   "order": 440,
+   "defense": 400,
+   "pop": 32000,
+   "manpower": 7000,
+   "gold": 2400,
+   "rice": 4800
+  },
+  "roads": [
+   24,
+   30,
+   31,
+   33,
+   34
+  ]
+ },
+ {
+  "id": 33,
+  "key": "wu_ling",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 111.69,
+  "lat": 29.03,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 220,
+   "agriculture": 260,
+   "flood": 260,
+   "order": 380,
+   "defense": 380,
+   "pop": 22000,
+   "manpower": 5500,
+   "gold": 1600,
+   "rice": 3400
+  },
+  "roads": [
+   30,
+   32,
+   35,
+   41
+  ]
+ },
+ {
+  "id": 34,
+  "key": "heng_yang",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 112.57,
+  "lat": 26.89,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 220,
+   "agriculture": 260,
+   "flood": 260,
+   "order": 400,
+   "defense": 340,
+   "pop": 20000,
+   "manpower": 4500,
+   "gold": 1500,
+   "rice": 3000
+  },
+  "roads": [
+   32,
+   35,
+   48
+  ]
+ },
+ {
+  "id": 35,
+  "key": "ling_ling",
+  "province": 9,
+  "tier": "county",
+  "isPass": false,
+  "lon": 111.61,
+  "lat": 26.22,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 220,
+   "agriculture": 260,
+   "flood": 260,
+   "order": 400,
+   "defense": 340,
+   "pop": 20000,
+   "manpower": 4500,
+   "gold": 1500,
+   "rice": 3000
+  },
+  "roads": [
+   33,
+   34,
+   49
+  ]
+ },
+ {
+  "id": 36,
+  "key": "bai_di_guan",
+  "province": 9,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 109.57,
+  "lat": 31.04,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 50,
+   "agriculture": 50,
+   "flood": 160,
+   "order": 340,
+   "defense": 700,
+   "pop": 5000,
+   "manpower": 2000,
+   "gold": 500,
+   "rice": 1800
+  },
+  "roads": [
+   30,
+   41
+  ]
+ },
+ {
+  "id": 37,
+  "key": "san_guan",
+  "province": 10,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 107.09,
+  "lat": 34.28,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 50,
+   "agriculture": 50,
+   "flood": 120,
+   "order": 320,
+   "defense": 680,
+   "pop": 5000,
+   "manpower": 2000,
+   "gold": 500,
+   "rice": 1800
+  },
+  "roads": [
+   1,
+   38,
+   46
+  ]
+ },
+ {
+  "id": 38,
+  "key": "han_zhong",
+  "province": 10,
+  "tier": "major",
+  "isPass": false,
+  "lon": 107.03,
+  "lat": 33.07,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 11,
+   "commerce": 360,
+   "agriculture": 420,
+   "flood": 340,
+   "order": 500,
+   "defense": 560,
+   "pop": 36000,
+   "manpower": 9500,
+   "gold": 2800,
+   "rice": 6000
+  },
+  "roads": [
+   29,
+   37,
+   39
+  ]
+ },
+ {
+  "id": 39,
+  "key": "jian_ge",
+  "province": 10,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 105.56,
+  "lat": 32.2,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": 5,
+   "commerce": 50,
+   "agriculture": 50,
+   "flood": 120,
+   "order": 360,
+   "defense": 740,
+   "pop": 5000,
+   "manpower": 2500,
+   "gold": 500,
+   "rice": 2200
+  },
+  "roads": [
+   38,
+   40
+  ]
+ },
+ {
+  "id": 40,
+  "key": "cheng_du",
+  "province": 10,
+  "tier": "major",
+  "isPass": false,
+  "lon": 104.07,
+  "lat": 30.67,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 5,
+   "commerce": 520,
+   "agriculture": 560,
+   "flood": 480,
+   "order": 520,
+   "defense": 540,
+   "pop": 52000,
+   "manpower": 12000,
+   "gold": 4200,
+   "rice": 8200
+  },
+  "roads": [
+   39,
+   41,
+   42
+  ]
+ },
+ {
+  "id": 41,
+  "key": "fu_ling",
+  "province": 10,
+  "tier": "county",
+  "isPass": false,
+  "lon": 108.17,
+  "lat": 29.3,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 5,
+   "commerce": 280,
+   "agriculture": 300,
+   "flood": 280,
+   "order": 420,
+   "defense": 420,
+   "pop": 26000,
+   "manpower": 6500,
+   "gold": 2000,
+   "rice": 4000
+  },
+  "roads": [
+   33,
+   36,
+   40,
+   42
+  ]
+ },
+ {
+  "id": 42,
+  "key": "yun_nan",
+  "province": 10,
+  "tier": "county",
+  "isPass": false,
+  "lon": 100.6,
+  "lat": 25.48,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 5,
+   "commerce": 220,
+   "agriculture": 240,
+   "flood": 240,
+   "order": 360,
+   "defense": 380,
+   "pop": 22000,
+   "manpower": 6000,
+   "gold": 1600,
+   "rice": 3400
+  },
+  "roads": [
+   40,
+   41,
+   43,
+   49
+  ]
+ },
+ {
+  "id": 43,
+  "key": "yong_chang",
+  "province": 10,
+  "tier": "county",
+  "isPass": false,
+  "lon": 99.17,
+  "lat": 25.12,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 160,
+   "agriculture": 180,
+   "flood": 220,
+   "order": 360,
+   "defense": 340,
+   "pop": 15000,
+   "manpower": 4000,
+   "gold": 1200,
+   "rice": 2600
+  },
+  "roads": [
+   42
+  ]
+ },
+ {
+  "id": 44,
+  "key": "liang_zhou",
+  "province": 11,
+  "tier": "major",
+  "isPass": false,
+  "lon": 102.63,
+  "lat": 37.93,
+  "terrain": "plain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": 6,
+   "commerce": 300,
+   "agriculture": 280,
+   "flood": 260,
+   "order": 440,
+   "defense": 440,
+   "pop": 28000,
+   "manpower": 9500,
+   "gold": 2400,
+   "rice": 4800
+  },
+  "roads": [
+   45,
+   47
+  ]
+ },
+ {
+  "id": 45,
+  "key": "an_ding",
+  "province": 11,
+  "tier": "county",
+  "isPass": false,
+  "lon": 107.55,
+  "lat": 35.55,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": 6,
+   "commerce": 240,
+   "agriculture": 260,
+   "flood": 240,
+   "order": 420,
+   "defense": 400,
+   "pop": 24000,
+   "manpower": 7500,
+   "gold": 1900,
+   "rice": 3800
+  },
+  "roads": [
+   1,
+   7,
+   44,
+   46
+  ]
+ },
+ {
+  "id": 46,
+  "key": "tian_shui",
+  "province": 11,
+  "tier": "county",
+  "isPass": false,
+  "lon": 105.72,
+  "lat": 34.58,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 280,
+   "agriculture": 300,
+   "flood": 260,
+   "order": 440,
+   "defense": 460,
+   "pop": 26000,
+   "manpower": 7000,
+   "gold": 2000,
+   "rice": 4200
+  },
+  "roads": [
+   37,
+   45,
+   47
+  ]
+ },
+ {
+  "id": 47,
+  "key": "xi_ping_guan",
+  "province": 11,
+  "tier": "pass",
+  "isPass": true,
+  "lon": 101.78,
+  "lat": 36.62,
+  "terrain": "mountain",
+  "facilities": {
+   "weaponShop": false,
+   "market": false,
+   "clinic": false
+  },
+  "init": {
+   "faction": 6,
+   "commerce": 50,
+   "agriculture": 50,
+   "flood": 120,
+   "order": 340,
+   "defense": 640,
+   "pop": 5000,
+   "manpower": 2500,
+   "gold": 500,
+   "rice": 1800
+  },
+  "roads": [
+   44,
+   46
+  ]
+ },
+ {
+  "id": 48,
+  "key": "jiao_zhou",
+  "province": 12,
+  "tier": "county",
+  "isPass": false,
+  "lon": 113.27,
+  "lat": 23.13,
+  "terrain": "river",
+  "facilities": {
+   "weaponShop": true,
+   "market": true,
+   "clinic": true
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 300,
+   "agriculture": 280,
+   "flood": 280,
+   "order": 440,
+   "defense": 360,
+   "pop": 24000,
+   "manpower": 5000,
+   "gold": 2200,
+   "rice": 4000
+  },
+  "roads": [
+   25,
+   34,
+   49
+  ]
+ },
+ {
+  "id": 49,
+  "key": "yu_lin",
+  "province": 12,
+  "tier": "county",
+  "isPass": false,
+  "lon": 109.6,
+  "lat": 23.1,
+  "terrain": "forest",
+  "facilities": {
+   "weaponShop": false,
+   "market": true,
+   "clinic": false
+  },
+  "init": {
+   "faction": -1,
+   "commerce": 180,
+   "agriculture": 200,
+   "flood": 240,
+   "order": 380,
+   "defense": 340,
+   "pop": 16000,
+   "manpower": 4000,
+   "gold": 1300,
+   "rice": 2600
+  },
+  "roads": [
+   35,
+   42,
+   48
+  ]
+ }
+]

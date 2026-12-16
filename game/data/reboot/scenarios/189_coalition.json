@@ -1,0 +1,2035 @@
+{
+ "id": "189_coalition",
+ "year": 189,
+ "month": 0,
+ "ruleset": "reboot",
+ "schemaVersion": 1,
+ "factions": [
+  {
+   "id": 0,
+   "key": "dong_zhuo",
+   "ruler": 173,
+   "capital": 0,
+   "cities": [
+    0,
+    1,
+    2,
+    3,
+    26
+   ],
+   "formalCityCount": 2,
+   "passCount": 3
+  },
+  {
+   "id": 1,
+   "key": "yuan_shao",
+   "ruler": 8,
+   "capital": 9,
+   "cities": [
+    9,
+    10
+   ],
+   "formalCityCount": 2,
+   "passCount": 0
+  },
+  {
+   "id": 2,
+   "key": "cao_cao",
+   "ruler": 131,
+   "capital": 13,
+   "cities": [
+    13,
+    14
+   ],
+   "formalCityCount": 2,
+   "passCount": 0
+  },
+  {
+   "id": 3,
+   "key": "sun_jian",
+   "ruler": 271,
+   "capital": 22,
+   "cities": [
+    21,
+    22,
+    23
+   ],
+   "formalCityCount": 2,
+   "passCount": 1
+  },
+  {
+   "id": 4,
+   "key": "liu_bei",
+   "ruler": 222,
+   "capital": 12,
+   "cities": [
+    12
+   ],
+   "formalCityCount": 1,
+   "passCount": 0
+  },
+  {
+   "id": 5,
+   "key": "liu_zhang",
+   "ruler": 220,
+   "capital": 40,
+   "cities": [
+    39,
+    40,
+    41,
+    42
+   ],
+   "formalCityCount": 3,
+   "passCount": 1
+  },
+  {
+   "id": 6,
+   "key": "ma_teng",
+   "ruler": 182,
+   "capital": 44,
+   "cities": [
+    44,
+    45,
+    47
+   ],
+   "formalCityCount": 2,
+   "passCount": 1
+  },
+  {
+   "id": 7,
+   "key": "gongsun_zan",
+   "ruler": 237,
+   "capital": 4,
+   "cities": [
+    4
+   ],
+   "formalCityCount": 1,
+   "passCount": 0
+  },
+  {
+   "id": 8,
+   "key": "yuan_shu",
+   "ruler": 241,
+   "capital": 19,
+   "cities": [
+    16,
+    19
+   ],
+   "formalCityCount": 2,
+   "passCount": 0
+  },
+  {
+   "id": 9,
+   "key": "liu_biao",
+   "ruler": 246,
+   "capital": 29,
+   "cities": [
+    29,
+    30,
+    31
+   ],
+   "formalCityCount": 3,
+   "passCount": 0
+  },
+  {
+   "id": 10,
+   "key": "tao_qian",
+   "ruler": 251,
+   "capital": 17,
+   "cities": [
+    17,
+    18
+   ],
+   "formalCityCount": 2,
+   "passCount": 0
+  },
+  {
+   "id": 11,
+   "key": "zhang_lu",
+   "ruler": 258,
+   "capital": 38,
+   "cities": [
+    38
+   ],
+   "formalCityCount": 1,
+   "passCount": 0
+  }
+ ],
+ "cityControl": [
+  {
+   "cityId": 0,
+   "cityKey": "luo_yang",
+   "faction": 0,
+   "isPass": false
+  },
+  {
+   "cityId": 1,
+   "cityKey": "chang_an",
+   "faction": 0,
+   "isPass": false
+  },
+  {
+   "cityId": 2,
+   "cityKey": "tong_guan",
+   "faction": 0,
+   "isPass": true
+  },
+  {
+   "cityId": 3,
+   "cityKey": "hu_lao_guan",
+   "faction": 0,
+   "isPass": true
+  },
+  {
+   "cityId": 4,
+   "cityKey": "you_zhou",
+   "faction": 7,
+   "isPass": false
+  },
+  {
+   "cityId": 5,
+   "cityKey": "liao_dong",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 6,
+   "cityKey": "bing_zhou",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 7,
+   "cityKey": "xi_an_yang",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 8,
+   "cityKey": "hu_guan",
+   "faction": -1,
+   "isPass": true
+  },
+  {
+   "cityId": 9,
+   "cityKey": "ji_zhou",
+   "faction": 1,
+   "isPass": false
+  },
+  {
+   "cityId": 10,
+   "cityKey": "nan_pi",
+   "faction": 1,
+   "isPass": false
+  },
+  {
+   "cityId": 11,
+   "cityKey": "qing_zhou",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 12,
+   "cityKey": "ping_yuan",
+   "faction": 4,
+   "isPass": false
+  },
+  {
+   "cityId": 13,
+   "cityKey": "yan_zhou",
+   "faction": 2,
+   "isPass": false
+  },
+  {
+   "cityId": 14,
+   "cityKey": "pu_yang",
+   "faction": 2,
+   "isPass": false
+  },
+  {
+   "cityId": 15,
+   "cityKey": "yu_zhou",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 16,
+   "cityKey": "ru_nan",
+   "faction": 8,
+   "isPass": false
+  },
+  {
+   "cityId": 17,
+   "cityKey": "xu_zhou",
+   "faction": 10,
+   "isPass": false
+  },
+  {
+   "cityId": 18,
+   "cityKey": "xiao_pei",
+   "faction": 10,
+   "isPass": false
+  },
+  {
+   "cityId": 19,
+   "cityKey": "yang_zhou",
+   "faction": 8,
+   "isPass": false
+  },
+  {
+   "cityId": 20,
+   "cityKey": "lu_jiang",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 21,
+   "cityKey": "ru_xu_kou",
+   "faction": 3,
+   "isPass": true
+  },
+  {
+   "cityId": 22,
+   "cityKey": "jian_ye",
+   "faction": 3,
+   "isPass": false
+  },
+  {
+   "cityId": 23,
+   "cityKey": "wu_jun",
+   "faction": 3,
+   "isPass": false
+  },
+  {
+   "cityId": 24,
+   "cityKey": "chai_sang",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 25,
+   "cityKey": "jian_an",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 26,
+   "cityKey": "wu_guan",
+   "faction": 0,
+   "isPass": true
+  },
+  {
+   "cityId": 27,
+   "cityKey": "wan_cheng",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 28,
+   "cityKey": "xin_ye",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 29,
+   "cityKey": "xiang_yang",
+   "faction": 9,
+   "isPass": false
+  },
+  {
+   "cityId": 30,
+   "cityKey": "jing_zhou",
+   "faction": 9,
+   "isPass": false
+  },
+  {
+   "cityId": 31,
+   "cityKey": "jiang_xia",
+   "faction": 9,
+   "isPass": false
+  },
+  {
+   "cityId": 32,
+   "cityKey": "chang_sha",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 33,
+   "cityKey": "wu_ling",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 34,
+   "cityKey": "heng_yang",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 35,
+   "cityKey": "ling_ling",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 36,
+   "cityKey": "bai_di_guan",
+   "faction": -1,
+   "isPass": true
+  },
+  {
+   "cityId": 37,
+   "cityKey": "san_guan",
+   "faction": -1,
+   "isPass": true
+  },
+  {
+   "cityId": 38,
+   "cityKey": "han_zhong",
+   "faction": 11,
+   "isPass": false
+  },
+  {
+   "cityId": 39,
+   "cityKey": "jian_ge",
+   "faction": 5,
+   "isPass": true
+  },
+  {
+   "cityId": 40,
+   "cityKey": "cheng_du",
+   "faction": 5,
+   "isPass": false
+  },
+  {
+   "cityId": 41,
+   "cityKey": "fu_ling",
+   "faction": 5,
+   "isPass": false
+  },
+  {
+   "cityId": 42,
+   "cityKey": "yun_nan",
+   "faction": 5,
+   "isPass": false
+  },
+  {
+   "cityId": 43,
+   "cityKey": "yong_chang",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 44,
+   "cityKey": "liang_zhou",
+   "faction": 6,
+   "isPass": false
+  },
+  {
+   "cityId": 45,
+   "cityKey": "an_ding",
+   "faction": 6,
+   "isPass": false
+  },
+  {
+   "cityId": 46,
+   "cityKey": "tian_shui",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 47,
+   "cityKey": "xi_ping_guan",
+   "faction": 6,
+   "isPass": true
+  },
+  {
+   "cityId": 48,
+   "cityKey": "jiao_zhou",
+   "faction": -1,
+   "isPass": false
+  },
+  {
+   "cityId": 49,
+   "cityKey": "yu_lin",
+   "faction": -1,
+   "isPass": false
+  }
+ ],
+ "startingOfficers": [
+  {
+   "officerId": 5,
+   "key": "yu_jin",
+   "faction": 2,
+   "city": 13,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 7,
+   "key": "yuan_xi",
+   "faction": 1,
+   "city": 10,
+   "officeRank": 0,
+   "soldiers": 1000,
+   "troopCap": 2000
+  },
+  {
+   "officerId": 8,
+   "key": "yuan_shao",
+   "faction": 1,
+   "city": 9,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 9,
+   "key": "yuan_tan",
+   "faction": 1,
+   "city": 10,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 10,
+   "key": "yan_pu",
+   "faction": 11,
+   "city": 38,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 16,
+   "key": "wang_fu",
+   "faction": 5,
+   "city": 40,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 18,
+   "key": "kuai_yue",
+   "faction": 9,
+   "city": 29,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 19,
+   "key": "kuai_liang",
+   "faction": 9,
+   "city": 29,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 22,
+   "key": "jia_xu",
+   "faction": 0,
+   "city": 1,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 23,
+   "key": "guo_si",
+   "faction": 0,
+   "city": 2,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 26,
+   "key": "yue_jin",
+   "faction": 2,
+   "city": 14,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 27,
+   "key": "guo_tu",
+   "faction": 1,
+   "city": 10,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 29,
+   "key": "xiahou_yuan",
+   "faction": 2,
+   "city": 13,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 30,
+   "key": "xiahou_dun",
+   "faction": 2,
+   "city": 13,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 37,
+   "key": "hua_xiong",
+   "faction": 0,
+   "city": 3,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 38,
+   "key": "guan_yu",
+   "faction": 4,
+   "city": 12,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 44,
+   "key": "han_sui",
+   "faction": 6,
+   "city": 44,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 45,
+   "key": "han_dang",
+   "faction": 3,
+   "city": 23,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 50,
+   "key": "jian_yong",
+   "faction": 4,
+   "city": 12,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 51,
+   "key": "yan_liang",
+   "faction": 1,
+   "city": 9,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 59,
+   "key": "ji_ling",
+   "faction": 8,
+   "city": 19,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 63,
+   "key": "yan_yan",
+   "faction": 5,
+   "city": 41,
+   "officeRank": 2,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 65,
+   "key": "yan_gang",
+   "faction": 7,
+   "city": 4,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 66,
+   "key": "wu_yi",
+   "faction": 5,
+   "city": 40,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 67,
+   "key": "huang_gai",
+   "faction": 3,
+   "city": 21,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 70,
+   "key": "huang_quan",
+   "faction": 5,
+   "city": 40,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 72,
+   "key": "hou_xuan",
+   "faction": 6,
+   "city": 47,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 77,
+   "key": "gao_lan",
+   "faction": 1,
+   "city": 10,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 81,
+   "key": "wu_lan",
+   "faction": 5,
+   "city": 39,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 89,
+   "key": "zhou_shan",
+   "faction": 3,
+   "city": 23,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 96,
+   "key": "zhu_zhi",
+   "faction": 3,
+   "city": 23,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 106,
+   "key": "xu_rong",
+   "faction": 0,
+   "city": 0,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 117,
+   "key": "shen_pei",
+   "faction": 1,
+   "city": 9,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 120,
+   "key": "cheng_yi",
+   "faction": 6,
+   "city": 47,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 126,
+   "key": "cao_hong",
+   "faction": 2,
+   "city": 14,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 130,
+   "key": "cao_ren",
+   "faction": 2,
+   "city": 14,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 131,
+   "key": "cao_cao",
+   "faction": 2,
+   "city": 13,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 134,
+   "key": "ju_shou",
+   "faction": 1,
+   "city": 9,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 138,
+   "key": "sun_ce",
+   "faction": 3,
+   "city": 22,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 143,
+   "key": "zhang_ji",
+   "faction": 0,
+   "city": 26,
+   "officeRank": 0,
+   "soldiers": 1000,
+   "troopCap": 2000
+  },
+  {
+   "officerId": 145,
+   "key": "zhang_wei",
+   "faction": 11,
+   "city": 38,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 146,
+   "key": "zhang_heng",
+   "faction": 6,
+   "city": 45,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 148,
+   "key": "zhao_yue",
+   "faction": 6,
+   "city": 45,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 150,
+   "key": "zhang_song",
+   "faction": 5,
+   "city": 40,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 151,
+   "key": "zhang_ren",
+   "faction": 5,
+   "city": 39,
+   "officeRank": 2,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 153,
+   "key": "zhang_fei",
+   "faction": 4,
+   "city": 12,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 158,
+   "key": "chen_wu",
+   "faction": 3,
+   "city": 21,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 162,
+   "key": "cheng_yin",
+   "faction": 6,
+   "city": 45,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 163,
+   "key": "cheng_pu",
+   "faction": 3,
+   "city": 22,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 167,
+   "key": "tian_feng",
+   "faction": 1,
+   "city": 9,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 173,
+   "key": "dong_zhuo",
+   "faction": 0,
+   "city": 0,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 182,
+   "key": "ma_teng",
+   "faction": 6,
+   "city": 44,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 186,
+   "key": "fan_chou",
+   "faction": 0,
+   "city": 1,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 188,
+   "key": "mi_zhu",
+   "faction": 10,
+   "city": 18,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 191,
+   "key": "wen_chou",
+   "faction": 1,
+   "city": 9,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 192,
+   "key": "wen_pin",
+   "faction": 9,
+   "city": 30,
+   "officeRank": 2,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 194,
+   "key": "feng_ji",
+   "faction": 1,
+   "city": 10,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 201,
+   "key": "meng_da",
+   "faction": 5,
+   "city": 42,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 209,
+   "key": "lei_tong",
+   "faction": 5,
+   "city": 41,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 211,
+   "key": "li_jue",
+   "faction": 0,
+   "city": 1,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 216,
+   "key": "li_dian",
+   "faction": 2,
+   "city": 14,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 218,
+   "key": "lv_bu",
+   "faction": 0,
+   "city": 3,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 219,
+   "key": "li_ru",
+   "faction": 0,
+   "city": 0,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 220,
+   "key": "liu_zhang",
+   "faction": 5,
+   "city": 40,
+   "officeRank": 3,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 222,
+   "key": "liu_bei",
+   "faction": 4,
+   "city": 12,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 237,
+   "key": "gongsun_zan",
+   "faction": 7,
+   "city": 4,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 238,
+   "key": "gongsun_fan",
+   "faction": 7,
+   "city": 4,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 239,
+   "key": "gongsun_yue",
+   "faction": 7,
+   "city": 4,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 240,
+   "key": "tian_yu",
+   "faction": 7,
+   "city": 4,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 241,
+   "key": "yuan_shu",
+   "faction": 8,
+   "city": 19,
+   "officeRank": 1,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 242,
+   "key": "qiao_rui",
+   "faction": 8,
+   "city": 16,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 243,
+   "key": "zhang_xun",
+   "faction": 8,
+   "city": 19,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 244,
+   "key": "yan_xiang",
+   "faction": 8,
+   "city": 19,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 245,
+   "key": "yang_hong_ys",
+   "faction": 8,
+   "city": 16,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 246,
+   "key": "liu_biao",
+   "faction": 9,
+   "city": 29,
+   "officeRank": 3,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 247,
+   "key": "huang_zu",
+   "faction": 9,
+   "city": 31,
+   "officeRank": 2,
+   "soldiers": 4000,
+   "troopCap": 6000
+  },
+  {
+   "officerId": 248,
+   "key": "cai_mao",
+   "faction": 9,
+   "city": 29,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 249,
+   "key": "zhang_yun",
+   "faction": 9,
+   "city": 30,
+   "officeRank": 1,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 251,
+   "key": "tao_qian",
+   "faction": 10,
+   "city": 17,
+   "officeRank": 1,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 252,
+   "key": "chen_deng",
+   "faction": 10,
+   "city": 17,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 253,
+   "key": "chen_gui",
+   "faction": 10,
+   "city": 17,
+   "officeRank": 0,
+   "soldiers": 2000,
+   "troopCap": 3000
+  },
+  {
+   "officerId": 255,
+   "key": "zang_ba",
+   "faction": 10,
+   "city": 18,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 258,
+   "key": "zhang_lu",
+   "faction": 11,
+   "city": 38,
+   "officeRank": 1,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 259,
+   "key": "yang_ren",
+   "faction": 11,
+   "city": 38,
+   "officeRank": 1,
+   "soldiers": 3000,
+   "troopCap": 4000
+  },
+  {
+   "officerId": 271,
+   "key": "sun_jian",
+   "faction": 3,
+   "city": 22,
+   "officeRank": 1,
+   "soldiers": 4000,
+   "troopCap": 5000
+  },
+  {
+   "officerId": 277,
+   "key": "chen_dao",
+   "faction": 4,
+   "city": 12,
+   "officeRank": 0,
+   "soldiers": 3000,
+   "troopCap": 4000
+  }
+ ],
+ "autoJoinQueue": [
+  {
+   "officerId": 93,
+   "key": "zhou_yu",
+   "faction": 3,
+   "appearYear": 192
+  },
+  {
+   "officerId": 180,
+   "key": "ma_chao",
+   "faction": 6,
+   "appearYear": 193
+  },
+  {
+   "officerId": 179,
+   "key": "ma_dai",
+   "faction": 6,
+   "appearYear": 194
+  },
+  {
+   "officerId": 181,
+   "key": "ma_tie",
+   "faction": 6,
+   "appearYear": 195
+  },
+  {
+   "officerId": 32,
+   "key": "xiahou_mao",
+   "faction": 2,
+   "appearYear": 196
+  },
+  {
+   "officerId": 137,
+   "key": "sun_quan",
+   "faction": 3,
+   "appearYear": 197
+  },
+  {
+   "officerId": 176,
+   "key": "ma_xiu",
+   "faction": 6,
+   "appearYear": 197
+  },
+  {
+   "officerId": 48,
+   "key": "guan_ping",
+   "faction": 4,
+   "appearYear": 198
+  },
+  {
+   "officerId": 139,
+   "key": "sun_yi",
+   "faction": 3,
+   "appearYear": 199
+  },
+  {
+   "officerId": 224,
+   "key": "liu_feng",
+   "faction": 4,
+   "appearYear": 199
+  },
+  {
+   "officerId": 129,
+   "key": "cao_zhen",
+   "faction": 2,
+   "appearYear": 200
+  },
+  {
+   "officerId": 124,
+   "key": "cao_xiu",
+   "faction": 2,
+   "appearYear": 201
+  },
+  {
+   "officerId": 132,
+   "key": "cao_pi",
+   "faction": 2,
+   "appearYear": 202
+  },
+  {
+   "officerId": 33,
+   "key": "xiahou_lan",
+   "faction": 2,
+   "appearYear": 203
+  },
+  {
+   "officerId": 127,
+   "key": "cao_zhang",
+   "faction": 2,
+   "appearYear": 203
+  },
+  {
+   "officerId": 154,
+   "key": "zhang_bao",
+   "faction": 4,
+   "appearYear": 203
+  },
+  {
+   "officerId": 42,
+   "key": "guan_xing",
+   "faction": 4,
+   "appearYear": 204
+  },
+  {
+   "officerId": 128,
+   "key": "cao_zhi",
+   "faction": 2,
+   "appearYear": 204
+  },
+  {
+   "officerId": 43,
+   "key": "guan_suo",
+   "faction": 4,
+   "appearYear": 205
+  },
+  {
+   "officerId": 133,
+   "key": "cao_xiong",
+   "faction": 2,
+   "appearYear": 205
+  },
+  {
+   "officerId": 31,
+   "key": "xiahou_ba",
+   "faction": 2,
+   "appearYear": 208
+  },
+  {
+   "officerId": 87,
+   "key": "sima_shi",
+   "faction": 2,
+   "appearYear": 208
+  },
+  {
+   "officerId": 88,
+   "key": "sima_zhao",
+   "faction": 2,
+   "appearYear": 209
+  },
+  {
+   "officerId": 108,
+   "key": "zhuge_zhan",
+   "faction": 4,
+   "appearYear": 210
+  },
+  {
+   "officerId": 110,
+   "key": "zhuge_ke",
+   "faction": 3,
+   "appearYear": 210
+  },
+  {
+   "officerId": 123,
+   "key": "cao_rui",
+   "faction": 2,
+   "appearYear": 210
+  }
+ ],
+ "startingItems": [
+  {
+   "itemId": 16,
+   "key": "art_sky_piercer",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 218
+  },
+  {
+   "itemId": 17,
+   "key": "art_green_dragon",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 38
+  },
+  {
+   "itemId": 18,
+   "key": "art_serpent_spear",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 153
+  },
+  {
+   "itemId": 19,
+   "key": "art_yitian_sword",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 131
+  },
+  {
+   "itemId": 20,
+   "key": "art_qinggang_sword",
+   "slot": "weapon",
+   "ownerType": "vault",
+   "ownerTarget": 13
+  },
+  {
+   "itemId": 21,
+   "key": "art_seven_star",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 173
+  },
+  {
+   "itemId": 22,
+   "key": "art_dragon_fang",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 0
+  },
+  {
+   "itemId": 23,
+   "key": "art_wolf_fang",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 44
+  },
+  {
+   "itemId": 24,
+   "key": "art_yajiao_spear",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 4
+  },
+  {
+   "itemId": 25,
+   "key": "art_guding_blade",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 271
+  },
+  {
+   "itemId": 26,
+   "key": "art_twin_swords",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 222
+  },
+  {
+   "itemId": 27,
+   "key": "art_zhanjin_spear",
+   "slot": "weapon",
+   "ownerType": "vault",
+   "ownerTarget": 44
+  },
+  {
+   "itemId": 28,
+   "key": "art_yangyouji_bow",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 32
+  },
+  {
+   "itemId": 29,
+   "key": "art_dual_iron_halberd",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 13
+  },
+  {
+   "itemId": 30,
+   "key": "art_xuanhua_axe",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 6
+  },
+  {
+   "itemId": 31,
+   "key": "art_sanjian_blade",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 59
+  },
+  {
+   "itemId": 32,
+   "key": "art_liguang_bow",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 45
+  },
+  {
+   "itemId": 33,
+   "key": "art_tieji_spear",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 38
+  },
+  {
+   "itemId": 34,
+   "key": "art_baipi_dao",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 9
+  },
+  {
+   "itemId": 35,
+   "key": "art_bawang_spear",
+   "slot": "weapon",
+   "ownerType": "officer",
+   "ownerTarget": 138
+  },
+  {
+   "itemId": 36,
+   "key": "art_huanglong_gou",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 14
+  },
+  {
+   "itemId": 37,
+   "key": "art_shoushe_bow",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 11
+  },
+  {
+   "itemId": 38,
+   "key": "art_tietai_bow",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 40
+  },
+  {
+   "itemId": 39,
+   "key": "art_feidao",
+   "slot": "weapon",
+   "ownerType": "hidden_city",
+   "ownerTarget": 42
+  },
+  {
+   "itemId": 40,
+   "key": "art_dragon_scale",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 1
+  },
+  {
+   "itemId": 41,
+   "key": "art_sage_robe",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 17
+  },
+  {
+   "itemId": 42,
+   "key": "art_bright_silver",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 29
+  },
+  {
+   "itemId": 43,
+   "key": "art_golden_mail",
+   "slot": "armor",
+   "ownerType": "vault",
+   "ownerTarget": 0
+  },
+  {
+   "itemId": 44,
+   "key": "art_rattan_armor",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 43
+  },
+  {
+   "itemId": 45,
+   "key": "art_bagua_robe",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 28
+  },
+  {
+   "itemId": 46,
+   "key": "art_silver_lion",
+   "slot": "armor",
+   "ownerType": "vault",
+   "ownerTarget": 46
+  },
+  {
+   "itemId": 47,
+   "key": "art_mingguang_armor",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 15
+  },
+  {
+   "itemId": 48,
+   "key": "art_fish_scale_armor",
+   "slot": "armor",
+   "ownerType": "vault",
+   "ownerTarget": 9
+  },
+  {
+   "itemId": 49,
+   "key": "art_rhino_armor",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 48
+  },
+  {
+   "itemId": 50,
+   "key": "art_xuan_iron_armor",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 10
+  },
+  {
+   "itemId": 51,
+   "key": "art_sichuan_brocade",
+   "slot": "armor",
+   "ownerType": "vault",
+   "ownerTarget": 40
+  },
+  {
+   "itemId": 52,
+   "key": "art_baihua_robe",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 23
+  },
+  {
+   "itemId": 53,
+   "key": "art_black_cloak",
+   "slot": "armor",
+   "ownerType": "hidden_city",
+   "ownerTarget": 5
+  },
+  {
+   "itemId": 54,
+   "key": "art_red_hare",
+   "slot": "mount",
+   "ownerType": "officer",
+   "ownerTarget": 218
+  },
+  {
+   "itemId": 55,
+   "key": "art_di_lu",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 29
+  },
+  {
+   "itemId": 56,
+   "key": "art_jue_ying",
+   "slot": "mount",
+   "ownerType": "officer",
+   "ownerTarget": 131
+  },
+  {
+   "itemId": 57,
+   "key": "art_zhuahuang",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 15
+  },
+  {
+   "itemId": 58,
+   "key": "art_zhaoye_lion",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 12
+  },
+  {
+   "itemId": 59,
+   "key": "art_liaoyuan_fire",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 27
+  },
+  {
+   "itemId": 60,
+   "key": "art_dayuan_steed",
+   "slot": "mount",
+   "ownerType": "officer",
+   "ownerTarget": 182
+  },
+  {
+   "itemId": 61,
+   "key": "art_war_elephant",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 42
+  },
+  {
+   "itemId": 62,
+   "key": "art_white_horse",
+   "slot": "mount",
+   "ownerType": "officer",
+   "ownerTarget": 237
+  },
+  {
+   "itemId": 63,
+   "key": "art_wusun_horse",
+   "slot": "mount",
+   "ownerType": "vault",
+   "ownerTarget": 45
+  },
+  {
+   "itemId": 64,
+   "key": "art_xiliang_charger",
+   "slot": "mount",
+   "ownerType": "vault",
+   "ownerTarget": 47
+  },
+  {
+   "itemId": 65,
+   "key": "art_zi_xing",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 22
+  },
+  {
+   "itemId": 66,
+   "key": "art_kuai_hang",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 20
+  },
+  {
+   "itemId": 67,
+   "key": "art_wu_zhui",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 7
+  },
+  {
+   "itemId": 68,
+   "key": "art_bai_gu",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 19
+  },
+  {
+   "itemId": 69,
+   "key": "art_qing_cong",
+   "slot": "mount",
+   "ownerType": "hidden_city",
+   "ownerTarget": 16
+  },
+  {
+   "itemId": 70,
+   "key": "art_sunzi_bingfa",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 23
+  },
+  {
+   "itemId": 71,
+   "key": "art_bingfa_24",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 38
+  },
+  {
+   "itemId": 72,
+   "key": "art_mengde_xinshu",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 13
+  },
+  {
+   "itemId": 73,
+   "key": "art_dunjia_tianshu",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 40
+  },
+  {
+   "itemId": 74,
+   "key": "art_liu_tao",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 0
+  },
+  {
+   "itemId": 75,
+   "key": "art_san_lue",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 1
+  },
+  {
+   "itemId": 76,
+   "key": "art_wuzi_bingfa",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 9
+  },
+  {
+   "itemId": 77,
+   "key": "art_taiping_yaoshu",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 12
+  },
+  {
+   "itemId": 78,
+   "key": "art_guiguzi",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 28
+  },
+  {
+   "itemId": 79,
+   "key": "art_qingnang_shu",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 18
+  },
+  {
+   "itemId": 80,
+   "key": "art_sima_fa",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 11
+  },
+  {
+   "itemId": 81,
+   "key": "art_weiliaozi",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 17
+  },
+  {
+   "itemId": 82,
+   "key": "art_mozi",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 30
+  },
+  {
+   "itemId": 83,
+   "key": "art_zuozhuan",
+   "slot": "book",
+   "ownerType": "vault",
+   "ownerTarget": 12
+  },
+  {
+   "itemId": 84,
+   "key": "art_zhanguoce",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 16
+  },
+  {
+   "itemId": 85,
+   "key": "art_hanfeizi",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 15
+  },
+  {
+   "itemId": 86,
+   "key": "art_guanzi",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 10
+  },
+  {
+   "itemId": 87,
+   "key": "art_taigong_yinfu",
+   "slot": "book",
+   "ownerType": "hidden_city",
+   "ownerTarget": 41
+  },
+  {
+   "itemId": 88,
+   "key": "art_imperial_seal",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 0
+  },
+  {
+   "itemId": 89,
+   "key": "art_nine_bestowments",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 1
+  },
+  {
+   "itemId": 90,
+   "key": "art_heshi_bi",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 29
+  },
+  {
+   "itemId": 91,
+   "key": "art_bronze_tally",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 6
+  },
+  {
+   "itemId": 92,
+   "key": "art_feather_fan",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 30
+  },
+  {
+   "itemId": 93,
+   "key": "art_seven_star_lamp",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 40
+  },
+  {
+   "itemId": 94,
+   "key": "art_jiaowei_qin",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 22
+  },
+  {
+   "itemId": 95,
+   "key": "art_han_gold_seal",
+   "slot": "relic",
+   "ownerType": "vault",
+   "ownerTarget": 17
+  },
+  {
+   "itemId": 96,
+   "key": "art_tongque_inkstone",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 9
+  },
+  {
+   "itemId": 97,
+   "key": "art_boshan_censer",
+   "slot": "relic",
+   "ownerType": "vault",
+   "ownerTarget": 29
+  },
+  {
+   "itemId": 98,
+   "key": "art_yulong_bi",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 19
+  },
+  {
+   "itemId": 99,
+   "key": "art_dukang_wine",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 0
+  },
+  {
+   "itemId": 100,
+   "key": "art_shanhaijing",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 25
+  },
+  {
+   "itemId": 101,
+   "key": "art_changxin_lamp",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 10
+  },
+  {
+   "itemId": 102,
+   "key": "art_night_pearl",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 48
+  },
+  {
+   "itemId": 103,
+   "key": "art_jade_belt",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 32
+  },
+  {
+   "itemId": 104,
+   "key": "art_bronze_chime",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 31
+  },
+  {
+   "itemId": 105,
+   "key": "art_gold_inlaid_coin",
+   "slot": "relic",
+   "ownerType": "hidden_city",
+   "ownerTarget": 33
+  }
+ ],
+ "diplomacy": [],
+ "rules": {
+  "totalOfficers": 300,
+  "unificationTalentRatio": 0.55,
+  "unificationTalentDenominator": 165,
+  "talentFailureRatio": 0.12,
+  "talentFailureFloor": 30,
+  "talentFailureThreshold": 36
+ }
+}

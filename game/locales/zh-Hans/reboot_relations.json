@@ -1,0 +1,17 @@
+{
+ "reboot_relations.sworn": "义兄弟/血亲",
+ "reboot_relations.sworn.battle": "2格内命中/攻防+8",
+ "reboot_relations.sworn.skirmish": "齐心援护：当回合全队攻防+15%、士气+10",
+ "reboot_relations.lord_vassal": "名君良臣",
+ "reboot_relations.lord_vassal.battle": "2格内命中/攻防+6",
+ "reboot_relations.lord_vassal.skirmish": "佐命护主：士气+10、本回合减伤10%",
+ "reboot_relations.mentor": "师徒/薪火",
+ "reboot_relations.mentor.battle": "2格内计略命中/识破+8",
+ "reboot_relations.mentor.skirmish": "传道授业：战术点TP+4、战法威力+12%",
+ "reboot_relations.comrade": "双璧/挚友",
+ "reboot_relations.comrade.battle": "2格内命中/攻防+5",
+ "reboot_relations.comrade.skirmish": "并肩合击：触发1次阵外援护齐射/突击",
+ "reboot_relations.rival": "宿敌/死仇",
+ "reboot_relations.rival.battle": "交锋双方攻+15%/防-10%",
+ "reboot_relations.rival.skirmish": "死斗激昂：攻+15%/防-10%，胜负士气波动±15"
+}
