@@ -87,3 +87,11 @@ body {
 .qual-C { color: #c7cdd9; }
 .qual-D { color: #798399; }
 
+.map-canvases { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 12px; }
+.map-box { background: #10141c; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.map-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--dim); }
+.map-box canvas { display: block; border-radius: 4px; max-width: 100%; height: auto; }
+.off-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+.off-stat-row { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+
+

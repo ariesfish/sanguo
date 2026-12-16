@@ -5,6 +5,7 @@ import { t, has, locale, setLocale } from '../core/i18n.js';
 import { RULESET_ID, SCHEMA_VERSION, createRng } from '../core/reboot/ruleset.js';
 import { SLOTS, loadSlot, loadQuick, loadAuto, saveAuto } from '../core/reboot/save.js';
 import { setLang } from '../lang.js';
+import { createStrategy2d } from './strategy2d.js';
 
 const SHELL_CSS_HREF = 'src/reboot/shell.css';
 const VALID_VIEWS = Object.freeze(['strategy', 'war', 'tactical', 'duel']);
@@ -664,6 +665,16 @@ export async function bootReboot({
     uiRoot.appendChild(view);
   }
 
+  function hasCanvas2dSupport() {
+    try {
+      const probe = doc?.createElement?.('canvas');
+      const ctx = probe?.getContext?.('2d');
+      return Boolean(ctx && typeof ctx.fillRect === 'function');
+    } catch {
+      return false;
+    }
+  }
+
   function openView(name, params = {}) {
     if (destroyed) return null;
     if (!VALID_VIEW_SET.has(name)) {
@@ -673,7 +684,7 @@ export async function bootReboot({
     unmountActiveView();
     setScreen(name);
 
-    const factory = views.get(name);
+    const factory = views.get(name) ?? (name === 'strategy' && hasCanvas2dSupport() ? createStrategy2d : null);
     if (factory) {
       const handle = factory({
         stageEl: stageRoot,

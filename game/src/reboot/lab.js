@@ -9,6 +9,15 @@ import {
   REBOOT_SAVE_PREFIX, createMemoryStorage, inspectRebootSave, inspectClassicImport,
   saveSlot, loadSlot,
 } from '../core/reboot/save.js';
+import {
+  STAT_KEYS, createOfficerState, qualCapOf, effStat,
+  awardDomesticAction, awardBattleAction, resetMonthlyCounters, resetBattleCounters,
+  computeLoyaltyCap, rewardOfficer, canDeploy, applyBattleWound, tickMonthlyHealth, treatAtClinic,
+} from '../core/reboot/officer.js';
+import {
+  FIELD_W, FIELD_H, TACTICAL_W, TACTICAL_H, APPROACH_DIRS,
+  generateFieldMap, generateTacticalMap, verifyFieldConnectivity,
+} from '../core/reboot/mapgen.js';
 import * as ClassicGame from '../core/game.js';
 
 const initLang = new URLSearchParams(location.search).get('lang');
@@ -27,8 +36,9 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 
+const urlTab = new URLSearchParams(location.search).get('tab');
 const state = {
-  tab: new URLSearchParams(location.search).get('tab') === 'content' ? 'content' : 'ruleset',
+  tab: ['ruleset', 'content', 'officer', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
   atkMain: 140, atkSub: 100, defMain: 80, defSub: 80,
   atkLuck: 90, defLuck: 90, base: 0, mod: 0, priorUses: 0, scale: 2, seed: 20261216,
   mc: null,
@@ -42,6 +52,14 @@ const state = {
   filterFaction: 'all',
   filterSlot: 'all',
   passOnly: false,
+  // Officer sandbox state (T-005)
+  officerKey: 'guan_yu',
+  officerSim: null,
+  officerMonth: 0,
+  officerLog: '',
+  // Mapgen preview state (T-010)
+  mapCityId: 3, // default: Hulao Pass to showcase chokepoint immediately
+  mapApproach: 'E',
 };
 
 const PRESETS = [
@@ -75,7 +93,7 @@ async function ensureContentLoaded() {
   } catch (err) {
     state.contentErr = err?.message || String(err);
   }
-  if (state.tab === 'content') mount();
+  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'mapgen') mount();
 }
 
 function computeMonteCarlo() {
@@ -473,11 +491,220 @@ function buildContentCard() {
   return [card];
 }
 
+function initOfficerSim() {
+  const d = state.content;
+  if (!d) return null;
+  const tpl = d.officers.find((o) => o.key === state.officerKey) ?? d.officers[0];
+  const sim = createOfficerState(tpl, { loyalty: 78 });
+  for (const it of d.items) {
+    if (it.ownerType === 'officer' && it.ownerTarget === tpl.id && it.system === 'artifact') {
+      sim.artifacts[it.slot] = it;
+    }
+  }
+  state.officerSim = sim;
+  state.officerMonth = 0;
+  state.officerLog = '';
+  return sim;
+}
+
+function buildOfficerCard() {
+  if (state.contentErr) {
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  }
+  if (!state.content) {
+    ensureContentLoaded();
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))];
+  }
+  const d = state.content;
+  if (!state.officerSim || state.officerSim.key !== state.officerKey) initOfficerSim();
+  const o = state.officerSim;
+  const gCtx = { factions: d.factions, officers: d.officers, items: d.items, relations: d.relations };
+  const capInfo = computeLoyaltyCap(gCtx, o);
+  const rng = createRng(202600 + state.officerMonth);
+
+  const pickSel = el('select', {
+    onchange: (e) => { state.officerKey = e.target.value; initOfficerSim(); mount(); },
+  }, ...d.officers.map((off) => el('option', { value: off.key, selected: off.key === state.officerKey }, `${t(`reboot_officers.${off.key}`)} (${off.key})`)));
+
+  const statRows = STAT_KEYS.map((st) => {
+    const baseVal = o.base[st];
+    const effVal = effStat(gCtx, o, st);
+    const capVal = qualCapOf(o, st);
+    const bonus = effVal - baseVal;
+    const grown = o.grown[st] ?? 0;
+    const overStr = effVal > BASE_STAT_MAX ? ` ★+${effVal - BASE_STAT_MAX}` : '';
+    return el('div', { class: 'off-stat-row' },
+      el('div', { class: 'ctrl-row' },
+        el('span', {}, t(`reboot_officer.stat_${st}`), ' ', el('span', { class: `qual-${o.qual[st]}` }, `[${o.qual[st]}:${capVal}]`)),
+        el('span', { class: 'mono ctrl-val' }, `${baseVal}${bonus ? ` (+${bonus}) = ${effVal}` : ''}${overStr}`),
+      ),
+      el('div', { class: 'mono', style: { color: '#9aa7bd', marginTop: '3px' } }, `+${grown} grown · XP ${o.xp[st] ?? 0}`),
+    );
+  });
+
+  const runAction = (kind) => {
+    if (kind === 'dom') {
+      for (let m = 0; m < 12; m++) {
+        resetMonthlyCounters(o);
+        awardDomesticAction(o, 'develop');
+        awardDomesticAction(o, 'governor_month');
+        awardDomesticAction(o, 'recruit');
+        state.officerMonth++;
+      }
+      state.officerLog = '12m domestic -> pol/cha only (lead/war/int/luck +0)';
+    } else if (kind === 'battle') {
+      for (let b = 0; b < 6; b++) {
+        resetBattleCounters(o);
+        awardBattleAction(o, 'campaign');
+        awardBattleAction(o, 'skirmish_win');
+        awardBattleAction(o, 'duel');
+        awardBattleAction(o, 'strategy_cast');
+        state.officerMonth += 2;
+      }
+      state.officerLog = '6 battles -> lead/war/int/cha (pol/luck +0)';
+    } else if (kind === 'reward') {
+      const r = rewardOfficer(gCtx, o, 10);
+      state.officerLog = `reward: +${r.applied} (mult=${r.multiplier}, loy=${r.loyalty}/${r.cap})`;
+    } else if (kind === 'wound') {
+      const r = applyBattleWound(o, 20, { duelHeavyHit: true, rng });
+      state.officerLog = `wound: hp=${r.hp}, state=${r.health}`;
+    } else if (kind === 'clinic') {
+      const r = treatAtClinic(o, 500);
+      state.officerLog = `clinic: treated=${r.treated} (${r.prevHealth}->${r.health}, hp ${r.prevHp}->${r.hp}, cost ${r.goldSpent}G)`;
+    } else if (kind === 'tick') {
+      resetMonthlyCounters(o);
+      const r = tickMonthlyHealth(o, { month: state.officerMonth % 12, foughtThisMonth: false, rng });
+      state.officerMonth++;
+      state.officerLog = `tick month ${state.officerMonth}: ${r.prevHealth}->${r.health}, hp ${r.prevHp}->${r.hp} (${r.event})`;
+    } else if (kind === 'reset') {
+      initOfficerSim();
+    }
+    mount();
+  };
+
+  return [el('section', { class: 'lab-card' },
+    el('h2', {}, t('reboot_lab.off_card_title')),
+    el('div', { class: 'filter-bar' }, el('span', {}, t('reboot_lab.off_pick')), pickSel),
+    el('div', { class: 'formula' }, t('reboot_lab.off_status', {
+      lv: o.level,
+      hp: o.hp,
+      health: t(`reboot_officer.health_${o.health}`),
+      deploy: canDeploy(o) ? 'YES' : 'NO',
+      loy: o.loyalty,
+      cap: capInfo.cap,
+      rew: o.rewardsThisMonth,
+    })),
+    el('div', { class: 'presets' },
+      el('button', { class: 'btn primary', onclick: () => runAction('dom') }, t('reboot_lab.off_btn_dom')),
+      el('button', { class: 'btn primary', onclick: () => runAction('battle') }, t('reboot_lab.off_btn_battle')),
+      el('button', { class: 'btn', onclick: () => runAction('reward') }, t('reboot_lab.off_btn_reward')),
+      el('button', { class: 'btn', onclick: () => runAction('wound') }, t('reboot_lab.off_btn_wound')),
+      el('button', { class: 'btn', onclick: () => runAction('clinic') }, t('reboot_lab.off_btn_clinic')),
+      el('button', { class: 'btn', onclick: () => runAction('tick') }, t('reboot_lab.off_btn_tick')),
+      el('button', { class: 'btn', onclick: () => runAction('reset') }, t('reboot_lab.off_btn_reset')),
+    ),
+    el('div', { class: 'off-bars' }, ...statRows),
+    state.officerLog ? el('div', { class: 'save-log mono' }, state.officerLog) : null,
+  )];
+}
+
+function drawGridToCanvas(canvas, grid, { cell, palette, markers = [] }) {
+  const h = grid.length, w = grid[0].length;
+  canvas.width = w * cell;
+  canvas.height = h * cell;
+  const ctx = canvas.getContext('2d');
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      ctx.fillStyle = palette[grid[y][x]] ?? '#444';
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+      ctx.strokeRect(x * cell, y * cell, cell, cell);
+    }
+  }
+  for (const m of markers) {
+    ctx.fillStyle = m.color;
+    ctx.beginPath();
+    ctx.arc(m.x * cell + cell / 2, m.y * cell + cell / 2, cell * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+}
+
+function buildMapgenCard() {
+  if (state.contentErr) {
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  }
+  if (!state.content) {
+    ensureContentLoaded();
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))];
+  }
+  const d = state.content;
+  const city = d.cities[state.mapCityId] ?? d.cities[0];
+  const fmap = generateFieldMap(city, { approachDir: state.mapApproach });
+  const conn = verifyFieldConnectivity(fmap);
+  const tmap = generateTacticalMap(city.terrain, { isCastle: !city.isPass, isPass: city.isPass, seed: fmap.seed });
+
+  const citySel = el('select', {
+    onchange: (e) => { state.mapCityId = Number(e.target.value); mount(); },
+  }, ...d.cities.map((c) => el('option', { value: c.id, selected: c.id === city.id }, `${c.isPass ? '[PASS] ' : ''}${t(`reboot_cities.${c.key}`)} (${c.terrain})`)));
+
+  const dirSel = el('select', {
+    onchange: (e) => { state.mapApproach = e.target.value; mount(); },
+  }, ...APPROACH_DIRS.map((dir) => el('option', { value: dir, selected: dir === state.mapApproach }, dir)));
+
+  const fieldCanvas = el('canvas');
+  const tacticalCanvas = el('canvas');
+  const FIELD_PAL = { 0: '#2e6134', 1: '#c6a664', 2: '#6b9445', 3: '#2e6f95', 4: '#6e6a63', 5: '#e0a938' };
+  const TACTICAL_PAL = { 0: '#6b9445', 1: '#3b3e47', 2: '#6e6a63', 3: '#4a8cb5', 4: '#1d4d70', 5: '#c78c2e' };
+
+  drawGridToCanvas(fieldCanvas, fmap.grid, {
+    cell: 18,
+    palette: FIELD_PAL,
+    markers: [
+      ...fmap.deploy.attacker.map(([x, y]) => ({ x, y, color: '#3b82f6' })),
+      ...fmap.deploy.defender.map(([x, y]) => ({ x, y, color: '#ef4444' })),
+      ...fmap.villages.map((v) => ({ x: v.x, y: v.y, color: '#a855f7' })),
+    ],
+  });
+  drawGridToCanvas(tacticalCanvas, tmap.grid, {
+    cell: 20,
+    palette: TACTICAL_PAL,
+    markers: [
+      ...tmap.attackerSpawn.slice(0, 10).map(([x, y]) => ({ x, y, color: '#3b82f6' })),
+      ...tmap.defenderSpawn.slice(0, 10).map(([x, y]) => ({ x, y, color: '#ef4444' })),
+    ],
+  });
+
+  const infoText = fmap.isPass
+    ? t('reboot_lab.map_choke_yes', { w: fmap.chokepoint.corridorWidth, pct: Math.round(fmap.chokepoint.barrierRatio * 100) })
+    : t('reboot_lab.map_choke_no', { v: fmap.villages.length });
+
+  return [el('section', { class: 'lab-card' },
+    el('div', { class: 'filter-bar' },
+      el('span', {}, t('reboot_lab.map_city')), citySel,
+      el('span', {}, t('reboot_lab.map_approach')), dirSel,
+    ),
+    el('div', { class: 'formula' },
+      `${infoText} · ${t('reboot_lab.map_connect_ok', { atk: conn.reachableAttackers, def: conn.reachableDefenders })} [${FIELD_W}x${FIELD_H} / ${TACTICAL_W}x${TACTICAL_H}]`,
+    ),
+    el('p', { style: { margin: '0 0 8px', fontSize: '12px', color: '#9aa7bd' } }, t('reboot_lab.map_legend')),
+    el('div', { class: 'map-canvases' },
+      el('div', { class: 'map-box' }, el('h3', {}, t('reboot_lab.map_field_title')), fieldCanvas),
+      el('div', { class: 'map-box' }, el('h3', {}, t('reboot_lab.map_tactical_title', { terrain: city.isPass ? 'pass' : city.terrain })), tacticalCanvas),
+    ),
+  )];
+}
+
 function mount() {
   document.documentElement.lang = locale();
   document.title = t('reboot_lab.lab_title');
 
-  const bodyCards = state.tab === 'content' ? buildContentCard() : buildRulesetCards();
+  const bodyCards = state.tab === 'content' ? buildContentCard()
+    : state.tab === 'officer' ? buildOfficerCard()
+    : state.tab === 'mapgen' ? buildMapgenCard()
+    : buildRulesetCards();
   const wrap = el('div', { class: 'lab-wrap' },
     el('header', { class: 'lab-head' },
       el('div', {},
@@ -495,12 +722,14 @@ function mount() {
     el('nav', { class: 'lab-tabs' },
       el('button', { class: `lab-tab ${state.tab === 'ruleset' ? 'active' : ''}`, onclick: () => { state.tab = 'ruleset'; mount(); } }, t('reboot_lab.tab_ruleset')),
       el('button', { class: `lab-tab ${state.tab === 'content' ? 'active' : ''}`, onclick: () => { state.tab = 'content'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_content')),
+      el('button', { class: `lab-tab ${state.tab === 'officer' ? 'active' : ''}`, onclick: () => { state.tab = 'officer'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_officer')),
+      el('button', { class: `lab-tab ${state.tab === 'mapgen' ? 'active' : ''}`, onclick: () => { state.tab = 'mapgen'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_mapgen')),
     ),
     ...bodyCards,
   );
   document.getElementById('lab-root').replaceChildren(wrap);
   if (state.tab === 'ruleset') updateRulesetReadouts();
-  else if (state.content) renderContentTable();
+  else if (state.tab === 'content' && state.content) renderContentTable();
 }
 
 computeMonteCarlo();

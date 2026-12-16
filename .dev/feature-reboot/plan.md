@@ -6,9 +6,7 @@
 
 ## Frontier (can start immediately)
 
-- #4 [T-004] (2D strategy map: pure terrain + dynamic 50 cities/passes/roads)
-- #5 [T-005] (officer: per-behavior XP, qual caps, loyalty cap, wound/illness)
-- #10 [T-010] (procedural 2D field & pass battlefield map generator)
+- #6 [T-006] (dual-track items, 90 unique artifacts breaking 150, city vault, global invariants)
 
 ## Ticket Graph
 
@@ -17,13 +15,13 @@
 | T-001 | [#1](https://github.com/ariesfish/sanguo/issues/1) (Closed) | ruleset | AFK | — | 新规则集地基、对称判定引擎与存档/测试路由隔离 |
 | T-002 | [#2](https://github.com/ariesfish/sanguo/issues/2) (Closed) | content | AFK | #1 | 首批内容管线：4 份 CSV 转 data/reboot JSON、三语 i18n 与离线校验器 |
 | T-003 | [#3](https://github.com/ariesfish/sanguo/issues/3) (Closed) | ui-2d | AFK | #1 | 前端 3D 懒加载与无 WebGL 启动底座 |
-| T-004 | [#4](https://github.com/ariesfish/sanguo/issues/4) | ui-2d | AFK | #2, #3 | 纯地形无路 4 季 2D 战略底图重烘与动态城/关/路渲染器 |
-| T-005 | [#5](https://github.com/ariesfish/sanguo/issues/5) | officer | AFK | #2 | 六维双层属性、资质封顶、分项行为成长与伤病/忠诚引擎 |
+| T-004 | [#4](https://github.com/ariesfish/sanguo/issues/4) (Closed) | ui-2d | AFK | #2, #3 | 纯地形无路 4 季 2D 战略底图重烘与动态城/关/路渲染器 |
+| T-005 | [#5](https://github.com/ariesfish/sanguo/issues/5) (Closed) | officer | AFK | #2 | 六维双层属性、资质封顶、分项行为成长与伤病/忠诚引擎 |
 | T-006 | [#6](https://github.com/ariesfish/sanguo/issues/6) | items | AFK | #5 | 双轨装备与 90 件唯一具名宝物引擎（突破 150 与全局流转不变量） |
 | T-007 | [#7](https://github.com/ariesfish/sanguo/issues/7) | office | AFK | #5, #6 | 武官 0–9 阶名额、带兵上限公式与降官溢流退兵 |
 | T-008 | [#8](https://github.com/ariesfish/sanguo/issues/8) | domestic | AFK | #7 | 城市新维度、人口→兵役→轻量化月度军费与两层资源月循环 |
 | T-009 | [#9](https://github.com/ariesfish/sanguo/issues/9) | domestic | AFK | #8 | 委任托管、13 州州牧、搜索/登用分离与 150 制外交 |
-| T-010 | [#10](https://github.com/ariesfish/sanguo/issues/10) | content | AFK | #2 | 程序化 2D 战场与 9 座关隘窄口模板生成器 |
+| T-010 | [#10](https://github.com/ariesfish/sanguo/issues/10) (Closed) | content | AFK | #2 | 程序化 2D 战场与 9 座关隘窄口模板生成器 |
 | T-011 | [#11](https://github.com/ariesfish/sanguo/issues/11) | military | AFK | #7, #8, #10 | 战场大地图核心规则：万兵机动力、耗粮、天气、关隘与改革计略 |
 | T-012 | [#12](https://github.com/ariesfish/sanguo/issues/12) | military | AFK | #11 | 网格白兵（16×10，18–24 回合）与 150 制单挑规则引擎 |
 | T-013 | [#13](https://github.com/ariesfish/sanguo/issues/13) | ai | AFK | #12 | 新 autoBattle 与泛化战场/白兵 AI |
