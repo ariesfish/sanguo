@@ -6,7 +6,6 @@
 
 ## Frontier (can start immediately)
 
-- #14 [T-014] (AFK — strategic AI + full balance & 60-month soak gate)
 - #15 [T-015] (HITL — pin `DESIGN.md` via `ui-design` + complete pure-2D strategy HUD, city/officer/office/vault/diplomacy/delegation/report UI)
 
 ## Ticket Graph
@@ -26,7 +25,7 @@
 | T-011 | [#11](https://github.com/ariesfish/sanguo/issues/11) (Closed) | military | AFK | #7, #8, #10 | 战场大地图核心规则：万兵机动力、耗粮、天气、关隘与改革计略 |
 | T-012 | [#12](https://github.com/ariesfish/sanguo/issues/12) (Closed) | military | AFK | #11 | 网格白兵（16×10，18–24 回合）与 150 制单挑规则引擎 |
 | T-013 | [#13](https://github.com/ariesfish/sanguo/issues/13) (Closed) | ai | AFK | #12 | 新 autoBattle 与泛化战场/白兵 AI |
-| T-014 | [#14](https://github.com/ariesfish/sanguo/issues/14) | ai | AFK | #9, #13 | 战略 AI（双层资源/官职宝物/破关/外交）与 60 月无头平衡验收 |
+| T-014 | [#14](https://github.com/ariesfish/sanguo/issues/14) (Closed) | ai | AFK | #9, #13 | 战略 AI（双层资源/官职宝物/破关/外交）与 60 月无头平衡验收 |
 | T-015 | [#15](https://github.com/ariesfish/sanguo/issues/15) | ui-2d | HITL | #4, #9 | 前端设计合同 DESIGN.md 与数据驱动战略全套新面板 |
 | T-016 | [#16](https://github.com/ariesfish/sanguo/issues/16) | ui-2d | AFK | #3, #11, #15 | 纯 2D 战场视图（剥离 3D warview）与战中 HUD |
 | T-017 | [#17](https://github.com/ariesfish/sanguo/issues/17) | ui-2d | AFK | #12, #16 | 纯 2D 网格白兵视图（16×10）与 2D 侧视单挑演出 |
