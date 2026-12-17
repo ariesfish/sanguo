@@ -23,6 +23,10 @@ import {
   getCityVault, getHiddenCityArtifacts, buyStandardItem, equipArtifact, unequipArtifact,
   discoverHiddenArtifact, validateArtifactInvariants,
 } from '../core/reboot/items.js';
+import {
+  OFFICE_RANKS, countFormalCities, getFactionOfficeSummary, troopCap,
+  bindOfficeEquipmentHook, resetMonthlyOfficeChanges, appointOffice, reclaimExcessOffices,
+} from '../core/reboot/office.js';
 import * as ClassicGame from '../core/game.js';
 
 const initLang = new URLSearchParams(location.search).get('lang');
@@ -43,7 +47,7 @@ const el = (tag, attrs = {}, ...kids) => {
 
 const urlTab = new URLSearchParams(location.search).get('tab');
 const state = {
-  tab: ['ruleset', 'content', 'officer', 'items', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
+  tab: ['ruleset', 'content', 'officer', 'items', 'office', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
   atkMain: 140, atkSub: 100, defMain: 80, defSub: 80,
   atkLuck: 90, defLuck: 90, base: 0, mod: 0, priorUses: 0, scale: 2, seed: 20261216,
   mc: null,
@@ -69,6 +73,10 @@ const state = {
   itemsGame: null,
   itemsOfficerKey: 'lv_bu',
   itemsLog: '',
+  // Office sandbox state (T-007)
+  officeGame: null,
+  officeFactionId: 4, // Liu Bei default to showcase Guan Yu overflow & small-ruler subsidy
+  officeLog: '',
 };
 
 const PRESETS = [
@@ -102,7 +110,7 @@ async function ensureContentLoaded() {
   } catch (err) {
     state.contentErr = err?.message || String(err);
   }
-  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'mapgen') mount();
+  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'office' || state.tab === 'mapgen') mount();
 }
 
 function computeMonteCarlo() {
@@ -836,6 +844,150 @@ function buildItemsCard() {
   )];
 }
 
+function initOfficeSandbox() {
+  const d = state.content;
+  if (!d) return null;
+  const g = {
+    inBattle: false,
+    activeBattle: null,
+    officeLog: [],
+    cities: d.cities.map((c) => ({ ...c, faction: c.init.faction, gold: c.init.gold, rice: c.init.rice, manpower: c.init.manpower, facilities: { ...c.facilities } })),
+    factions: d.factions.map((f) => ({ ...f })),
+    officers: d.officers.map((tpl) => {
+      const o = createOfficerState(tpl, { loyalty: 80 });
+      o.faction = tpl.initFaction;
+      o.city = tpl.initCity;
+      o.soldiers = tpl.initSoldiers;
+      o.officeRank = tpl.initOfficeRank;
+      o.officeChangedThisMonth = false;
+      return o;
+    }),
+    relations: d.relations,
+  };
+  initArtifactState(g, d.items);
+  bindOfficeEquipmentHook(g);
+  const guanYu = g.officers.find((o) => o.key === 'guan_yu');
+  if (guanYu) guanYu.soldiers = troopCap(g, guanYu);
+  state.officeGame = g;
+  state.officeLog = '';
+  return g;
+}
+
+function buildOfficeCard() {
+  if (state.contentErr) {
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  }
+  if (!state.content) {
+    ensureContentLoaded();
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))];
+  }
+  if (!state.officeGame) initOfficeSandbox();
+  const g = state.officeGame;
+  const facId = state.officeFactionId;
+  const fac = g.factions[facId] ?? g.factions[0];
+  const formal = countFormalCities(g, fac.id);
+  const passes = g.cities.filter((c) => c.faction === fac.id && c.isPass).length;
+  const summary = getFactionOfficeSummary(g, fac.id);
+  const pingYuan = g.cities.find((c) => c.key === 'ping_yuan') ?? g.cities[0];
+  const facOffs = g.officers.filter((o) => o.faction === fac.id && o.city != null && o.hp > 0);
+
+  const facSel = el('select', {
+    onchange: (e) => { state.officeFactionId = Number(e.target.value); state.officeLog = ''; mount(); },
+  }, ...g.factions.map((f) => el('option', { value: f.id, selected: f.id === fac.id }, t(`reboot_factions.${f.key}`))));
+
+  const rankPills = summary.ranks.slice(1).map((r) => el('div', { class: 'off-stat-row' },
+    el('div', { class: 'ctrl-row' },
+      el('span', {}, `R${r.rank} ${t(`reboot_offices.${r.rankKey}`)}`),
+      el('span', { class: `badge ${r.unlocked ? 'ok' : 'std'}` }, `${r.usedSlots}/${r.totalSlots}`),
+    ),
+    el('div', { class: 'mono', style: { color: '#9aa7bd', marginTop: '2px' } }, `base ${r.baseTroops} · loy+${r.loyaltyBonus} · >=${r.formalCitiesRequired}c`),
+  ));
+
+  const offRows = facOffs.map((o) => {
+    const cap = troopCap(g, o);
+    const rankSel = el('select', {
+      onchange: (e) => {
+        const res = appointOffice(g, { factionId: fac.id, officerId: o.id, rank: Number(e.target.value) });
+        state.officeLog = res.ok
+          ? `${o.key}: R${res.prevRank}->R${res.rank}, cap ${res.prevCap}->${res.cap}${res.overflow?.overflow ? ` (overflow -${res.overflow.excess} -> mp +${res.overflow.returnedToManpower})` : ''}`
+          : `BLOCKED [${res.code}]`;
+        mount();
+      },
+    }, ...OFFICE_RANKS.map((r) => el('option', { value: r.rank, selected: r.rank === o.officeRank }, `R${r.rank} ${t(`reboot_offices.${r.rankKey}`)}`)));
+    return el('tr', {},
+      el('td', {}, t(`reboot_officers.${o.key}`)),
+      el('td', { class: 'mono' }, `${effStat(g, o, 'lead')}`),
+      el('td', {}, rankSel),
+      el('td', { class: 'mono' }, `${o.soldiers} / ${cap}`),
+      el('td', { class: 'mono' }, `${computeLoyaltyCap(g, o).cap}`),
+    );
+  });
+
+  return [el('section', { class: 'lab-card' },
+    el('h2', {}, t('reboot_lab.office_card_title')),
+    el('div', { class: 'filter-bar' }, el('span', {}, t('reboot_lab.data_col_faction')), facSel),
+    el('div', { class: 'formula' }, t('reboot_lab.office_summary', {
+      faction: t(`reboot_factions.${fac.key}`), formal, passes, mp: pingYuan.manpower,
+    })),
+    el('div', { class: 'presets' },
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          const cand = g.cities.find((c) => !c.isPass && c.faction !== fac.id);
+          if (cand) { cand.faction = fac.id; state.officeLog = `+1 formal city (${cand.key}) -> ${countFormalCities(g, fac.id)} formal`; }
+          mount();
+        },
+      }, t('reboot_lab.office_btn_add_city')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const owned = g.cities.filter((c) => !c.isPass && c.faction === fac.id);
+          if (owned.length > 1) {
+            const lost = owned[owned.length - 1];
+            lost.faction = -1;
+            const rec = reclaimExcessOffices(g, fac.id);
+            state.officeLog = `-1 formal (${lost.key}) -> reclaimed ${rec.reclaimed.length} seal(s)`;
+          }
+          mount();
+        },
+      }, t('reboot_lab.office_btn_drop_city')),
+      el('button', {
+        class: 'btn',
+        onclick: () => { resetMonthlyOfficeChanges(g); state.officeLog = 'monthly office limit reset'; mount(); },
+      }, t('reboot_lab.office_btn_next_month')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const gy = g.officers.find((o) => o.key === 'guan_yu');
+          if (gy) {
+            gy.soldiers = troopCap(g, gy);
+            const r = unequipArtifact(g, { officerId: gy.id, slot: 'weapon', cityId: pingYuan.id });
+            state.officeLog = r.ok
+              ? `unequipped Green Dragon -> Guan Yu soldiers=${gy.soldiers}/${troopCap(g, gy)}, Pingyuan manpower=${pingYuan.manpower}`
+              : `[${r.code}]`;
+          }
+          mount();
+        },
+      }, t('reboot_lab.office_btn_unequip_gy')),
+      el('button', { class: 'btn', onclick: () => { initOfficeSandbox(); mount(); } }, t('reboot_lab.office_btn_reset')),
+    ),
+    el('div', { class: 'off-bars' }, ...rankPills),
+    el('div', { class: 'table-scroll', style: { marginTop: '12px' } },
+      el('table', { class: 'lab-table' },
+        el('thead', {}, el('tr', {},
+          el('th', {}, t('reboot_lab.data_col_name')),
+          el('th', {}, t('reboot_officer.stat_lead')),
+          el('th', {}, t('reboot_lab.data_col_office')),
+          el('th', {}, t('reboot_lab.data_col_soldiers')),
+          el('th', {}, t('reboot_lab.data_col_loy_mod')),
+        )),
+        el('tbody', {}, ...offRows),
+      ),
+    ),
+    state.officeLog ? el('div', { class: 'save-log mono' }, state.officeLog) : null,
+  )];
+}
+
 function mount() {
   document.documentElement.lang = locale();
   document.title = t('reboot_lab.lab_title');
@@ -843,6 +995,7 @@ function mount() {
   const bodyCards = state.tab === 'content' ? buildContentCard()
     : state.tab === 'officer' ? buildOfficerCard()
     : state.tab === 'items' ? buildItemsCard()
+    : state.tab === 'office' ? buildOfficeCard()
     : state.tab === 'mapgen' ? buildMapgenCard()
     : buildRulesetCards();
   const wrap = el('div', { class: 'lab-wrap' },
@@ -864,6 +1017,7 @@ function mount() {
       el('button', { class: `lab-tab ${state.tab === 'content' ? 'active' : ''}`, onclick: () => { state.tab = 'content'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_content')),
       el('button', { class: `lab-tab ${state.tab === 'officer' ? 'active' : ''}`, onclick: () => { state.tab = 'officer'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_officer')),
       el('button', { class: `lab-tab ${state.tab === 'items' ? 'active' : ''}`, onclick: () => { state.tab = 'items'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_items')),
+      el('button', { class: `lab-tab ${state.tab === 'office' ? 'active' : ''}`, onclick: () => { state.tab = 'office'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_office')),
       el('button', { class: `lab-tab ${state.tab === 'mapgen' ? 'active' : ''}`, onclick: () => { state.tab = 'mapgen'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_mapgen')),
     ),
     ...bodyCards,
