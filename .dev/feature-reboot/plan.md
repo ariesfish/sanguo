@@ -6,7 +6,7 @@
 
 ## Frontier (can start immediately)
 
-- #12 [T-012] (AFK — 16x10 tactical skirmish 18-24 rounds, 1.25/0.80 unit triangle, 4 formations + 1 mid-battle switch, 150-scale duel without >=128 overflow)
+- #13 [T-013] (AFK — new multi-round autoBattle aligned with Field+Tactical & generalized field/tactical/duel AI)
 - #15 [T-015] (HITL — pin `DESIGN.md` via `ui-design` + complete pure-2D strategy HUD, city/officer/office/vault/diplomacy/delegation/report UI)
 
 ## Ticket Graph
@@ -24,7 +24,7 @@
 | T-009 | [#9](https://github.com/ariesfish/sanguo/issues/9) (Closed) | domestic | AFK | #8 | 委任托管、13 州州牧、搜索/登用分离与 150 制外交 |
 | T-010 | [#10](https://github.com/ariesfish/sanguo/issues/10) (Closed) | content | AFK | #2 | 程序化 2D 战场与 9 座关隘窄口模板生成器 |
 | T-011 | [#11](https://github.com/ariesfish/sanguo/issues/11) (Closed) | military | AFK | #7, #8, #10 | 战场大地图核心规则：万兵机动力、耗粮、天气、关隘与改革计略 |
-| T-012 | [#12](https://github.com/ariesfish/sanguo/issues/12) | military | AFK | #11 | 网格白兵（16×10，18–24 回合）与 150 制单挑规则引擎 |
+| T-012 | [#12](https://github.com/ariesfish/sanguo/issues/12) (Closed) | military | AFK | #11 | 网格白兵（16×10，18–24 回合）与 150 制单挑规则引擎 |
 | T-013 | [#13](https://github.com/ariesfish/sanguo/issues/13) | ai | AFK | #12 | 新 autoBattle 与泛化战场/白兵 AI |
 | T-014 | [#14](https://github.com/ariesfish/sanguo/issues/14) | ai | AFK | #9, #13 | 战略 AI（双层资源/官职宝物/破关/外交）与 60 月无头平衡验收 |
 | T-015 | [#15](https://github.com/ariesfish/sanguo/issues/15) | ui-2d | HITL | #4, #9 | 前端设计合同 DESIGN.md 与数据驱动战略全套新面板 |
