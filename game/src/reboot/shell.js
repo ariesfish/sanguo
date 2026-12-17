@@ -270,8 +270,12 @@ export async function bootReboot({
   const views = new Map();
   let activeView = null;
   let scenarioCache = null;
+  let fullDataCache = null;
+  let runtimeCache = null;
   let renderSeq = 0;
   let destroyed = false;
+
+  const isFullCampaign = (c) => Boolean(c && Array.isArray(c.officers) && c.officers.length > 0 && c.artifacts && typeof c.artifacts === 'object');
 
   const state = {
     screen: 'title',
@@ -322,7 +326,43 @@ export async function bootReboot({
     return normalized;
   }
 
-  const bootedHant = doc?.documentElement?.lang === 'zh-Hant';
+  async function ensureFullData() {
+    if (fullDataCache) return fullDataCache;
+    try {
+      const [cities, provinces, factions, officers, items, relations, scenario] = await Promise.all([
+        Promise.resolve().then(() => activeFetchJson('data/reboot/cities.json')),
+        Promise.resolve().then(() => activeFetchJson('data/reboot/provinces.json')),
+        Promise.resolve().then(() => activeFetchJson('data/reboot/factions.json')),
+        Promise.resolve().then(() => activeFetchJson('data/reboot/officers.json')),
+        Promise.resolve().then(() => activeFetchJson('data/reboot/items.json')),
+        Promise.resolve().then(() => activeFetchJson('data/reboot/relations.json')),
+        Promise.resolve().then(() => activeFetchJson('data/reboot/scenarios/189_coalition.json')),
+      ]);
+      if (!Array.isArray(cities) || !Array.isArray(officers) || !Array.isArray(factions)) {
+        return null;
+      }
+      fullDataCache = { cities, provinces, factions, officers, items, relations, scenario };
+      return fullDataCache;
+    } catch {
+      return null;
+    }
+  }
+
+  async function ensureRuntime() {
+    if (runtimeCache) return runtimeCache;
+    const [campaignMod, uiMod] = await Promise.all([
+      import('../core/reboot/campaign.js'),
+      import('./ui/strategy_ui.js'),
+    ]);
+    runtimeCache = {
+      createRebootCampaign: campaignMod.createRebootCampaign,
+      rebindCampaignHooks: campaignMod.rebindCampaignHooks,
+      createStrategyWorkspace: uiMod.createStrategyWorkspace,
+    };
+    return runtimeCache;
+  }
+
+  const bootedHant = Boolean(doc?.documentElement?.lang?.startsWith('zh-Hant'));
   const showLabLink = !(win?.desktop || win?.NativeShell);
 
   function toggleLanguage() {
@@ -417,6 +457,13 @@ export async function bootReboot({
           type: 'button',
           'data-action': 'continue',
           onclick: () => {
+            runtimeCache?.rebindCampaignHooks?.(latest);
+            if (!Number.isInteger(latest.player) && Number.isInteger(latest.playerFactionId)) {
+              latest.player = latest.playerFactionId;
+            }
+            if (!Number.isInteger(latest.playerFactionId) && Number.isInteger(latest.player)) {
+              latest.playerFactionId = latest.player;
+            }
             state.campaign = latest;
             openView('strategy');
           },
@@ -684,8 +731,8 @@ export async function bootReboot({
     unmountActiveView();
     setScreen(name);
 
-    const factory = views.get(name) ?? (name === 'strategy' && hasCanvas2dSupport() ? createStrategy2d : null);
-    if (factory) {
+    if (views.has(name)) {
+      const factory = views.get(name);
       const handle = factory({
         stageEl: stageRoot,
         rootEl: uiRoot,
@@ -697,6 +744,53 @@ export async function bootReboot({
         fetchJson: activeFetchJson,
         switchRuleset: activeSwitch,
         params,
+        data: fullDataCache,
+      });
+      activeView = { name, handle: handle ?? null };
+      return activeView.handle;
+    }
+
+    if (name === 'strategy' && hasCanvas2dSupport()) {
+      if (isFullCampaign(state.campaign)) {
+        if (!runtimeCache) {
+          const seq = renderSeq;
+          ensureRuntime().then(() => {
+            if (destroyed || seq !== renderSeq || state.screen !== 'strategy') return;
+            runtimeCache.rebindCampaignHooks(state.campaign);
+            openView('strategy', params);
+          }).catch(() => {});
+          renderViewPlaceholder(name);
+          return null;
+        }
+        const handle = runtimeCache.createStrategyWorkspace({
+          stageEl: stageRoot,
+          rootEl: uiRoot,
+          campaign: state.campaign,
+          shell,
+          doc,
+          win,
+          storage: activeStorage,
+          fetchJson: activeFetchJson,
+          switchRuleset: activeSwitch,
+          params,
+          data: fullDataCache,
+        });
+        activeView = { name, handle: handle ?? null };
+        return activeView.handle;
+      }
+
+      const handle = createStrategy2d({
+        stageEl: stageRoot,
+        rootEl: uiRoot,
+        campaign: state.campaign,
+        shell,
+        doc,
+        win,
+        storage: activeStorage,
+        fetchJson: activeFetchJson,
+        switchRuleset: activeSwitch,
+        params,
+        data: fullDataCache,
       });
       activeView = { name, handle: handle ?? null };
       return activeView.handle;
@@ -708,9 +802,41 @@ export async function bootReboot({
 
   async function startNewGame(opts = {}) {
     if (destroyed) return null;
-    const scenario = await ensureScenario();
+    const [scenario, fullData] = await Promise.all([
+      ensureScenario(),
+      ensureFullData(),
+    ]);
     if (destroyed) return null;
-    const campaign = buildCampaign(scenario, opts);
+
+    let campaign;
+    if (fullData) {
+      const rt = await ensureRuntime();
+      if (destroyed) return null;
+      const pick = (opts.factionKey
+        ? scenario.factions.find((f) => f.key === opts.factionKey)
+        : scenario.factions.find((f) => f.id === (opts.factionId ?? state.selectedFactionId)))
+        ?? scenario.factions[0];
+      const seed = Number.isInteger(opts.seed) ? opts.seed : 18901;
+      const difficulty = opts.difficulty ?? state.difficulty;
+      const ageless = Boolean(opts.ageless ?? state.ageless);
+      const noWarDeath = Boolean(opts.noWarDeath ?? state.noWarDeath);
+      campaign = rt.createRebootCampaign(fullData, {
+        playerFactionId: pick.id,
+        difficulty,
+        ageless,
+        noBattleDeath: noWarDeath,
+        seed,
+      });
+      campaign.player = pick.id;
+      campaign.playerFactionKey = pick.key;
+      campaign.playerRulerKey = pick.rulerKey;
+      campaign.playerColor = pick.color;
+      campaign.difficulty = difficulty;
+      campaign.options.noWarDeath = noWarDeath;
+    } else {
+      campaign = buildCampaign(scenario, opts);
+    }
+
     state.campaign = campaign;
     state.selectedFactionId = campaign.player;
     openView('strategy', { fresh: true });
@@ -768,6 +894,15 @@ export async function bootReboot({
     openSetup,
     startNewGame,
     switchRuleset: (target) => activeSwitch(target),
+    setCampaign: (rec) => {
+      if (!rec || typeof rec !== 'object') return false;
+      runtimeCache?.rebindCampaignHooks?.(rec);
+      if (!Number.isInteger(rec.player) && Number.isInteger(rec.playerFactionId)) rec.player = rec.playerFactionId;
+      if (!Number.isInteger(rec.playerFactionId) && Number.isInteger(rec.player)) rec.playerFactionId = rec.player;
+      state.campaign = rec;
+      state.selectedFactionId = rec.player ?? state.selectedFactionId;
+      return true;
+    },
     saveAuto: (rec = state.campaign) => (rec ? saveAuto(rec, activeStorage) : false),
     getState,
     destroy,

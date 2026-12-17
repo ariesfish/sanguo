@@ -560,6 +560,9 @@ export function layoutCityLabels(items, opts = {}) {
   const pad = opts.pad ?? 3;
   const margin = opts.margin ?? 6;
   const topMargin = opts.topMargin ?? margin;
+  const leftMargin = opts.leftMargin ?? margin;
+  const rightMargin = opts.rightMargin ?? margin;
+  const bottomMargin = opts.bottomMargin ?? margin;
   const hasViewport = Number.isFinite(opts.viewportWidth) && Number.isFinite(opts.viewportHeight);
   const vw = hasViewport ? opts.viewportWidth : Infinity;
   const vh = hasViewport ? opts.viewportHeight : Infinity;
@@ -657,7 +660,7 @@ export function layoutCityLabels(items, opts = {}) {
         bottom: cy + hh,
       };
       if (hasViewport) {
-        if (box.left < margin || box.right > vw - margin || box.top < topMargin || box.bottom > vh - margin) {
+        if (box.left < leftMargin || box.right > vw - rightMargin || box.top < topMargin || box.bottom > vh - bottomMargin) {
           continue;
         }
       }
@@ -1215,6 +1218,7 @@ export function createStrategy2d({
     return SEASONS[Math.floor(((m % 12) + 12) % 12 / 3)] ?? 'spring';
   })();
 
+  const externalUi = Boolean(params?.externalUi);
   const parsedZoom = Number(params?.zoom ?? 1.0);
   const state = {
     season: initialSeason,
@@ -1231,6 +1235,9 @@ export function createStrategy2d({
     legendOpen: (win?.innerWidth ?? 1280) > 720,
     destroyed: false,
   };
+  const uiInsets = { left: 0, right: 0, top: null, bottom: null };
+  const selectionListeners = new Set();
+  let seasonTimer = null;
 
   let cities = [];
   let cityById = new Map();
@@ -1278,43 +1285,56 @@ export function createStrategy2d({
 
   const ctx2d = canvas.getContext?.('2d') ?? null;
 
-  // Mount HUD inside rootEl
-  const hudRoot = h('div', { class: 's2d-hud', 'data-reboot-screen': 'strategy', 'data-strategy-2d-hud': 'true' });
-  const toolbarEl = h('header', { class: 's2d-toolbar' });
-  const bodyEl = h('div', { class: 's2d-body' });
-  const legendWrapEl = h('div', { class: 's2d-legend-wrap' });
-  const drawerSlotEl = h('div', {});
-  const hintEl = h('div', { class: 's2d-hint' });
-  bodyEl.appendChild(legendWrapEl);
-  bodyEl.appendChild(drawerSlotEl);
-  hudRoot.appendChild(toolbarEl);
-  hudRoot.appendChild(bodyEl);
-  hudRoot.appendChild(hintEl);
-  if (rootEl) {
-    clearNode(rootEl);
-    rootEl.appendChild(hudRoot);
+  // Mount HUD inside rootEl (skipped when externalUi mounts its own Strategy Workspace HUD)
+  const hudRoot = externalUi ? null : h('div', { class: 's2d-hud', 'data-reboot-screen': 'strategy', 'data-strategy-2d-hud': 'true' });
+  const toolbarEl = externalUi ? null : h('header', { class: 's2d-toolbar' });
+  const bodyEl = externalUi ? null : h('div', { class: 's2d-body' });
+  const legendWrapEl = externalUi ? null : h('div', { class: 's2d-legend-wrap' });
+  const drawerSlotEl = externalUi ? null : h('div', {});
+  const hintEl = externalUi ? null : h('div', { class: 's2d-hint' });
+  if (hudRoot) {
+    bodyEl.appendChild(legendWrapEl);
+    bodyEl.appendChild(drawerSlotEl);
+    hudRoot.appendChild(toolbarEl);
+    hudRoot.appendChild(bodyEl);
+    hudRoot.appendChild(hintEl);
+    if (rootEl) {
+      clearNode(rootEl);
+      rootEl.appendChild(hudRoot);
+    }
   }
 
   function toolbarClearance() {
+    if (externalUi && uiInsets.top != null) return uiInsets.top;
     return viewW <= 720 ? 78 : 54;
   }
 
   function currentScale() {
-    const availH = Math.max(200, viewH - toolbarClearance());
-    const base = Math.min((viewW - 16) / bounds.width, availH / bounds.height);
+    const availW = externalUi ? Math.max(240, viewW - uiInsets.left - uiInsets.right - 16) : (viewW - 16);
+    const bottomPad = externalUi ? (uiInsets.bottom ?? 0) : 0;
+    const availH = Math.max(200, viewH - toolbarClearance() - bottomPad);
+    const base = Math.min(availW / bounds.width, availH / bounds.height);
     return base * state.zoom;
+  }
+
+  function viewCenterX() {
+    if (!externalUi) return viewW * 0.5;
+    const usableW = Math.max(200, viewW - uiInsets.left - uiInsets.right);
+    return uiInsets.left + usableW * 0.5;
   }
 
   function viewCenterY() {
     const topPad = toolbarClearance();
-    const bottomReserve = (viewW <= 720 && state.selectedCityId != null) ? Math.round(viewH * 0.42) : 0;
+    const bottomReserve = externalUi
+      ? (uiInsets.bottom ?? 0)
+      : ((viewW <= 720 && state.selectedCityId != null) ? Math.round(viewH * 0.42) : 0);
     return topPad + Math.max(120, viewH - topPad - bottomReserve) * 0.5;
   }
 
   function boardToScreen(bx, by) {
     const s = currentScale();
     return {
-      x: viewW * 0.5 + (bx - state.cx) * s,
+      x: viewCenterX() + (bx - state.cx) * s,
       y: viewCenterY() + (by - state.cy) * s,
     };
   }
@@ -1322,7 +1342,7 @@ export function createStrategy2d({
   function screenToBoard(sx, sy) {
     const s = currentScale();
     return {
-      x: state.cx + (sx - viewW * 0.5) / s,
+      x: state.cx + (sx - viewCenterX()) / s,
       y: state.cy + (sy - viewCenterY()) / s,
     };
   }
@@ -1504,16 +1524,24 @@ export function createStrategy2d({
     }
     const s = currentScale();
     const effectiveLabelZoom = viewW <= 720 ? Math.min(state.zoom, s / 0.58) : state.zoom;
-    const bottomReserve = (viewW <= 720 && state.selectedCityId != null) ? Math.round(viewH * 0.42) : 0;
-    const rightReserve = (viewW > 720 && state.selectedCityId != null) ? 316 : 0;
+    const leftReserve = externalUi ? Math.max(8, uiInsets.left + 8) : 8;
+    const rightReserve = externalUi
+      ? Math.max(8, uiInsets.right + 8)
+      : ((viewW > 720 && state.selectedCityId != null) ? 324 : 8);
+    const bottomReserve = externalUi
+      ? Math.max(8, (uiInsets.bottom ?? 0) + 8)
+      : ((viewW <= 720 && state.selectedCityId != null) ? Math.round(viewH * 0.42) + 8 : 8);
     visibleLabels = layoutCityLabels(labelInputs, {
       zoom: effectiveLabelZoom,
       selectedId: state.selectedCityId,
       hoveredId: state.hoveredCityId,
-      viewportWidth: Math.max(240, viewW - rightReserve),
-      viewportHeight: Math.max(160, viewH - bottomReserve),
+      viewportWidth: Math.max(240, viewW),
+      viewportHeight: Math.max(160, viewH),
       margin: 8,
+      leftMargin: leftReserve,
+      rightMargin: rightReserve,
       topMargin: toolbarClearance() + 4,
+      bottomMargin: bottomReserve,
       pad: 4,
     });
   }
@@ -1536,7 +1564,7 @@ export function createStrategy2d({
     ctx.fillRect(0, 0, viewW, viewH);
 
     // Board-space transform
-    const originX = viewW * 0.5 - state.cx * s;
+    const originX = viewCenterX() - state.cx * s;
     const originY = viewCenterY() - state.cy * s;
 
     ctx.save();
@@ -1735,6 +1763,10 @@ export function createStrategy2d({
   }
 
   function renderToolbar() {
+    if (externalUi || !toolbarEl) {
+      canvas.setAttribute('aria-label', t('reboot_map2d.map_aria_label'));
+      return;
+    }
     clearNode(toolbarEl);
     const activeFaction = factionById.get(campaign?.player)
       ?? factions.find((f) => f.key === campaign?.playerFactionKey)
@@ -1835,6 +1867,7 @@ export function createStrategy2d({
   }
 
   function renderLegend() {
+    if (externalUi || !legendWrapEl) return;
     clearNode(legendWrapEl);
     const counts = new Map();
     let unownedCount = 0;
@@ -1896,6 +1929,7 @@ export function createStrategy2d({
   }
 
   function renderDrawer() {
+    if (externalUi || !drawerSlotEl) return;
     clearNode(drawerSlotEl);
     if (state.selectedCityId == null) return;
     const city = cityById.get(state.selectedCityId);
@@ -1987,6 +2021,7 @@ export function createStrategy2d({
   }
 
   function refreshZoomReadout() {
+    if (externalUi || !toolbarEl) return;
     const el = toolbarEl.querySelector?.('[data-zoom-readout="true"]');
     if (el) el.textContent = t('reboot_map2d.zoom_label', { pct: Math.round(state.zoom * 100) });
   }
@@ -2129,6 +2164,7 @@ export function createStrategy2d({
   }
 
   function onKeyDown(ev) {
+    if (doc?.querySelector?.('.rb-modal-backdrop')) return;
     const tag = String(ev.target?.tagName ?? '').toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const key = ev.key;
@@ -2259,6 +2295,9 @@ export function createStrategy2d({
       state.selectedCityId = null;
       renderDrawer();
       render();
+      for (const fn of selectionListeners) {
+        try { fn(null); } catch {}
+      }
       return null;
     }
     const city = typeof cityRef === 'string'
@@ -2267,7 +2306,61 @@ export function createStrategy2d({
     state.selectedCityId = city ? city.id : null;
     renderDrawer();
     render();
+    for (const fn of selectionListeners) {
+      try { fn(city ?? null); } catch {}
+    }
     return city ?? null;
+  }
+
+  function setUiInsets(next = {}) {
+    if (!next || typeof next !== 'object') return;
+    if ('left' in next) uiInsets.left = Math.max(0, Number(next.left) || 0);
+    if ('right' in next) uiInsets.right = Math.max(0, Number(next.right) || 0);
+    if ('top' in next) uiInsets.top = next.top == null ? null : Math.max(0, Number(next.top) || 0);
+    if ('bottom' in next) uiInsets.bottom = next.bottom == null ? null : Math.max(0, Number(next.bottom) || 0);
+    render();
+  }
+
+  function onSelectionChange(cb) {
+    if (typeof cb !== 'function') return () => {};
+    selectionListeners.add(cb);
+    return () => selectionListeners.delete(cb);
+  }
+
+  function syncCampaign(nextCampaign = campaign) {
+    campaign = nextCampaign ?? campaign;
+    if (campaign?.cities) {
+      const cmap = new Map();
+      for (const cc of campaign.cities) {
+        const cid = cc.id ?? cc.cityId;
+        if (Number.isInteger(cid) && Number.isInteger(cc.faction)) cmap.set(cid, cc.faction);
+      }
+      for (const c of cities) {
+        if (cmap.has(c.id)) c.faction = cmap.get(c.id);
+      }
+    }
+    if (campaign?.factions) {
+      for (const cf of campaign.factions) {
+        const prev = factionById.get(cf.id);
+        if (prev) Object.assign(prev, cf);
+      }
+    }
+    const m = Number.isInteger(campaign?.month) ? campaign.month : null;
+    if (m != null) {
+      const nextSeason = SEASONS[Math.floor(((m % 12) + 12) % 12 / 3)] ?? state.season;
+      if (nextSeason !== state.season) {
+        if (doc?.body?.classList) {
+          doc.body.classList.add('season-turning');
+          if (seasonTimer) clearTimeout(seasonTimer);
+          seasonTimer = setTimeout(() => doc.body.classList?.remove?.('season-turning'), 2400);
+        }
+        setSeason(nextSeason);
+      }
+    }
+    rebuildDynamicCaches();
+    renderToolbar();
+    renderLegend();
+    render();
   }
 
   function onLocaleChange() {
@@ -2303,6 +2396,12 @@ export function createStrategy2d({
   function destroy() {
     if (state.destroyed) return;
     state.destroyed = true;
+    if (seasonTimer) {
+      clearTimeout(seasonTimer);
+      seasonTimer = null;
+    }
+    doc?.body?.classList?.remove?.('season-turning');
+    selectionListeners.clear();
     detachStylesheetListener?.();
     resizeObserver?.disconnect?.();
     activePointers.clear();
@@ -2314,7 +2413,7 @@ export function createStrategy2d({
     win?.removeEventListener?.('keydown', onKeyDown);
     win?.removeEventListener?.('resize', onResize);
     if (stageWrap.parentNode) stageWrap.parentNode.removeChild(stageWrap);
-    if (hudRoot.parentNode) hudRoot.parentNode.removeChild(hudRoot);
+    if (hudRoot?.parentNode) hudRoot.parentNode.removeChild(hudRoot);
     proceduralCache.clear();
     externalImages.clear();
     territoryCanvas = null;
@@ -2363,6 +2462,10 @@ export function createStrategy2d({
     resetView,
     panToCity,
     selectCity,
+    setUiInsets,
+    onSelectionChange,
+    syncCampaign,
+    getData: () => ({ cities, provinces, factions }),
     getState,
     getVisibleLabels,
     ready,
