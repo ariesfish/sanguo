@@ -1,0 +1,32 @@
+{
+  "schema": "reboot-flat-board/v1",
+  "ruleset": "reboot",
+  "mode": "sandtable",
+  "terrainOnly": true,
+  "bakedCities": false,
+  "bakedRoads": false,
+  "size": [
+    1600,
+    1200
+  ],
+  "bounds": {
+    "lonMin": 96.5,
+    "lonMax": 126,
+    "latMin": 19.5,
+    "latMax": 43.2,
+    "width": 1600,
+    "height": 1200
+  },
+  "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+  ],
+  "images": {
+    "spring": "spring.webp",
+    "summer": "summer.webp",
+    "autumn": "autumn.webp",
+    "winter": "winter.webp"
+  }
+}
