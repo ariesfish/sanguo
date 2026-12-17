@@ -53,6 +53,7 @@ import {
   refreshFactionTurnResources,
   applyMonthlyUpkeep,
 } from './domestic.js';
+import { tickDiplomacyMonthly } from './diplomacy.js';
 
 export const TAX_MONTHS = Object.freeze([2, 8]); // March (2) and September (8) in 0-indexed months
 export const HARVEST_MONTH = 8; // September (8)
@@ -261,6 +262,7 @@ export function createRebootCampaign(data, options = {}) {
     diplomacy: {
       alliances: [],
       breachPenalty: {},
+      alienateResistance: {},
     },
     officeLog: [],
     reports: [],
@@ -475,6 +477,15 @@ function cleanUpFallenFaction(g, factionId) {
   if (Array.isArray(g.diplomacy?.alliances)) {
     g.diplomacy.alliances = g.diplomacy.alliances.filter((a) => a.a !== factionId && a.b !== factionId);
   }
+  if (g.diplomacy?.breachPenalty && factionId in g.diplomacy.breachPenalty) {
+    delete g.diplomacy.breachPenalty[factionId];
+  }
+  if (g.diplomacy?.alienateResistance && typeof g.diplomacy.alienateResistance === 'object') {
+    const prefix = `${factionId}:`;
+    for (const k of Object.keys(g.diplomacy.alienateResistance)) {
+      if (k.startsWith(prefix)) delete g.diplomacy.alienateResistance[k];
+    }
+  }
 }
 
 function settleAnnualOfficers(g, rng) {
@@ -685,7 +696,7 @@ export function advanceMonth(g, { rng = null } = {}) {
   }
   resetMonthlyOfficeChanges(g);
 
-  // 3. Tick down alliances
+  // 3. Tick down alliances & monthly diplomacy decay (breachPenalty + alienateResistance)
   const expiredAlliances = [];
   if (Array.isArray(g.diplomacy?.alliances)) {
     const kept = [];
@@ -696,6 +707,7 @@ export function advanceMonth(g, { rng = null } = {}) {
     }
     g.diplomacy.alliances = kept;
   }
+  const diplomacyDecay = tickDiplomacyMonthly(g);
 
   // 4. Annual auto-join & natural lifespan settlement (January) BEFORE health ticks & upkeep so deceased officers never get health events.
   const annual = yearChanged
@@ -846,6 +858,7 @@ export function advanceMonth(g, { rng = null } = {}) {
     deaths: annual.deaths,
     successions: annual.successions,
     expiredAlliances,
+    diplomacyDecay,
     resourcesRefreshed,
     outcome,
   };
