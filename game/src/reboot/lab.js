@@ -31,6 +31,10 @@ import {
   developCity, conscript, searchCity, tradeRice, estimateCityUpkeep, maxConscriptableManpower, getCityGovernor,
 } from '../core/reboot/domestic.js';
 import { createRebootCampaign, advanceMonth } from '../core/reboot/campaign.js';
+import { setCityDelegation, runFactionDelegation } from '../core/reboot/delegation.js';
+import { areAllied, previewAlly, proposeAlliance, breakAlliance, previewAlienate, alienateOfficer, previewEntice, enticeOfficer } from '../core/reboot/diplomacy.js';
+import { computeMobilityPool, computeDailyRice, totalSideTroops, previewStrategy, castStrategy, endFieldTurn, snapshotField, restoreField } from '../core/reboot/field.js';
+import { launchSortie } from '../core/reboot/warcore.js';
 import * as ClassicGame from '../core/game.js';
 
 const initLang = new URLSearchParams(location.search).get('lang');
@@ -51,7 +55,7 @@ const el = (tag, attrs = {}, ...kids) => {
 
 const urlTab = new URLSearchParams(location.search).get('tab');
 const state = {
-  tab: ['ruleset', 'content', 'officer', 'items', 'office', 'domestic', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
+  tab: ['ruleset', 'content', 'officer', 'items', 'office', 'domestic', 'diplomacy', 'field', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
   atkMain: 140, atkSub: 100, defMain: 80, defSub: 80,
   atkLuck: 90, defLuck: 90, base: 0, mod: 0, priorUses: 0, scale: 2, seed: 20261216,
   mc: null,
@@ -85,6 +89,13 @@ const state = {
   domGame: null,
   domCityId: 13, // Cao Cao's Yan Zhou (major seat + >=110 pol governor => 3 DP)
   domLog: '',
+  // Delegation & Diplomacy sandbox state (T-009)
+  dipGame: null,
+  dipLog: '',
+  // Field Battle sandbox state (T-011)
+  fldGame: null,
+  fldBattle: null,
+  fldLog: '',
 };
 
 const PRESETS = [
@@ -119,7 +130,7 @@ async function ensureContentLoaded() {
   } catch (err) {
     state.contentErr = err?.message || String(err);
   }
-  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'office' || state.tab === 'domestic' || state.tab === 'mapgen') mount();
+  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'office' || state.tab === 'domestic' || state.tab === 'diplomacy' || state.tab === 'field' || state.tab === 'mapgen') mount();
 }
 
 function computeMonteCarlo() {
@@ -1117,6 +1128,201 @@ function buildDomesticCard() {
   )];
 }
 
+function initDiplomacySandbox() {
+  const d = state.content;
+  if (!d) return null;
+  const g = createRebootCampaign(d, { playerFactionId: 4, seed: 209 });
+  g.factions[4].strategicBooks = 8;
+  g.factions[4].strategicBooksMax = 8;
+  const lvBu = g.officers.find((o) => o.key === 'lv_bu');
+  if (lvBu) lvBu.loyalty = 68;
+  state.dipGame = g;
+  state.dipLog = '';
+  return g;
+}
+
+function buildDiplomacyCard() {
+  if (state.contentErr) return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  if (!state.content) { ensureContentLoaded(); return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))]; }
+  if (!state.dipGame) initDiplomacySandbox();
+  const g = state.dipGame;
+  const lb = g.officers.find((o) => o.key === 'liu_bei');
+  const lvBu = g.officers.find((o) => o.key === 'lv_bu');
+  const fac = g.factions[4];
+  const allied = areAllied(g, 4, 2);
+  const lvArts = Object.values(g.artifacts).filter((r) => r.holderType === 'officer' && r.holderId === lvBu.id).map((r) => r.key).join(', ') || 'none';
+  const prevAlly = previewAlly(g, { factionId: 4, targetFactionId: 2, envoyId: lb.id });
+  const prevAl = previewAlienate(g, { factionId: 4, envoyId: lb.id, targetOfficerId: lvBu.id });
+  const prevEn = previewEntice(g, { factionId: 4, envoyId: lb.id, targetOfficerId: lvBu.id });
+
+  return [el('section', { class: 'lab-card' },
+    el('h2', {}, t('reboot_lab.dip_card_title')),
+    el('div', { class: 'formula' }, t('reboot_lab.dip_summary', {
+      books: fac.strategicBooks,
+      booksMax: fac.strategicBooksMax,
+      breach: g.diplomacy.breachPenalty?.[4] ?? 0,
+      lvLoy: lvBu.loyalty,
+      lvFac: lvBu.faction >= 0 ? t(`reboot_factions.${g.factions[lvBu.faction].key}`) : '-',
+      lvArts,
+      ally: allied ? 'YES (12m)' : 'NO',
+    })),
+    el('div', { class: 'off-bars' },
+      el('div', { class: 'off-stat-row' }, el('span', {}, 'Ally Preview (Cao Cao)'), el('strong', { class: 'mono' }, prevAlly.ok ? `p=${prevAlly.p}%` : prevAlly.code)),
+      el('div', { class: 'off-stat-row' }, el('span', {}, 'Alienate Preview (Lu Bu)'), el('strong', { class: 'mono' }, prevAl.ok ? `p=${prevAl.p}% (prior=${prevAl.priorUses})` : prevAl.code)),
+      el('div', { class: 'off-stat-row' }, el('span', {}, 'Entice Preview (Lu Bu)'), el('strong', { class: 'mono' }, prevEn.ok ? `p=${prevEn.p}%` : prevEn.code)),
+    ),
+    el('div', { class: 'presets', style: { marginTop: '10px' } },
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          const r = proposeAlliance(g, { factionId: 4, targetFactionId: 2, envoyId: lb.id, rng: () => 0.05 });
+          state.dipLog = r.ok ? `ally -> ${r.accepted ? 'ACCEPTED 12m' : 'DECLINED'} (p=${r.check.p}%)` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dip_btn_ally')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = breakAlliance(g, { factionId: 4, targetFactionId: 2 });
+          state.dipLog = r.ok ? `broken alliance -> breachPenalty=${r.breachPenalty}, affected=${r.loyaltyDrops.length}` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dip_btn_break')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = alienateOfficer(g, { factionId: 4, envoyId: lb.id, targetOfficerId: lvBu.id, rng: () => 0.05 });
+          state.dipLog = r.ok ? `alienate -> ${r.succeeded ? `loyalty ${r.prevLoyalty}->${r.loyalty}` : 'FAILED'} (p=${r.check.p}%, prior=${r.priorUses})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dip_btn_alienate')),
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          const r = enticeOfficer(g, { factionId: 4, envoyId: lb.id, targetOfficerId: lvBu.id, rng: () => 0.05 });
+          state.dipLog = r.ok ? `entice -> ${r.defected ? `DEFECTED w/ ${r.carriedArtifacts.length} artifacts, loy=${r.loyalty}` : 'FAILED'} (invariants=${validateArtifactInvariants(g).ok})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dip_btn_entice')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const py = g.cities.find((c) => c.key === 'ping_yuan');
+          setCityDelegation(g, { cityId: py.id, enabled: true, policy: 'balanced' });
+          const r = runFactionDelegation(g, 4);
+          state.dipLog = `delegation executed ${r.actions.length} action(s): ${r.actions.map((a) => `${a.item}(${a.ok ? 'ok' : a.code})`).join(', ') || 'none'}`;
+          mount();
+        },
+      }, t('reboot_lab.dip_btn_deleg')),
+      el('button', { class: 'btn', onclick: () => { initDiplomacySandbox(); mount(); } }, t('reboot_lab.dip_btn_reset')),
+    ),
+    state.dipLog ? el('div', { class: 'save-log mono' }, state.dipLog) : null,
+  )];
+}
+
+function initFieldSandbox() {
+  const d = state.content;
+  if (!d) return null;
+  const g = createRebootCampaign(d, { playerFactionId: 2, seed: 211 });
+  const yz = g.cities.find((c) => c.key === 'yan_zhou');
+  const hl = g.cities.find((c) => c.key === 'hu_lao_guan');
+  const cc = g.officers.find((o) => o.key === 'cao_cao');
+  const xhd = g.officers.find((o) => o.key === 'xiahou_dun');
+  const xhy = g.officers.find((o) => o.key === 'xiahou_yuan');
+  const res = launchSortie(g, {
+    fromCityId: yz.id,
+    toCityId: hl.id,
+    officerIds: [cc.id, xhd.id, xhy.id],
+    commanderId: cc.id,
+    riceCarried: 2500,
+    goldCarried: 800,
+  });
+  state.fldGame = g;
+  state.fldBattle = res.field ?? null;
+  if (state.fldBattle) {
+    // Place Cao Cao within strategy range of Hua Xiong for immediate strategy testing
+    const att0 = state.fldBattle.units.find((u) => u.side === 'att' && !u.gone);
+    const def0 = state.fldBattle.units.find((u) => u.side === 'def' && !u.gone);
+    if (att0 && def0) { att0.x = Math.max(1, def0.x - 2); att0.y = def0.y; }
+  }
+  state.fldLog = res.ok ? `launched sortie on ${hl.key}: ${res.field.units.length} units deployed` : `FAILED [${res.code}]`;
+  return state.fldBattle;
+}
+
+function buildFieldCard() {
+  if (state.contentErr) return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  if (!state.content) { ensureContentLoaded(); return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))]; }
+  if (!state.fldBattle) initFieldSandbox();
+  const field = state.fldBattle;
+  const g = state.fldGame;
+  const attUnits = field.units.filter((u) => u.side === 'att' && !u.gone);
+  const defUnits = field.units.filter((u) => u.side === 'def' && !u.gone);
+  const attTroops = totalSideTroops(field, 'att');
+  const defTroops = totalSideTroops(field, 'def');
+  const caster = attUnits[0];
+  const target = defUnits[0];
+  const prevFire = caster && target ? previewStrategy(field, { casterId: caster.id, strategyId: 'fire_attack', targetId: target.id }) : null;
+  const prevRock = caster && target ? previewStrategy(field, { casterId: caster.id, strategyId: 'rockfall', targetId: target.id }) : null;
+
+  return [el('section', { class: 'lab-card' },
+    el('h2', {}, t('reboot_lab.fld_card_title')),
+    el('div', { class: 'formula' }, t('reboot_lab.fld_summary', {
+      day: field.day,
+      weather: field.weather,
+      wind: field.windDir,
+      attMob: `${field.pool.att}/${computeMobilityPool(attTroops).cap}`,
+      attRice: computeDailyRice(attTroops),
+      attTroops,
+      defTroops,
+    })),
+    el('div', { class: 'off-bars' },
+      el('div', { class: 'off-stat-row' }, el('span', {}, 'fire_attack preview'), el('strong', { class: 'mono' }, prevFire?.ok ? `p=${prevFire.p}% (prior=${prevFire.priorUses}, est=${prevFire.estimatedDamage?.total ?? 0})` : (prevFire?.code ?? 'n/a'))),
+      el('div', { class: 'off-stat-row' }, el('span', {}, 'rockfall preview'), el('strong', { class: 'mono' }, prevRock?.ok ? `p=${prevRock.p}% (cd=${prevRock.cooldownRemaining ?? 0}, est=${prevRock.estimatedDamage?.total ?? 0})` : (prevRock?.code ?? 'n/a'))),
+      el('div', { class: 'off-stat-row' }, el('span', {}, 'Battle Status'), el('strong', { class: 'mono' }, field.over ? `${field.over.winner} (${field.over.reason})` : `active (${field.turn})`)),
+    ),
+    el('div', { class: 'presets', style: { marginTop: '10px' } },
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          if (!caster || !target) return;
+          const r = castStrategy(field, { casterId: caster.id, strategyId: 'fire_attack', targetId: target.id, rng: () => 0.2 });
+          state.fldLog = r.ok ? `fire_attack -> ${r.hit ? `HIT dmg=${r.totalDamage}` : 'MISS backlash'} (p=${r.p}%, prior=${r.priorUses})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.fld_btn_cast_fire')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          if (!caster || !target) return;
+          const r = castStrategy(field, { casterId: caster.id, strategyId: 'rockfall', targetId: target.id, rng: () => 0.2 });
+          state.fldLog = r.ok ? `rockfall -> ${r.hit ? `HIT dmg=${r.totalDamage}` : 'MISS backlash'} (p=${r.p}%, prior=${r.priorUses})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.fld_btn_cast_rock')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = endFieldTurn(field);
+          state.fldLog = `endTurn -> day=${field.day}, turn=${field.turn}, weather=${field.weather}, events=${r.events.length}`;
+          mount();
+        },
+      }, t('reboot_lab.fld_btn_end_day')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const snap = JSON.parse(JSON.stringify(snapshotField(field)));
+          const restored = restoreField(snap, g);
+          state.fldBattle = restored;
+          state.fldLog = `snapshot/restore OK: day=${restored.day}, units=${restored.units.length}, mob=${restored.pool.att}`;
+          mount();
+        },
+      }, t('reboot_lab.fld_btn_snap')),
+      el('button', { class: 'btn', onclick: () => { initFieldSandbox(); mount(); } }, t('reboot_lab.fld_btn_reset')),
+    ),
+    state.fldLog ? el('div', { class: 'save-log mono' }, state.fldLog) : null,
+  )];
+}
+
 function mount() {
   document.documentElement.lang = locale();
   document.title = t('reboot_lab.lab_title');
@@ -1126,6 +1332,8 @@ function mount() {
     : state.tab === 'items' ? buildItemsCard()
     : state.tab === 'office' ? buildOfficeCard()
     : state.tab === 'domestic' ? buildDomesticCard()
+    : state.tab === 'diplomacy' ? buildDiplomacyCard()
+    : state.tab === 'field' ? buildFieldCard()
     : state.tab === 'mapgen' ? buildMapgenCard()
     : buildRulesetCards();
   const wrap = el('div', { class: 'lab-wrap' },
@@ -1149,6 +1357,8 @@ function mount() {
       el('button', { class: `lab-tab ${state.tab === 'items' ? 'active' : ''}`, onclick: () => { state.tab = 'items'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_items')),
       el('button', { class: `lab-tab ${state.tab === 'office' ? 'active' : ''}`, onclick: () => { state.tab = 'office'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_office')),
       el('button', { class: `lab-tab ${state.tab === 'domestic' ? 'active' : ''}`, onclick: () => { state.tab = 'domestic'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_domestic')),
+      el('button', { class: `lab-tab ${state.tab === 'diplomacy' ? 'active' : ''}`, onclick: () => { state.tab = 'diplomacy'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_diplomacy')),
+      el('button', { class: `lab-tab ${state.tab === 'field' ? 'active' : ''}`, onclick: () => { state.tab = 'field'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_field')),
       el('button', { class: `lab-tab ${state.tab === 'mapgen' ? 'active' : ''}`, onclick: () => { state.tab = 'mapgen'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_mapgen')),
     ),
     ...bodyCards,
