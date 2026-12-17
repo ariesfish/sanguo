@@ -53,14 +53,21 @@ export function createStrategyUi({
   rootEl.appendChild(wsRoot);
 
   const topbar = h(doc, 'header', { class: 'rb-surface rb-topbar', 'data-topbar': 'true' });
+  const rightDrawer = h(doc, 'aside', {
+    class: 'rb-surface rb-action-drawer is-collapsed',
+    'data-action-drawer': 'true',
+    hidden: true,
+  });
   const mapControls = h(doc, 'div', { class: 'rb-map-controls', 'data-map-controls': 'true' });
   wsRoot.appendChild(topbar);
+  wsRoot.appendChild(rightDrawer);
   wsRoot.appendChild(mapControls);
 
   const toast = createToastHost(doc, wsRoot);
   const modals = createModalManager(doc, wsRoot, win);
 
   let mobileControlsOpen = false;
+  let rightDrawerOpen = false;
   let legendOpen = false;
   const bootedHant = Boolean(doc?.documentElement?.lang?.startsWith('zh-Hant'));
   const gRef = () => g;
@@ -150,6 +157,7 @@ export function createStrategyUi({
     if (doc?.documentElement) doc.documentElement.lang = nextLoc;
     const nextTitle = t('page.title');
     if (doc && nextTitle && nextTitle !== 'page.title') doc.title = nextTitle;
+    shell?.refreshChrome?.();
     onLocaleChange(nextLoc);
   }
 
@@ -319,7 +327,25 @@ export function createStrategyUi({
     openReport();
   }
 
-  const drawer = createCityDrawer({
+  let drawer = null;
+
+  function syncMapInsets() {
+    if (!drawer) return;
+    const winW = win?.innerWidth ?? 1280;
+    const isPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
+    const left = drawer.getLeftInset();
+    const right = isPhone
+      ? (rightDrawerOpen ? (winW <= 700 ? 176 : 194) : 62)
+      : 0;
+    mapView?.setUiInsets?.({
+      top: isPhone ? 52 : 56,
+      left,
+      right,
+      bottom: 0,
+    });
+  }
+
+  drawer = createCityDrawer({
     doc,
     gRef: () => g,
     mountRoot: wsRoot,
@@ -336,7 +362,14 @@ export function createStrategyUi({
     onOpenVault: (cityId) => openVault(cityId),
     onOpenRecruit: (cityId) => openDiplomacy('recruit', cityId),
     onCampaignEnded: () => openReport(),
-    onInsetChange: (ins) => mapView?.setUiInsets?.(ins),
+    onBeforeExpandLeft: () => {
+      const winW = win?.innerWidth ?? 1280;
+      if (doc?.body?.classList?.contains?.('phone') && winW <= 680 && rightDrawerOpen) {
+        rightDrawerOpen = false;
+        renderRightDrawer();
+      }
+    },
+    onInsetChange: () => syncMapInsets(),
   });
 
   function renderTopbar() {
@@ -379,13 +412,102 @@ export function createStrategyUi({
     ));
 
     topbar.appendChild(h(doc, 'div', { class: 'rb-topbar-right' },
-      h(doc, 'button', { class: 'rb-btn is-sm rb-desktop-only', type: 'button', 'data-nav-modal': 'court', onclick: openCourt }, t('reboot_ui.btn_court')),
+      h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-nav-modal': 'court', onclick: openCourt }, t('reboot_ui.btn_court')),
       h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-nav-modal': 'roster', onclick: () => openRoster(null) }, t('reboot_ui.btn_roster')),
-      h(doc, 'button', { class: 'rb-btn is-sm rb-desktop-only', type: 'button', 'data-nav-modal': 'diplomacy', onclick: () => openDiplomacy('ally') }, t('reboot_ui.btn_diplomacy')),
+      h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-nav-modal': 'diplomacy', onclick: () => openDiplomacy('ally') }, t('reboot_ui.btn_diplomacy')),
       h(doc, 'button', { class: 'rb-btn is-sm rb-desktop-only', type: 'button', 'data-nav-modal': 'report', onclick: openReport }, t('reboot_ui.btn_report')),
       h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-nav-modal': 'system', onclick: openSystemModal }, t('reboot_ui.btn_system')),
       h(doc, 'button', { class: 'rb-btn is-sm is-crimson', type: 'button', 'data-action': 'end-month', onclick: runEndMonth }, t('reboot_ui.btn_end_month')),
     ));
+  }
+
+  function renderRightDrawer() {
+    clearNode(rightDrawer);
+    const isPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
+    if (!isPhone) {
+      rightDrawer.hidden = true;
+      rightDrawer.setAttribute('hidden', '');
+      return;
+    }
+
+    rightDrawer.hidden = false;
+    rightDrawer.removeAttribute('hidden');
+    rightDrawer.className = `rb-surface rb-action-drawer${rightDrawerOpen ? '' : ' is-collapsed'}`;
+
+    const city = drawer.selectedCityId != null ? getCityById(g, drawer.selectedCityId) : null;
+
+    const rail = h(doc, 'div', { class: 'rb-action-rail' },
+      h(doc, 'button', {
+        class: 'rb-btn is-sm is-primary',
+        type: 'button',
+        'data-action': 'expand-right-drawer',
+        onclick: () => {
+          const winW = win?.innerWidth ?? 1280;
+          rightDrawerOpen = true;
+          if (winW <= 680 && !drawer.collapsed) drawer.setCollapsed(true);
+          renderRightDrawer();
+          syncMapInsets();
+        },
+      }, t('reboot_ui.drawer_commands')),
+      h(doc, 'button', {
+        class: `rb-btn is-sm${mobileControlsOpen ? ' is-active' : ''}`,
+        type: 'button',
+        'data-action': 'toggle-map-controls',
+        onclick: () => {
+          mobileControlsOpen = !mobileControlsOpen;
+          renderRightDrawer();
+          renderMapControls();
+        },
+      }, t('reboot_ui.btn_map_controls')),
+      h(doc, 'button', {
+        class: 'rb-btn is-sm',
+        type: 'button',
+        'data-nav-modal': 'report-rail',
+        onclick: openReport,
+      }, t('reboot_ui.btn_report')),
+    );
+
+    const head = h(doc, 'header', { class: 'rb-drawer-head' },
+      h(doc, 'div', {},
+        h(doc, 'h2', { class: 'rb-drawer-title', style: { fontSize: '15px' } }, t('reboot_ui.drawer_commands')),
+        city ? h(doc, 'div', { class: 'rb-note' }, factionName(getFactionById(g, city.faction)) || t('reboot_map2d.unowned')) : null,
+      ),
+      h(doc, 'button', {
+        class: 'rb-btn is-sm',
+        type: 'button',
+        'data-action': 'collapse-right-drawer',
+        onclick: () => {
+          rightDrawerOpen = false;
+          renderRightDrawer();
+          syncMapInsets();
+        },
+      }, '>'),
+    );
+
+    const body = h(doc, 'div', { class: 'rb-action-body' },
+      drawer.buildCommandGroups(),
+      h(doc, 'div', { class: 'rb-row-wrap', style: { marginTop: '4px' } },
+        h(doc, 'button', {
+          class: `rb-btn is-sm${mobileControlsOpen ? ' is-active' : ''}`,
+          type: 'button',
+          'data-action': 'toggle-map-controls-drawer',
+          onclick: () => {
+            mobileControlsOpen = !mobileControlsOpen;
+            renderRightDrawer();
+            renderMapControls();
+          },
+        }, t('reboot_ui.btn_map_controls')),
+        h(doc, 'button', {
+          class: 'rb-btn is-sm',
+          type: 'button',
+          'data-nav-modal': 'report-drawer',
+          onclick: openReport,
+        }, t('reboot_ui.btn_report')),
+      ),
+    );
+
+    rightDrawer.appendChild(rail);
+    rightDrawer.appendChild(h(doc, 'div', { class: 'rb-action-main' }, head, body));
   }
 
   function renderMapControls() {
@@ -463,7 +585,9 @@ export function createStrategyUi({
   function refreshAll() {
     renderTopbar();
     drawer.render();
+    renderRightDrawer();
     renderMapControls();
+    syncMapInsets();
     modals.refreshAll();
   }
 
@@ -474,12 +598,16 @@ export function createStrategyUi({
 
   const detachSel = mapView?.onSelectionChange?.((city) => {
     drawer.selectCity(city ? city.id : null);
+    renderRightDrawer();
+    syncMapInsets();
   });
 
   const onResize = () => {
     drawer.render();
     renderTopbar();
+    renderRightDrawer();
     renderMapControls();
+    syncMapInsets();
   };
   win?.addEventListener?.('resize', onResize);
 

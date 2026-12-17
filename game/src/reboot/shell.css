@@ -377,6 +377,59 @@ body[data-ruleset="reboot"] {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.rb-rotate-guard {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  body.phone:not([data-screen="startup-error"]) .rb-rotate-guard {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(12, 9, 7, 0.96);
+    color: #fff3d6;
+    text-align: center;
+    pointer-events: auto;
+  }
+}
+
+.rb-rotate-card {
+  max-width: 320px;
+  padding: 24px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--gold2, #8a6a34);
+  background: rgba(24, 16, 11, 0.95);
+  box-shadow: inset 0 0 0 2px rgba(26, 18, 12, 0.9), 0 12px 32px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rb-rotate-icon {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--gold, #d8b46a);
+}
+
+.rb-rotate-title {
+  margin: 0;
+  font: 700 20px/1.3 var(--brush, "Noto Serif SC", serif);
+  color: #fff3d6;
+  letter-spacing: 0.04em;
+}
+
+.rb-rotate-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dim, #b9aa8c);
+}
+
 @media (max-width: 680px) {
   .rb-shell {
     padding: 12px 14px 20px;

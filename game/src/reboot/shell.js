@@ -277,6 +277,94 @@ export async function bootReboot({
 
   const isFullCampaign = (c) => Boolean(c && Array.isArray(c.officers) && c.officers.length > 0 && c.artifacts && typeof c.artifacts === 'object');
 
+  const h = (tag, attrs, ...kids) => makeEl(doc, tag, attrs, ...kids);
+
+  // Detect phone touch devices (< 600px short side) or ?phone override matching src/phone.js,
+  // apply safe-area CSS tokens, and mount a persistent portrait rotate-to-landscape guard.
+  const query = new URLSearchParams(win?.location?.search ?? '');
+  const matchMediaFn = (s) => Boolean(win?.matchMedia?.(s)?.matches);
+  const touchOnly = matchMediaFn('(pointer: coarse)') && !matchMediaFn('(any-pointer: fine)');
+  const ua = win?.navigator?.userAgent ?? '';
+  const mobileUa = win?.navigator?.userAgentData?.mobile === true || /\b(Android|iPhone|iPad|iPod)\b/i.test(ua);
+  const touchSeen = touchOnly || (mobileUa && (matchMediaFn('(pointer: coarse)') || matchMediaFn('(any-pointer: coarse)')));
+  const shortSide = Math.min(win?.screen?.width ?? 9999, win?.screen?.height ?? 9999);
+  const phoneBooted = query.has('phone') ? query.get('phone') !== '0' : (touchSeen && shortSide < 600);
+  const touchBooted = phoneBooted || (query.has('touch') ? query.get('touch') !== '0' : touchSeen);
+
+  if (touchBooted) doc?.body?.classList?.add?.('touch');
+  if (phoneBooted) {
+    doc?.body?.classList?.add?.('phone');
+    doc?.documentElement?.classList?.add?.('phone');
+  }
+
+  let safeProbe = null;
+  const forcedSafe = query.get('safe')?.split(',').map(Number);
+  function readSafeArea() {
+    if (Array.isArray(forcedSafe) && forcedSafe.length) {
+      const [l = 0, r = 0, tPad = 0, b = 0] = forcedSafe;
+      return { l: l || 0, r: r || 0, t: tPad || 0, b: b || 0 };
+    }
+    if (!doc?.body?.appendChild || typeof win?.getComputedStyle !== 'function') {
+      return { l: 0, r: 0, t: 0, b: 0 };
+    }
+    if (!safeProbe && typeof doc.createElement === 'function') {
+      safeProbe = doc.createElement('div');
+      safeProbe.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+      doc.body.appendChild(safeProbe);
+    }
+    if (!safeProbe) return { l: 0, r: 0, t: 0, b: 0 };
+    const cs = win.getComputedStyle(safeProbe);
+    const px = (prop) => parseFloat(cs?.[prop]) || 0;
+    return { l: px('paddingLeft'), r: px('paddingRight'), t: px('paddingTop'), b: px('paddingBottom') };
+  }
+
+  function applyPhoneMetrics() {
+    const activePhone = phoneBooted || Boolean(doc?.body?.classList?.contains?.('phone'));
+    if (!activePhone || !doc?.body?.style?.setProperty) return;
+    doc.body.classList?.add?.('touch');
+    doc.documentElement?.classList?.add?.('phone');
+    const sa = readSafeArea();
+    const st = doc.body.style;
+    st.setProperty('--g', `${Math.max(8, sa.l)}px`);
+    st.setProperty('--gr', `${Math.max(8, sa.r)}px`);
+    st.setProperty('--gt', `${Math.max(4, sa.t)}px`);
+    st.setProperty('--gb', `${Math.max(6, sa.b)}px`);
+    st.setProperty('--vh', `${win?.innerHeight ?? 390}px`);
+    st.setProperty('--hit', '44px');
+  }
+
+  applyPhoneMetrics();
+  const onViewportMetrics = () => applyPhoneMetrics();
+  const tryLockLandscape = () => {
+    const activePhone = phoneBooted || Boolean(doc?.body?.classList?.contains?.('phone'));
+    if (!activePhone) return;
+    try {
+      const p = win?.screen?.orientation?.lock?.('landscape');
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {}
+  };
+  win?.addEventListener?.('resize', onViewportMetrics);
+  win?.addEventListener?.('orientationchange', onViewportMetrics);
+  win?.addEventListener?.('pointerdown', tryLockLandscape, { passive: true });
+
+  const rotateTitleEl = doc?.createElement ? h('h2', { class: 'rb-rotate-title' }, t('reboot_ui.phone_rotate_title')) : null;
+  const rotateDescEl = doc?.createElement ? h('p', { class: 'rb-rotate-desc' }, t('reboot_ui.phone_rotate_desc')) : null;
+  const rotateGuardEl = (doc?.createElement && doc?.body?.appendChild)
+    ? h('div', { class: 'rb-rotate-guard', 'data-rotate-guard': 'true', role: 'alert' },
+      h('div', { class: 'rb-rotate-card' },
+        h('div', { class: 'rb-rotate-icon', 'aria-hidden': 'true' }, '\u27F3'),
+        rotateTitleEl,
+        rotateDescEl,
+      ),
+    )
+    : null;
+  if (rotateGuardEl) doc.body.appendChild(rotateGuardEl);
+
+  function refreshRotateGuard() {
+    if (rotateTitleEl) rotateTitleEl.textContent = t('reboot_ui.phone_rotate_title');
+    if (rotateDescEl) rotateDescEl.textContent = t('reboot_ui.phone_rotate_desc');
+  }
+
   const state = {
     screen: 'title',
     selectedFactionId: 0,
@@ -285,8 +373,6 @@ export async function bootReboot({
     ageless: false,
     campaign: null,
   };
-
-  const h = (tag, attrs, ...kids) => makeEl(doc, tag, attrs, ...kids);
 
   function unmountActiveView() {
     if (activeView?.handle) {
@@ -374,6 +460,7 @@ export async function bootReboot({
     }
     if (doc?.documentElement) doc.documentElement.lang = next;
     if (doc) doc.title = t('page.title');
+    refreshRotateGuard();
     if (state.screen === 'title') openTitle();
     else if (state.screen === 'setup') openSetup();
     else if (activeView?.handle?.onLocaleChange) activeView.handle.onLocaleChange(next);
@@ -876,6 +963,12 @@ export async function bootReboot({
     if (destroyed) return;
     destroyed = true;
     renderSeq++;
+    win?.removeEventListener?.('resize', onViewportMetrics);
+    win?.removeEventListener?.('orientationchange', onViewportMetrics);
+    win?.removeEventListener?.('pointerdown', tryLockLandscape);
+    if (safeProbe?.parentNode) safeProbe.parentNode.removeChild(safeProbe);
+    safeProbe = null;
+    if (rotateGuardEl?.parentNode) rotateGuardEl.parentNode.removeChild(rotateGuardEl);
     unmountActiveView();
     state.campaign = null;
     state.screen = null;
@@ -893,6 +986,7 @@ export async function bootReboot({
     openTitle,
     openSetup,
     startNewGame,
+    refreshChrome: refreshRotateGuard,
     switchRuleset: (target) => activeSwitch(target),
     setCampaign: (rec) => {
       if (!rec || typeof rec !== 'object') return false;

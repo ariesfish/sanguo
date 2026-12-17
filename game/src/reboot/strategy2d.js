@@ -1523,7 +1523,7 @@ export function createStrategy2d({
       });
     }
     const s = currentScale();
-    const effectiveLabelZoom = viewW <= 720 ? Math.min(state.zoom, s / 0.58) : state.zoom;
+    const effectiveLabelZoom = (viewW <= 720 || viewH <= 480) ? Math.min(state.zoom, s / 0.58) : state.zoom;
     const leftReserve = externalUi ? Math.max(8, uiInsets.left + 8) : 8;
     const rightReserve = externalUi
       ? Math.max(8, uiInsets.right + 8)

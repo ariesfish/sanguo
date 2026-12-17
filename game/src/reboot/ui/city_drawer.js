@@ -73,7 +73,8 @@ export function createCityDrawer({
   onOpenVault,
   onOpenRecruit,
   onCampaignEnded = null,
-  onInsetChange,
+  onBeforeExpandLeft = null,
+  onInsetChange = null,
 }) {
   const drawer = h(doc, 'aside', {
     class: 'rb-surface rb-city-drawer',
@@ -84,24 +85,26 @@ export function createCityDrawer({
 
   let selectedCityId = null;
   let collapsed = false;
-  let mobileExpanded = false;
   let sheetTab = 'overview';
 
-  function currentInsets() {
+  function isPhoneMode() {
+    return Boolean(doc?.body?.classList?.contains?.('phone'));
+  }
+
+  function getLeftInset() {
     const winW = doc?.defaultView?.innerWidth ?? 1280;
-    const winH = doc?.defaultView?.innerHeight ?? 844;
-    const isMobile = Boolean(doc?.body?.classList?.contains?.('phone')) || winW <= 720;
-    if (selectedCityId == null) return { left: 0, right: 0, bottom: 0 };
-    if (isMobile) {
-      if (collapsed) return { left: 0, right: 0, bottom: 56 };
-      const sheetFrac = mobileExpanded ? (winH <= 480 ? 0.86 : 0.82) : (winH <= 480 ? 0.52 : 0.42);
-      return { left: 0, right: 0, bottom: Math.round(winH * sheetFrac) };
+    if (selectedCityId == null) return 0;
+    if (isPhoneMode()) {
+      return collapsed ? 52 : (winW <= 700 ? 216 : 236);
     }
-    return { left: collapsed ? 48 : 374, right: 0, bottom: 0 };
+    if (winW <= 720) {
+      return collapsed ? 52 : 248;
+    }
+    return collapsed ? 48 : 374;
   }
 
   function applyDrawerClasses(city) {
-    drawer.className = `rb-surface rb-city-drawer${collapsed ? ' is-collapsed' : ''}${mobileExpanded ? ' is-expanded' : ''}`;
+    drawer.className = `rb-surface rb-city-drawer${collapsed ? ' is-collapsed' : ''}`;
     if (city) {
       drawer.hidden = false;
       drawer.removeAttribute('hidden');
@@ -113,7 +116,7 @@ export function createCityDrawer({
       drawer.removeAttribute('data-city-id');
       drawer.removeAttribute('data-city-key');
     }
-    onInsetChange?.(currentInsets());
+    onInsetChange?.({ left: getLeftInset(), right: 0, bottom: 0 });
   }
 
   function openGovernorDialog(city) {
@@ -825,14 +828,18 @@ export function createCityDrawer({
     const garCap = garrisonCapOf(g, city);
     const poolCap = maxConscriptableManpower(city);
 
-    // Slim vertical rail when collapsed on desktop
+    // Slim vertical rail when collapsed on left edge (desktop & landscape phone)
     const rail = h(doc, 'div', { class: 'rb-drawer-rail' },
       h(doc, 'button', {
         class: 'rb-btn is-sm',
         type: 'button',
         'data-action': 'expand-drawer',
         title: t('reboot_ui.action_expand'),
-        onclick: () => { collapsed = false; render(); },
+        onclick: () => {
+          onBeforeExpandLeft?.();
+          collapsed = false;
+          render();
+        },
       }, '>'),
       h(doc, 'span', { style: { writingMode: 'vertical-rl', fontSize: '12px', color: '#ffe9b8' } }, cityName(city)),
     );
@@ -853,13 +860,7 @@ export function createCityDrawer({
       ),
       h(doc, 'div', { class: 'rb-row-wrap' },
         h(doc, 'button', {
-          class: 'rb-btn is-sm rb-mobile-only',
-          type: 'button',
-          'data-action': 'toggle-sheet-expand',
-          onclick: () => { mobileExpanded = !mobileExpanded; render(); },
-        }, t(mobileExpanded ? 'reboot_ui.action_collapse' : 'reboot_ui.action_expand')),
-        h(doc, 'button', {
-          class: 'rb-btn is-sm rb-desktop-only',
+          class: 'rb-btn is-sm',
           type: 'button',
           'data-action': 'collapse-drawer',
           onclick: () => { collapsed = true; render(); },
@@ -912,30 +913,7 @@ export function createCityDrawer({
     if (city.facilities?.weaponShop) facilities.push(t('reboot_map2d.facility_weapon_shop'));
     if (city.facilities?.market) facilities.push(t('reboot_map2d.facility_market'));
 
-    const cmdGroups = isPlayerCity ? h(doc, 'div', { class: 'rb-overview-sec rb-cmd-group' },
-      h(doc, 'div', { class: 'rb-sec-label' }, t('reboot_ui.group_domestic')),
-      h(doc, 'div', { class: 'rb-cmd-grid' },
-        h(doc, 'button', { class: 'rb-btn is-sm is-primary', type: 'button', 'data-cmd': 'develop', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => openDevelopDialog(city) }, t('reboot_ui.cmd_develop')),
-        h(doc, 'button', { class: 'rb-btn is-sm is-primary', type: 'button', 'data-cmd': 'conscript', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => openConscriptDialog(city) }, t('reboot_ui.cmd_conscript')),
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'search', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => openSearchDialog(city) }, t('reboot_ui.cmd_search')),
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'recruit', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => onOpenRecruit?.(city.id) }, t('reboot_ui.cmd_recruit')),
-      ),
-      h(doc, 'div', { class: 'rb-sec-label', style: { marginTop: '4px' } }, t('reboot_ui.group_strategic')),
-      h(doc, 'div', { class: 'rb-cmd-grid' },
-        h(doc, 'button', { class: 'rb-btn is-sm is-crimson', type: 'button', 'data-cmd': 'sortie', disabled: (getFactionById(g, playerFac)?.strategicBooks ?? 0) < 1, onclick: () => openSortieDialog(city) }, t('reboot_ui.cmd_sortie')),
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'redeploy', disabled: (getFactionById(g, playerFac)?.strategicBooks ?? 0) < 1 || !garrison.length, onclick: () => openRedeployDialog(city) }, t('reboot_ui.cmd_redeploy')),
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'transport', disabled: (getFactionById(g, playerFac)?.strategicBooks ?? 0) < 1, onclick: () => openTransportDialog(city) }, t('reboot_ui.cmd_transport')),
-      ),
-      h(doc, 'div', { class: 'rb-sec-label', style: { marginTop: '4px' } }, t('reboot_ui.group_free')),
-      h(doc, 'div', { class: 'rb-cmd-grid' },
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'delegation', onclick: () => onOpenDelegation?.(city.id) }, t('reboot_ui.cmd_delegation')),
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'vault', onclick: () => onOpenVault?.(city.id) }, t('reboot_ui.cmd_vault')),
-        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'city-roster', onclick: () => onOpenRoster?.(city.id) }, t('reboot_ui.cmd_city_roster')),
-        city.facilities?.market ? h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'market', onclick: () => openMarketDialog(city) }, t('reboot_ui.cmd_market')) : null,
-        city.facilities?.clinic ? h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'clinic', onclick: () => openClinicDialog(city) }, t('reboot_ui.heal_clinic_btn', { cost: CLINIC_COST })) : null,
-        city.facilities?.weaponShop && garrison[0] ? h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'shop', onclick: () => onOpenOfficer?.(garrison[0].id, 'equipment') }, t('reboot_ui.cmd_shop')) : null,
-      ),
-    ) : h(doc, 'div', { class: 'rb-overview-sec rb-note' }, t('reboot_ui.city_foreign_note'));
+    const cmdGroups = isPhoneMode() ? null : renderCityCommandGroups(city);
 
     const roadChips = (city.roads ?? []).map((nid) => {
       const nb = getCityById(g, nid);
@@ -1039,10 +1017,57 @@ export function createCityDrawer({
     drawer.appendChild(h(doc, 'div', { class: 'rb-drawer-main' }, head, sheetTabs, bodyEl));
   }
 
+  function renderCityCommandGroups(city) {
+    if (!city) {
+      return h(doc, 'div', { class: 'rb-note' }, t('reboot_ui.no_city_selected'));
+    }
+    const g = gRef();
+    const playerFac = playerFactionIdOf(g);
+    const isPlayerCity = city.faction === playerFac;
+    const garrison = getCityGarrisonOfficers(g, city);
+    if (!isPlayerCity) {
+      return h(doc, 'div', { class: 'rb-overview-sec rb-note' }, t('reboot_ui.city_foreign_note'));
+    }
+    return h(doc, 'div', { class: 'rb-overview-sec rb-cmd-group' },
+      h(doc, 'div', { class: 'rb-sec-label' }, t('reboot_ui.group_domestic')),
+      h(doc, 'div', { class: 'rb-cmd-grid' },
+        h(doc, 'button', { class: 'rb-btn is-sm is-primary', type: 'button', 'data-cmd': 'develop', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => openDevelopDialog(city) }, t('reboot_ui.cmd_develop')),
+        h(doc, 'button', { class: 'rb-btn is-sm is-primary', type: 'button', 'data-cmd': 'conscript', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => openConscriptDialog(city) }, t('reboot_ui.cmd_conscript')),
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'search', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => openSearchDialog(city) }, t('reboot_ui.cmd_search')),
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'recruit', disabled: (city.domesticPoints ?? 0) < 1 || !garrison.length, onclick: () => onOpenRecruit?.(city.id) }, t('reboot_ui.cmd_recruit')),
+      ),
+      h(doc, 'div', { class: 'rb-sec-label', style: { marginTop: '4px' } }, t('reboot_ui.group_strategic')),
+      h(doc, 'div', { class: 'rb-cmd-grid' },
+        h(doc, 'button', { class: 'rb-btn is-sm is-crimson', type: 'button', 'data-cmd': 'sortie', disabled: (getFactionById(g, playerFac)?.strategicBooks ?? 0) < 1, onclick: () => openSortieDialog(city) }, t('reboot_ui.cmd_sortie')),
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'redeploy', disabled: (getFactionById(g, playerFac)?.strategicBooks ?? 0) < 1 || !garrison.length, onclick: () => openRedeployDialog(city) }, t('reboot_ui.cmd_redeploy')),
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'transport', disabled: (getFactionById(g, playerFac)?.strategicBooks ?? 0) < 1, onclick: () => openTransportDialog(city) }, t('reboot_ui.cmd_transport')),
+      ),
+      h(doc, 'div', { class: 'rb-sec-label', style: { marginTop: '4px' } }, t('reboot_ui.group_free')),
+      h(doc, 'div', { class: 'rb-cmd-grid' },
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'delegation', onclick: () => onOpenDelegation?.(city.id) }, t('reboot_ui.cmd_delegation')),
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'vault', onclick: () => onOpenVault?.(city.id) }, t('reboot_ui.cmd_vault')),
+        h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'city-roster', onclick: () => onOpenRoster?.(city.id) }, t('reboot_ui.cmd_city_roster')),
+        city.facilities?.market ? h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'market', onclick: () => openMarketDialog(city) }, t('reboot_ui.cmd_market')) : null,
+        city.facilities?.clinic ? h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'clinic', onclick: () => openClinicDialog(city) }, t('reboot_ui.heal_clinic_btn', { cost: CLINIC_COST })) : null,
+        city.facilities?.weaponShop && garrison[0] ? h(doc, 'button', { class: 'rb-btn is-sm', type: 'button', 'data-cmd': 'shop', onclick: () => onOpenOfficer?.(garrison[0].id, 'equipment') }, t('reboot_ui.cmd_shop')) : null,
+      ),
+    );
+  }
+
+  function buildCommandGroups() {
+    const g = gRef();
+    const city = selectedCityId != null ? getCityById(g, selectedCityId) : null;
+    return renderCityCommandGroups(city);
+  }
+
   function selectCity(cityId) {
-    if (cityId !== selectedCityId) mobileExpanded = false;
     selectedCityId = cityId;
     if (cityId != null) collapsed = false;
+    render();
+  }
+
+  function setCollapsed(nextCollapsed) {
+    collapsed = Boolean(nextCollapsed);
     render();
   }
 
@@ -1052,6 +1077,9 @@ export function createCityDrawer({
 
   return {
     selectCity,
+    setCollapsed,
+    getLeftInset,
+    buildCommandGroups,
     render,
     destroy,
     get selectedCityId() { return selectedCityId; },

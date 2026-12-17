@@ -716,7 +716,9 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     await page.click('[data-set-locale="zh-Hans"]');
     await page.keyboard.press('Escape');
 
-    // 9. Mobile 390x844 Portrait + 844x390 Landscape under body.phone contract
+    // 9. Mandatory Phone Landscape (body.phone):
+    //    - Portrait (390x844): shows fullscreen rotate-to-landscape guard
+    //    - Landscape (844x390 & 667x375): left/right collapsible side drawers maximize center map
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => {
       document.body.classList.add('phone');
@@ -724,12 +726,41 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-    const checkMobileGeometry = (vw) => page.evaluate((maxW) => {
+    const portraitGuard = await page.evaluate(() => {
+      const el = document.querySelector('[data-rotate-guard="true"]');
+      const cs = el ? getComputedStyle(el) : null;
+      const rect = el ? el.getBoundingClientRect() : null;
+      return {
+        display: cs?.display ?? 'none',
+        width: rect ? Math.round(rect.width) : 0,
+        height: rect ? Math.round(rect.height) : 0,
+        textLen: el?.textContent?.trim().length ?? 0,
+      };
+    });
+    assert.notEqual(portraitGuard.display, 'none', 'Portrait body.phone displays rotate guard');
+    assert.equal(portraitGuard.width, 390);
+    assert.equal(portraitGuard.height, 844);
+    assert.ok(portraitGuard.textLen > 10);
+
+    const shotRotateGuard = join(EVIDENCE_DIR, 'mobile-portrait-rotate-guard.png');
+    await page.screenshot({ path: shotRotateGuard });
+    assert.ok(statSync(shotRotateGuard).size > 5000);
+
+    // Switch to Phone Landscape (844x390)
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+    const landGuardHidden = await page.evaluate(() => getComputedStyle(document.querySelector('[data-rotate-guard="true"]')).display);
+    assert.equal(landGuardHidden, 'none', 'Landscape body.phone hides rotate guard');
+
+    const checkPhoneLandscape = (maxW) => page.evaluate((vw) => {
       const tb = document.querySelector('[data-topbar="true"]').getBoundingClientRect();
-      const leftRect = document.querySelector('.rb-topbar-left').getBoundingClientRect();
-      const rightRect = document.querySelector('.rb-topbar-right').getBoundingClientRect();
-      const dr = document.querySelector('[data-city-drawer="true"]').getBoundingClientRect();
-      const smallBtns = [...document.querySelectorAll('.rb-topbar button, .rb-city-drawer button')]
+      const leftTop = document.querySelector('.rb-topbar-left').getBoundingClientRect();
+      const rightTop = document.querySelector('.rb-topbar-right').getBoundingClientRect();
+      const leftDr = document.querySelector('[data-city-drawer="true"]').getBoundingClientRect();
+      const rightDr = document.querySelector('[data-action-drawer="true"]').getBoundingClientRect();
+      const smallBtns = [...document.querySelectorAll('.rb-topbar button, .rb-city-drawer button, .rb-action-drawer button')]
         .filter((el) => el.offsetParent !== null)
         .map((el) => {
           const r = el.getBoundingClientRect();
@@ -738,35 +769,62 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
         .filter((b) => b.w < 44 || b.h < 44);
       return {
         topbarHeight: Math.round(tb.height),
-        topbarRightEdge: Math.round(rightRect.right),
-        topbarCollision: leftRect.right > rightRect.left + 2,
-        drawerWidth: Math.round(dr.width),
-        drawerBottom: Math.round(dr.bottom),
-        sheetHeightRatio: dr.height / window.innerHeight,
+        topbarRightEdge: Math.round(rightTop.right),
+        topbarCollision: leftTop.right > rightTop.left + 2,
+        overflowsX: rightTop.right > vw,
+        leftLeft: Math.round(leftDr.left),
+        leftWidth: Math.round(leftDr.width),
+        leftHeight: Math.round(leftDr.height),
+        rightRight: Math.round(rightDr.right),
+        rightWidth: Math.round(rightDr.width),
+        rightHeight: Math.round(rightDr.height),
+        centerWidth: Math.round(rightDr.left - leftDr.right),
+        leftCmdCount: document.querySelectorAll('[data-city-drawer] [data-cmd]').length,
+        rightCmdCount: document.querySelectorAll('[data-action-drawer] [data-cmd]').length,
         smallBtns,
-        overflowsX: rightRect.right > maxW,
       };
-    }, vw);
+    }, maxW);
 
-    const mobileCheck = await checkMobileGeometry(390);
-    assert.ok(mobileCheck.topbarHeight <= 56, `mobile single-row topbar height ${mobileCheck.topbarHeight}`);
-    assert.ok(!mobileCheck.topbarCollision, 'mobile topbar left and right clusters do not overlap');
-    assert.ok(!mobileCheck.overflowsX, `mobile topbar fits within 390px viewport (got ${mobileCheck.topbarRightEdge})`);
-    assert.ok(mobileCheck.sheetHeightRatio <= 0.45, `mobile bottom sheet peek ratio ${mobileCheck.sheetHeightRatio}`);
-    assert.deepEqual(mobileCheck.smallBtns, [], `all portrait phone buttons >= 44x44 (bad: ${JSON.stringify(mobileCheck.smallBtns)})`);
+    const landInit = await checkPhoneLandscape(844);
+    assert.ok(landInit.topbarHeight <= 56, `landscape topbar height ${landInit.topbarHeight}`);
+    assert.ok(!landInit.topbarCollision && !landInit.overflowsX, `landscape topbar fits 844px (${JSON.stringify(landInit)})`);
+    assert.ok(landInit.leftLeft <= 12 && landInit.leftWidth >= 200 && landInit.leftWidth <= 240, `left city drawer ${JSON.stringify(landInit)}`);
+    assert.ok(landInit.rightRight >= 830 && landInit.rightWidth >= 44 && landInit.rightWidth <= 60, `right rail collapsed ${JSON.stringify(landInit)}`);
+    assert.ok(landInit.centerWidth >= 500, `center map width >= 500px (got ${landInit.centerWidth})`);
+    assert.equal(landInit.leftCmdCount, 0, 'phone left drawer moves city commands into right drawer');
+    assert.deepEqual(landInit.smallBtns, [], `all initial landscape phone buttons >= 44x44 (bad: ${JSON.stringify(landInit.smallBtns)})`);
 
-    // Verify expand / collapse toggle on mobile bottom sheet
-    await page.click('button[data-action="toggle-sheet-expand"]');
-    const expandedRatio = await page.evaluate(() =>
-      document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().height / window.innerHeight);
-    assert.ok(expandedRatio > 0.55, `expanded bottom sheet increases height (got ${expandedRatio})`);
-    await page.click('button[data-action="toggle-sheet-expand"]');
+    const shotLandInit = join(EVIDENCE_DIR, 'mobile-landscape-drawers.png');
+    await page.screenshot({ path: shotLandInit });
+    assert.ok(statSync(shotLandInit).size > 10000);
 
-    const shotMobSheet = join(EVIDENCE_DIR, 'mobile-strategy-sheet.png');
-    await page.screenshot({ path: shotMobSheet });
-    assert.ok(statSync(shotMobSheet).size > 10000);
+    // Expand Right Command Drawer & Collapse Left City Drawer
+    await page.click('[data-action="expand-right-drawer"]');
+    await page.waitForFunction(() => document.querySelector('[data-action-drawer="true"]').getBoundingClientRect().width >= 160);
+    await page.click('[data-action="collapse-drawer"]');
+    await page.waitForFunction(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width <= 48);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-    // Open Lv Bu on mobile fullscreen modal (switch to All Serving in case AI enticed Lu Bu on turn 1) & assert backdrop-filter: none under body.phone
+    const landCmdOpen = await checkPhoneLandscape(844);
+    assert.ok(landCmdOpen.rightWidth >= 160 && landCmdOpen.rightWidth <= 200, `expanded right drawer width ${landCmdOpen.rightWidth}`);
+    assert.ok(landCmdOpen.rightCmdCount >= 3, 'expanded right drawer renders city command buttons');
+    assert.ok(landCmdOpen.leftWidth <= 48, `tucked left rail width ${landCmdOpen.leftWidth}`);
+    assert.ok(landCmdOpen.centerWidth >= 580, `center map >= 580px with left tucked + right open (got ${landCmdOpen.centerWidth})`);
+    assert.deepEqual(landCmdOpen.smallBtns, [], `all landscape command buttons >= 44x44 (bad: ${JSON.stringify(landCmdOpen.smallBtns)})`);
+
+    const shotLandCmd = join(EVIDENCE_DIR, 'mobile-landscape-commands-open.png');
+    await page.screenshot({ path: shotLandCmd });
+    assert.ok(statSync(shotLandCmd).size > 10000);
+
+    // Collapse Right Drawer too -> maximum unobstructed map center (>= 82% of 844px)
+    await page.click('[data-action="collapse-right-drawer"]');
+    await page.waitForFunction(() => document.querySelector('[data-action-drawer="true"]').getBoundingClientRect().width <= 60);
+    const landBothTucked = await checkPhoneLandscape(844);
+    assert.ok(landBothTucked.centerWidth >= 700, `both drawers tucked leaves >= 700px center map (got ${landBothTucked.centerWidth})`);
+
+    // Re-expand Left Drawer, open Lv Bu Officer Modal in landscape 844x390 & assert backdrop-filter: none
+    await page.click('[data-action="expand-drawer"]');
+    await page.waitForFunction(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width >= 200);
     await page.click('button[data-nav-modal="roster"]');
     await page.waitForSelector('[data-roster-scope="all"]');
     await page.click('[data-roster-scope="all"]');
@@ -784,8 +842,8 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
       };
     });
     assert.equal(mobileModalCheck.backdropFilter, 'none', 'backdrop-filter disabled under body.phone');
-    assert.equal(mobileModalCheck.modalWidth, 390);
-    assert.equal(mobileModalCheck.modalHeight, 844);
+    assert.equal(mobileModalCheck.modalWidth, 844);
+    assert.equal(mobileModalCheck.modalHeight, 390);
 
     const shotMobOfficer = join(EVIDENCE_DIR, 'mobile-officer-modal.png');
     await page.screenshot({ path: shotMobOfficer });
@@ -794,20 +852,25 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
 
-    // Landscape 844x390 under body.phone
-    await page.setViewportSize({ width: 844, height: 390 });
+    // Compact Phone Landscape (667x375): opposite side drawer auto-tucks so center map stays spacious
+    await page.setViewportSize({ width: 667, height: 375 });
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-    const landCheck = await checkMobileGeometry(844);
-    assert.ok(landCheck.topbarHeight <= 56, `landscape phone topbar single-row <= 56 (got ${landCheck.topbarHeight})`);
-    assert.ok(!landCheck.topbarCollision, 'landscape topbar does not overlap');
-    assert.ok(landCheck.drawerWidth >= 800 && landCheck.drawerBottom >= 388, `landscape bottom sheet docked full width (${JSON.stringify(landCheck)})`);
-    assert.deepEqual(landCheck.smallBtns, [], `all landscape phone buttons >= 44x44 (bad: ${JSON.stringify(landCheck.smallBtns)})`);
+    const compactInit = await checkPhoneLandscape(667);
+    assert.ok(compactInit.topbarHeight <= 56 && !compactInit.topbarCollision && !compactInit.overflowsX, `667px topbar fits (${JSON.stringify(compactInit)})`);
+    assert.ok(compactInit.centerWidth >= 370, `667px initial center map >= 370px (got ${compactInit.centerWidth})`);
 
-    const shotMobLand = join(EVIDENCE_DIR, 'mobile-landscape-sheet.png');
-    await page.screenshot({ path: shotMobLand });
-    assert.ok(statSync(shotMobLand).size > 10000);
+    await page.click('[data-action="expand-right-drawer"]');
+    await page.waitForFunction(() => document.querySelector('[data-action-drawer="true"]').getBoundingClientRect().width >= 160);
+    await page.waitForFunction(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width <= 48);
+    const compactRightOpen = await checkPhoneLandscape(667);
+    assert.ok(compactRightOpen.centerWidth >= 420, `667px auto-tuck keeps >= 420px center map (got ${compactRightOpen.centerWidth})`);
+    assert.deepEqual(compactRightOpen.smallBtns, [], `667px buttons >= 44x44 (bad: ${JSON.stringify(compactRightOpen.smallBtns)})`);
+
+    await page.click('[data-action="expand-drawer"]');
+    await page.waitForFunction(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width >= 180);
+    await page.waitForFunction(() => document.querySelector('[data-action-drawer="true"]').getBoundingClientRect().width <= 60);
 
     // 10. Destroy Cleanup: returning to Title clears season-turning + workspace DOM
     await page.click('button[data-nav-modal="system"]');

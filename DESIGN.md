@@ -190,18 +190,24 @@ Target budget: Map viewport remains **>= 70%** visible at all times during city 
 
 ---
 
-## 5. Mobile & Touch Responsive Contract (`<= 720px` and `body.phone`)
+## 5. Mobile & Touch Responsive Contract (Mandatory Landscape · `body.phone`)
 
-1. **Performance Guard**: `backdrop-filter: none` under `body.phone` so touch scrolling and animations hold 60fps on handheld Chromium 101 WebViews.
-2. **Touch Target Floor**: Every interactive button, tab chip, lock switch, and list row enforces `min-height: var(--hit, 44px)`.
-3. **Top Bar Compression**:
-   - Single top row (`max-height: 44px`): `Year/Mo/Season` + `Books X/Max` pill + quick Drawer/Menu trigger; secondary numeric totals move into City Bottom Sheet & Top Drawer.
-4. **Bottom Expandable City Sheet**:
-   - Replaces the desktop left `360px` drawer at `bottom: 0; left: 0; right: 0;`:
-     - Collapsed Peek (`<= 42vh`): City header, DP / Gold / Rice / Upkeep pills, primary quick actions.
-     - Expanded (`82vh`): Tab toggle between `City Overview` (dimensions, facilities, roads, delegation) and `Garrison Roster`.
-5. **Full-Viewport Modal Sheets**:
-   - Modals occupy `inset: 0` with sticky header/tabs (scrollable strip for Officer 4 tabs), `overscroll-behavior: contain` scrollable body, and sticky bottom Confirm / Close action bar.
+1. **Mandatory Landscape Orientation**:
+   - Mobile (`body.phone`, coarse touch devices `< 600px` short side or `?phone`) **exclusively uses landscape orientation** matching the classic handheld HUD pattern (`src/phone.js`/`src/phone.css`).
+   - Under `@media (orientation: portrait)`, `body.phone` overlays a full-screen localized rotate-device prompt (`.rb-rotate-guard`, `z-index: 999`) asking the player to turn the phone sideways, and attempts `screen.orientation.lock('landscape')` on first pointer interaction where supported.
+2. **Performance & Safe Area Guards**:
+   - `backdrop-filter: none` under `body.phone` so Chromium 101 mobile WebViews hold smooth frame pacing.
+   - Safe-area custom properties (`--g`, `--gr`, `--gt`, `--gb`, `--vh`, `--hit: 44px`) track notches and `innerHeight`.
+3. **Touch Target Floor**:
+   - Every visible interactive button, tab, drawer toggle, and list chip under `body.phone` enforces `min-height: var(--hit, 44px); min-width: var(--hit, 44px);`.
+4. **Top Bar Compression (`top: var(--gt, 4px)`, `height <= 48px`)**:
+   - Single compact row along the top edge: Calendar chip, Books pill, global modal launchers (`Court`, `Roster`, `Diplomacy`, `System`), and Crimson `End Month`; numeric empire totals and desktop pills hide on `body.phone` (faction pill keeps readable on `>= 720px` landscape and hides below `720px`).
+5. **Dual Left & Right Side Drawers (Zero Bottom Obstruction)**:
+   - **Left City Drawer (`.rb-city-drawer`)**: fixed along the **left edge** (`top: calc(var(--gt, 4px) + 50px)` to `bottom: var(--gb, 6px)`), `228px` expanded (`208px` at `<= 700px` width) or tucked into a `44px` left handle rail (`<` / `>`). Displays City Overview & Garrison tabs (no inline city commands on phone).
+   - **Right Command Drawer (`.rb-action-drawer`)**: fixed along the **right edge**, defaulting to a collapsed `54px` thumb rail (`Orders` expand, `Map` controls toggle, `Report` shortcut) and expanding to `186px` (`168px` at `<= 700px` width) with single-column `>= 44px` Domestic `[1 DP]`, Strategic `[1 Book]`, and Free city action buttons.
+   - **Center Strategic Viewport Budget**: bottom inset is always `0` (`>= 85%` vertical map height visible); center horizontal unobstructed map stays `>= 59%` in default state (`Left open + Right rail`), `>= 68%` when Left is tucked + Right is open, and `>= 82%` with both side drawers tucked. On compact landscape (`<= 680px` wide), expanding either side drawer auto-tucks the opposite side drawer.
+6. **Full-Viewport Landscape Modals**:
+   - Modals occupy `inset: 0` with compact sticky headers/tabs (`overflow-y: auto` body, `overscroll-behavior: contain`) so 4-tab Officer Detail, Court, Delegation, Vault, Diplomacy, and Monthly Report remain comfortably scrollable at `375px–390px` landscape height.
 
 ---
 
@@ -209,12 +215,17 @@ Target budget: Map viewport remains **>= 70%** visible at all times during city 
 
 1. **Automated Checks**:
    - `node game/tests/csscompat.test.mjs && node game/tools/static_check.mjs && node game/tools/i18n_lint.mjs` → PASS.
-   - `node --test game/tests/reboot-strategy-ui.test.mjs` → Browser E2E verifying 4-tab Officer Detail (Lu Bu / Zhuge Liang `>150` gold overflow bar + formula), Compact Roster sort & `Deployable Only` filter, Court 10-rank appointment & overflow return banner, Vault equip/diff, Delegation + Province Inspector, Diplomacy/Recruit `PreviewCheckCard`, Monthly Report, and zero `THREE.WebGLRenderer`/`THREE.Scene`.
+   - `node --test game/tests/reboot-strategy-ui.test.mjs` → Browser E2E verifying 4-tab Officer Detail (Lu Bu / Zhuge Liang `>150` gold overflow bar + formula), Compact Roster sort & `Deployable Only` filter, Court 10-rank appointment & overflow return banner, Vault equip/diff, Delegation + Province Inspector, Diplomacy/Recruit `PreviewCheckCard`, Monthly Report, mandatory phone portrait rotate guard, and phone landscape left/right collapsible side drawers + center map viewport budget (`zero WebGL / THREE`).
 2. **Screenshot Evidence Checklist**:
-   - Desktop (`1280×800`) + Mobile (`<= 720px` / touch):
-     - Strategy Map + Left City Drawer / Bottom Sheet
-     - Officer Detail 4 Tabs (specifically showing `> 150` artifact overflow gold bar)
+   - Desktop (`1280×800`):
+     - Strategy Map + Left City Drawer (`>= 70%` unobstructed map)
+     - Officer Detail 4 Tabs (`> 150` artifact overflow gold bar)
      - Court 10-Rank Panel
      - Delegation + City Vault Panel
      - Diplomacy `PreviewCheckCard` Dialog
      - Monthly Report Modal
+   - Mobile (`body.phone`):
+     - Landscape Side Drawers (`844×390`: Left City Drawer open + Right Command Rail tucked, unobstructed center map)
+     - Landscape Commands Open (`844×390`: Left City Rail tucked + Right Command Drawer expanded)
+     - Landscape Officer Detail Fullscreen Modal (`844×390`, `backdrop-filter: none`)
+     - Portrait Rotate Guard (`390×844`: fullscreen turn-device prompt)
