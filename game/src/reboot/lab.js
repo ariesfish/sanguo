@@ -27,6 +27,10 @@ import {
   OFFICE_RANKS, countFormalCities, getFactionOfficeSummary, troopCap,
   bindOfficeEquipmentHook, resetMonthlyOfficeChanges, appointOffice, reclaimExcessOffices,
 } from '../core/reboot/office.js';
+import {
+  developCity, conscript, searchCity, tradeRice, estimateCityUpkeep, maxConscriptableManpower, getCityGovernor,
+} from '../core/reboot/domestic.js';
+import { createRebootCampaign, advanceMonth } from '../core/reboot/campaign.js';
 import * as ClassicGame from '../core/game.js';
 
 const initLang = new URLSearchParams(location.search).get('lang');
@@ -47,7 +51,7 @@ const el = (tag, attrs = {}, ...kids) => {
 
 const urlTab = new URLSearchParams(location.search).get('tab');
 const state = {
-  tab: ['ruleset', 'content', 'officer', 'items', 'office', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
+  tab: ['ruleset', 'content', 'officer', 'items', 'office', 'domestic', 'mapgen'].includes(urlTab) ? urlTab : 'ruleset',
   atkMain: 140, atkSub: 100, defMain: 80, defSub: 80,
   atkLuck: 90, defLuck: 90, base: 0, mod: 0, priorUses: 0, scale: 2, seed: 20261216,
   mc: null,
@@ -77,6 +81,10 @@ const state = {
   officeGame: null,
   officeFactionId: 4, // Liu Bei default to showcase Guan Yu overflow & small-ruler subsidy
   officeLog: '',
+  // Domestic & Campaign sandbox state (T-008)
+  domGame: null,
+  domCityId: 13, // Cao Cao's Yan Zhou (major seat + >=110 pol governor => 3 DP)
+  domLog: '',
 };
 
 const PRESETS = [
@@ -102,15 +110,16 @@ async function ensureContentLoaded() {
       if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
       return r.json();
     });
-    const [meta, provinces, cities, factions, officers, items, relations] = await Promise.all([
+    const [meta, provinces, cities, factions, officers, items, relations, scenario] = await Promise.all([
       load('meta.json'), load('provinces.json'), load('cities.json'),
       load('factions.json'), load('officers.json'), load('items.json'), load('relations.json'),
+      load('scenarios/189_coalition.json'),
     ]);
-    state.content = { meta, provinces, cities, factions, officers, items, relations };
+    state.content = { meta, provinces, cities, factions, officers, items, relations, scenario };
   } catch (err) {
     state.contentErr = err?.message || String(err);
   }
-  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'office' || state.tab === 'mapgen') mount();
+  if (state.tab === 'content' || state.tab === 'officer' || state.tab === 'items' || state.tab === 'office' || state.tab === 'domestic' || state.tab === 'mapgen') mount();
 }
 
 function computeMonteCarlo() {
@@ -988,6 +997,126 @@ function buildOfficeCard() {
   )];
 }
 
+function initDomesticSandbox() {
+  const d = state.content;
+  if (!d) return null;
+  const g = createRebootCampaign(d, { playerFactionId: 2, seed: 189 });
+  state.domGame = g;
+  state.domCityId = 13; // yan_zhou
+  state.domLog = '';
+  return g;
+}
+
+function buildDomesticCard() {
+  if (state.contentErr) {
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_load_err', { msg: state.contentErr })))];
+  }
+  if (!state.content) {
+    ensureContentLoaded();
+    return [el('section', { class: 'lab-card' }, el('p', {}, t('reboot_lab.data_loading')))];
+  }
+  if (!state.domGame) initDomesticSandbox();
+  const g = state.domGame;
+  const ownedCities = g.cities.filter((c) => c.faction !== -1);
+  const city = g.cities.find((c) => c.id === state.domCityId && c.faction !== -1) ?? ownedCities[0];
+  state.domCityId = city.id;
+  const fac = g.factions.find((f) => f.id === city.faction);
+  const gov = getCityGovernor(g, city);
+  const upk = estimateCityUpkeep(g, city);
+  const mpCap = maxConscriptableManpower(city);
+
+  const citySel = el('select', {
+    onchange: (e) => { state.domCityId = Number(e.target.value); state.domLog = ''; mount(); },
+  }, ...ownedCities.map((c) => el('option', { value: c.id, selected: c.id === city.id },
+    `${t(`reboot_cities.${c.key}`)} (${t(`reboot_factions.${g.factions[c.faction].key}`)})`)));
+
+  const dims = [
+    ['commerce', city.commerce, 999],
+    ['agriculture', city.agriculture, 999],
+    ['flood', city.flood, 999],
+    ['order', city.order, 999],
+    ['defense', city.defense, 999],
+    ['pop', city.pop, 99999],
+    ['manpower', `${city.manpower}/${mpCap}`, 99999],
+    ['gold', city.gold, 999999],
+    ['rice', city.rice, 999999],
+  ].map(([k, val, cap]) => el('div', { class: 'off-stat-row' },
+    el('div', { class: 'ctrl-row' }, el('span', {}, k), el('strong', { class: 'mono' }, `${val}`)),
+    el('div', { class: 'mono', style: { color: '#9aa7bd', marginTop: '2px' } }, `max ${cap}`),
+  ));
+
+  return [el('section', { class: 'lab-card' },
+    el('h2', {}, t('reboot_lab.dom_card_title')),
+    el('div', { class: 'filter-bar' }, el('span', {}, t('reboot_lab.data_col_city')), citySel),
+    el('div', { class: 'formula' }, t('reboot_lab.dom_summary', {
+      year: g.year,
+      month: g.month + 1,
+      books: fac.strategicBooks,
+      booksMax: fac.strategicBooksMax,
+      city: t(`reboot_cities.${city.key}`),
+      dp: city.domesticPoints,
+      dpMax: city.domesticPointsMax,
+      goldCost: upk.goldCost,
+      riceCost: upk.riceCost,
+      soldiers: upk.activeSoldiers,
+      mp: city.manpower,
+    })),
+    el('div', { class: 'presets' },
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          const r = gov ? developCity(g, { cityId: city.id, officerId: gov.id, stat: 'commerce' }) : { ok: false, code: 'no_governor' };
+          state.domLog = r.ok ? `commerce +${r.delta} -> ${r.value} (DP ${r.remainingDomesticPoints})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dom_btn_dev_com')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = gov ? developCity(g, { cityId: city.id, officerId: gov.id, stat: 'agriculture' }) : { ok: false, code: 'no_governor' };
+          state.domLog = r.ok ? `agriculture +${r.delta} -> ${r.value} (DP ${r.remainingDomesticPoints})` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dom_btn_dev_agri')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = gov ? conscript(g, { cityId: city.id, officerId: gov.id, amount: 1000 }) : { ok: false, code: 'no_governor' };
+          state.domLog = r.ok ? `conscripted +${r.recruited} -> mp ${r.manpower}/${r.manpowerCap}, pop ${r.pop}` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dom_btn_conscript')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = gov ? searchCity(g, { cityId: city.id, officerId: gov.id }) : { ok: false, code: 'no_governor' };
+          state.domLog = r.ok ? `search -> ${r.found}${r.officerKey ? ` (${r.officerKey})` : r.artifactKey ? ` (${r.artifactKey})` : r.amount ? ` (+${r.amount})` : ''}` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dom_btn_search')),
+      el('button', {
+        class: 'btn',
+        onclick: () => {
+          const r = tradeRice(g, { cityId: city.id, mode: 'buy', goldAmount: 100 });
+          state.domLog = r.ok ? `buy rice: ${r.goldDelta}G / +${r.riceDelta}R (0 DP spent)` : `BLOCKED [${r.code}]`;
+          mount();
+        },
+      }, t('reboot_lab.dom_btn_buy_rice')),
+      el('button', {
+        class: 'btn primary',
+        onclick: () => {
+          const rep = advanceMonth(g);
+          state.domLog = `Y${rep.year}M${rep.month + 1}: upkeep=${rep.upkeep.length}, taxes=${rep.taxes.length}, harvest=${rep.harvest.length}, disasters=${rep.disasters.length}, health=${rep.health.length}, arrivals=${rep.arrivals.length}`;
+          mount();
+        },
+      }, t('reboot_lab.dom_btn_advance')),
+      el('button', { class: 'btn', onclick: () => { initDomesticSandbox(); mount(); } }, t('reboot_lab.dom_btn_reset')),
+    ),
+    el('div', { class: 'off-bars' }, ...dims),
+    state.domLog ? el('div', { class: 'save-log mono' }, state.domLog) : null,
+  )];
+}
+
 function mount() {
   document.documentElement.lang = locale();
   document.title = t('reboot_lab.lab_title');
@@ -996,6 +1125,7 @@ function mount() {
     : state.tab === 'officer' ? buildOfficerCard()
     : state.tab === 'items' ? buildItemsCard()
     : state.tab === 'office' ? buildOfficeCard()
+    : state.tab === 'domestic' ? buildDomesticCard()
     : state.tab === 'mapgen' ? buildMapgenCard()
     : buildRulesetCards();
   const wrap = el('div', { class: 'lab-wrap' },
@@ -1018,6 +1148,7 @@ function mount() {
       el('button', { class: `lab-tab ${state.tab === 'officer' ? 'active' : ''}`, onclick: () => { state.tab = 'officer'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_officer')),
       el('button', { class: `lab-tab ${state.tab === 'items' ? 'active' : ''}`, onclick: () => { state.tab = 'items'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_items')),
       el('button', { class: `lab-tab ${state.tab === 'office' ? 'active' : ''}`, onclick: () => { state.tab = 'office'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_office')),
+      el('button', { class: `lab-tab ${state.tab === 'domestic' ? 'active' : ''}`, onclick: () => { state.tab = 'domestic'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_domestic')),
       el('button', { class: `lab-tab ${state.tab === 'mapgen' ? 'active' : ''}`, onclick: () => { state.tab = 'mapgen'; ensureContentLoaded(); mount(); } }, t('reboot_lab.tab_mapgen')),
     ),
     ...bodyCards,

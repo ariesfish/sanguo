@@ -6,7 +6,8 @@
 
 ## Frontier (can start immediately)
 
-- #8 [T-008] (domestic core: 9 city dimensions, pop->manpower->conscript, lightweight upkeep, 2-tier national books + per-city domestic points, governor, search/recruit split)
+- #9 [T-009] (delegation policies & locks, province inspector, 150-scale diplomacy ally/break/alienate/entice)
+- #11 [T-011] (32x19 field battle rules: 18-24 rounds, 10k mobility pool, 5,000 light/heavy threshold, 1.5/1k daily rice, 150-scale strategies & -15/-30/-45 repeat resistance, 3-role pass defense)
 
 ## Ticket Graph
 
@@ -19,7 +20,7 @@
 | T-005 | [#5](https://github.com/ariesfish/sanguo/issues/5) (Closed) | officer | AFK | #2 | 六维双层属性、资质封顶、分项行为成长与伤病/忠诚引擎 |
 | T-006 | [#6](https://github.com/ariesfish/sanguo/issues/6) (Closed) | items | AFK | #5 | 双轨装备与 90 件唯一具名宝物引擎（突破 150 与全局流转不变量） |
 | T-007 | [#7](https://github.com/ariesfish/sanguo/issues/7) (Closed) | office | AFK | #5, #6 | 武官 0–9 阶名额、带兵上限公式与降官溢流退兵 |
-| T-008 | [#8](https://github.com/ariesfish/sanguo/issues/8) | domestic | AFK | #7 | 城市新维度、人口→兵役→轻量化月度军费与两层资源月循环 |
+| T-008 | [#8](https://github.com/ariesfish/sanguo/issues/8) (Closed) | domestic | AFK | #7 | 城市新维度、人口→兵役→轻量化月度军费与两层资源月循环 |
 | T-009 | [#9](https://github.com/ariesfish/sanguo/issues/9) | domestic | AFK | #8 | 委任托管、13 州州牧、搜索/登用分离与 150 制外交 |
 | T-010 | [#10](https://github.com/ariesfish/sanguo/issues/10) (Closed) | content | AFK | #2 | 程序化 2D 战场与 9 座关隘窄口模板生成器 |
 | T-011 | [#11](https://github.com/ariesfish/sanguo/issues/11) | military | AFK | #7, #8, #10 | 战场大地图核心规则：万兵机动力、耗粮、天气、关隘与改革计略 |
