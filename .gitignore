@@ -22,6 +22,7 @@ game/desktop/build/*.icns
 game/desktop/build/*.ico
 /ASSETS-README.txt
 # Agent local runtime artifacts (keep .dev/ specs & drafts tracked in git)
+.agents/
 .dev/worktrees/
 *.sqlite
 *.sqlite-wal
