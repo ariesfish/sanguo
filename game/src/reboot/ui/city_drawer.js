@@ -51,6 +51,7 @@ import {
   officerName,
   itemName,
   officeName,
+  officerAvatar,
   healthLabel,
   healthToneClass,
   statAbbr,
@@ -946,19 +947,19 @@ export function createCityDrawer({
       const cap = troopCap(g, o);
       const hl = o.health ?? 'healthy';
       return h(doc, 'button', {
-        class: 'rb-officer-chip',
+        class: 'rb-officer-chip has-avatar',
         type: 'button',
         'data-drawer-officer': String(o.id),
         'data-officer-key': o.key,
         onclick: () => onOpenOfficer?.(o.id, 'stats'),
       },
-      h(doc, 'span', {},
-        h(doc, 'strong', {}, officerName(o)),
-        ' · ',
-        h(doc, 'span', { style: { color: 'var(--dim)' } }, `${officeName(o.officeRank ?? 0)}`),
+      officerAvatar(doc, g, o, { size: 'sm' }),
+      h(doc, 'span', { class: 'rb-off-main' },
+        h(doc, 'strong', { class: 'rb-off-name' }, officerName(o)),
+        h(doc, 'span', { class: 'rb-off-sub' }, `${officeName(o.officeRank ?? 0)}`),
       ),
-      h(doc, 'span', { class: 'rb-row-wrap' },
-        h(doc, 'span', {}, `${formatNum(o.soldiers ?? 0)}/${formatNum(cap)}`),
+      h(doc, 'span', { class: 'rb-off-side' },
+        h(doc, 'span', { class: 'rb-off-troops' }, `${formatNum(o.soldiers ?? 0)}/${formatNum(cap)}`),
         h(doc, 'span', { class: `rb-pill ${healthToneClass(hl)}` }, healthLabel(hl)),
       ));
     });

@@ -762,14 +762,18 @@ function buildLandMask(gw, gh, bounds, doc) {
   return mask;
 }
 
-function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc) {
+function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc, {
+  radiusScale = 1,
+  interiorAlpha = 54,
+  borderAlpha = 132,
+} = {}) {
   const c = makeScratchCanvas(gw, gh, doc);
   const g = c?.getContext?.('2d');
   if (!g || typeof g.createImageData !== 'function' || !cities.length) return null;
 
   const owner = new Int32Array(gw * gh).fill(-1);
   const distSq = new Float32Array(gw * gh);
-  const maxR = 178;
+  const maxR = 178 * radiusScale;
   const maxR2 = maxR * maxR;
 
   const pts = cities.map((city) => ({
@@ -833,12 +837,12 @@ function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc) 
         d[o] = Math.round(rgb[0] * 0.82);
         d[o + 1] = Math.round(rgb[1] * 0.82);
         d[o + 2] = Math.round(rgb[2] * 0.82);
-        d[o + 3] = Math.round(132 * Math.max(0.4, fade));
+        d[o + 3] = Math.round(borderAlpha * Math.max(0.4, fade));
       } else {
         d[o] = rgb[0];
         d[o + 1] = rgb[1];
         d[o + 2] = rgb[2];
-        d[o + 3] = Math.round(54 * fade);
+        d[o + 3] = Math.round(interiorAlpha * fade);
       }
     }
   }
@@ -853,13 +857,13 @@ const PROVINCE_TINTS = Object.freeze([
   [140, 168, 138],
 ]);
 
-function buildProvinceLayer(cities, landMask, gw, gh, bounds, doc) {
+function buildProvinceLayer(cities, landMask, gw, gh, bounds, doc, { radiusScale = 1 } = {}) {
   const c = makeScratchCanvas(gw, gh, doc);
   const g = c?.getContext?.('2d');
   if (!g || typeof g.createImageData !== 'function' || !cities.length) return null;
 
   const provGrid = new Int16Array(gw * gh).fill(-1);
-  const maxR2 = 215 * 215;
+  const maxR2 = (215 * radiusScale) ** 2;
 
   for (let j = 0; j < gh; j++) {
     const by = ((j + 0.5) / gh) * bounds.height;
@@ -1199,6 +1203,55 @@ function localizedFactionName(faction) {
 
 // ---------- Main View Factory (compatible with shell.registerView('strategy', createStrategy2d)) ----------
 
+// ---------- Baked 3D sandtable board (reboot-flat-board/v2, tools/bake_reboot_flat.mjs --mode=sandtable) ----------
+
+const SANDTABLE_SCHEMA = 'reboot-flat-board/v2';
+// The classic flat pictures the town atlas was photographed for are 3698 px across; ours are taken by the same lens.
+const CLASSIC_BOARD_WIDTH = 3698;
+const TOWN_TIERS = Object.freeze(['capital', 'major', 'county', 'pass']);
+const TABLE_BG = Object.freeze({ spring: '#19120c', summer: '#111a18', autumn: '#1f130a', winter: '#131922' });
+
+function decodeLandMask(meta) {
+  if (!meta || !Array.isArray(meta.rle) || !(meta.w > 0) || !(meta.h > 0)) return null;
+  const out = new Uint8Array(meta.w * meta.h);
+  let at = 0;
+  for (let i = 0; i + 1 < meta.rle.length; i += 2) {
+    const val = meta.rle[i] ? 1 : 0;
+    const run = meta.rle[i + 1];
+    out.fill(val, at, Math.min(out.length, at + run));
+    at += run;
+  }
+  return out;
+}
+
+// Bilinear lookup of (lon, lat) on the bake's projection grid: board px through the real sandtable camera.
+function projectOnGrid(grid, lon, lat) {
+  if (!grid || !Array.isArray(grid.pts)) return null;
+  const { cols, rows, lonMin, lonMax, latMin, latMax, pts } = grid;
+  const fx = clamp((lon - lonMin) / (lonMax - lonMin), 0, 1) * (cols - 1);
+  const fy = clamp((latMax - lat) / (latMax - latMin), 0, 1) * (rows - 1);
+  const c0 = Math.min(cols - 2, Math.floor(fx));
+  const r0 = Math.min(rows - 2, Math.floor(fy));
+  const tx = fx - c0;
+  const ty = fy - r0;
+  const at = (r, c) => [pts[(r * cols + c) * 2], pts[(r * cols + c) * 2 + 1]];
+  const p00 = at(r0, c0);
+  const p10 = at(r0, c0 + 1);
+  const p01 = at(r0 + 1, c0);
+  const p11 = at(r0 + 1, c0 + 1);
+  return {
+    x: (p00[0] * (1 - tx) + p10[0] * tx) * (1 - ty) + (p01[0] * (1 - tx) + p11[0] * tx) * ty,
+    y: (p00[1] * (1 - tx) + p10[1] * tx) * (1 - ty) + (p01[1] * (1 - tx) + p11[1] * tx) * ty,
+  };
+}
+
+function townBandOf(worldZ) {
+  if (!Number.isFinite(worldZ)) return 1;
+  if (worldZ <= -3.5) return 0;
+  if (worldZ <= 3.0) return 1;
+  return 2;
+}
+
 export function createStrategy2d({
   stageEl,
   rootEl,
@@ -1212,6 +1265,16 @@ export function createStrategy2d({
   data = null,
 } = {}) {
   const bounds = MAP_BOUNDS;
+  // Board-space geometry the camera, layers and backdrop work in: MAP_BOUNDS (procedural), or the baked sandtable's picture.
+  const geom = { width: bounds.width, height: bounds.height };
+  let boardMeta = null;
+  let townsMeta = null;
+  let sandtable = false;
+  // 'pending' while board.json is fetched: an external picture is never drawn on the wrong geometry.
+  let boardState = params?.proceduralOnly ? 'v1' : 'pending';
+  let defaultCenter = { ...DEFAULT_CENTER };
+  const townImages = new Map();
+  const townAttempted = new Set();
   const initialSeason = (() => {
     if (params?.season && SEASONS.includes(params.season)) return params.season;
     const m = Number.isInteger(campaign?.month) ? campaign.month : 0;
@@ -1313,7 +1376,7 @@ export function createStrategy2d({
     const availW = externalUi ? Math.max(240, viewW - uiInsets.left - uiInsets.right - 16) : (viewW - 16);
     const bottomPad = externalUi ? (uiInsets.bottom ?? 0) : 0;
     const availH = Math.max(200, viewH - toolbarClearance() - bottomPad);
-    const base = Math.min(availW / bounds.width, availH / bounds.height);
+    const base = Math.min(availW / geom.width, availH / geom.height);
     return base * state.zoom;
   }
 
@@ -1348,8 +1411,8 @@ export function createStrategy2d({
   }
 
   function clampCamera() {
-    state.cx = clamp(state.cx, bounds.width * 0.06, bounds.width * 0.94);
-    state.cy = clamp(state.cy, bounds.height * 0.06, bounds.height * 0.94);
+    state.cx = clamp(state.cx, geom.width * 0.06, geom.width * 0.94);
+    state.cy = clamp(state.cy, geom.height * 0.06, geom.height * 0.94);
   }
 
   function syncBodySeason() {
@@ -1405,7 +1468,113 @@ export function createStrategy2d({
     attempt(0);
   }
 
+  function tryLoadTownAtlas(season) {
+    if (!sandtable || townAttempted.has(season) || typeof win?.Image !== 'function') return;
+    const file = boardMeta?.townsAtlas?.images?.[season];
+    if (!file) return;
+    townAttempted.add(season);
+    const img = new win.Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (state.destroyed || !(img.naturalWidth > 0)) return;
+      townImages.set(season, img);
+      if (state.season === season) render();
+    };
+    img.src = `assets/reboot/flat/${file}`;
+  }
+
+  function cityBoardPos(c) {
+    if (sandtable) {
+      const cc = boardMeta?.cityCoords?.[c.key];
+      if (Array.isArray(cc)) return { x: cc[0], y: cc[1], z: cc[2] };
+      const gp = projectOnGrid(boardMeta?.projectionGrid, c.lon, c.lat);
+      if (gp) return { x: gp.x, y: gp.y, z: -(c.lat - 31.5) };
+    }
+    const pos = projectLonLat(c.lon, c.lat, bounds);
+    return { x: pos.x, y: pos.y, z: -(c.lat - 31.5) };
+  }
+
+  function relayoutCities() {
+    for (const c of cities) {
+      const p = cityBoardPos(c);
+      c.bx = p.x;
+      c.by = p.y;
+      c.worldZ = p.z;
+    }
+    provinceCentroids = provinces.map((p) => {
+      const members = cities.filter((c) => c.province === p.id);
+      if (!members.length) return null;
+      const bx = members.reduce((s, c) => s + c.bx, 0) / members.length;
+      const by = members.reduce((s, c) => s + c.by, 0) / members.length;
+      return { id: p.id, key: p.key, bx, by };
+    }).filter(Boolean);
+  }
+
+  function applyBoardMeta(meta, towns) {
+    if (state.destroyed) return;
+    if (meta?.schema !== SANDTABLE_SCHEMA || !Array.isArray(meta.size)) {
+      boardState = 'v1';
+      render();
+      return;
+    }
+    boardMeta = meta;
+    townsMeta = towns && Array.isArray(towns.towns) ? towns : null;
+    sandtable = true;
+    boardState = 'v2';
+    geom.width = meta.size[0];
+    geom.height = meta.size[1];
+    // The board's centre, a touch north so the frame's deep south lip does not take the first view.
+    defaultCenter = { cx: geom.width * 0.5, cy: geom.height * 0.47 };
+    landMask = null;
+    const untouched = state.cx === DEFAULT_CENTER.cx && state.cy === DEFAULT_CENTER.cy;
+    if (untouched) {
+      state.cx = defaultCenter.cx;
+      state.cy = defaultCenter.cy;
+    } else {
+      const sx = geom.width / bounds.width;
+      const sy = geom.height / bounds.height;
+      state.cx *= sx;
+      state.cy *= sy;
+    }
+    if (cities.length) {
+      relayoutCities();
+      rebuildDynamicCaches();
+    }
+    clampCamera();
+    tryLoadTownAtlas(state.season);
+    render();
+  }
+
+  function loadBoardMeta() {
+    if (boardState !== 'pending') return;
+    Promise.resolve()
+      .then(() => Promise.all([
+        fetchJson('assets/reboot/flat/board.json'),
+        Promise.resolve().then(() => fetchJson('assets/reboot/flat/towns.json')).catch(() => null),
+      ]))
+      .then(([meta, towns]) => applyBoardMeta(meta, towns))
+      .catch(() => {
+        if (state.destroyed) return;
+        boardState = 'v1';
+        render();
+      });
+  }
+
   function rebuildDynamicCaches() {
+    if (sandtable) {
+      const mm = boardMeta?.landMask;
+      const gw = mm?.w ?? 160;
+      const gh = mm?.h ?? 128;
+      if (!landMask) landMask = decodeLandMask(mm);
+      const radiusScale = geom.width / bounds.width;
+      territoryCanvas = buildTerritoryLayer(cities, factionById, landMask, gw, gh, geom, doc, {
+        radiusScale,
+        interiorAlpha: 150,
+        borderAlpha: 230,
+      });
+      provinceCanvas = buildProvinceLayer(cities, landMask, gw, gh, geom, doc, { radiusScale });
+      return;
+    }
     const gw = 480;
     const gh = 360;
     if (!landMask) landMask = buildLandMask(gw, gh, bounds, doc);
@@ -1437,7 +1606,7 @@ export function createStrategy2d({
     provinceById = new Map(provinces.map((p) => [p.id, p]));
 
     cities = (rawCities ?? []).map((c) => {
-      const pos = projectLonLat(c.lon, c.lat, bounds);
+      const pos = cityBoardPos(c);
       const faction = campaignCityFaction.has(c.id)
         ? campaignCityFaction.get(c.id)
         : (Number.isInteger(c.faction) ? c.faction : (c.init?.faction ?? -1));
@@ -1449,6 +1618,7 @@ export function createStrategy2d({
         faction,
         bx: pos.x,
         by: pos.y,
+        worldZ: pos.z,
         roads: Array.isArray(c.roads) ? [...c.roads] : [],
       };
     });
@@ -1559,9 +1729,16 @@ export function createStrategy2d({
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Fill outer viewport with deep seasonal sea (zero ugly black bars on any aspect ratio)
-    ctx.fillStyle = pal.seaDeep;
+    // Fill outer viewport: the dark lacquered war-room table under the sandtable, else the procedural deep sea
+    ctx.fillStyle = boardState === 'v1' ? pal.seaDeep : (TABLE_BG[state.season] ?? TABLE_BG.spring);
     ctx.fillRect(0, 0, viewW, viewH);
+
+    if (boardState === 'pending') {
+      // board.json is on its way: never draw a picture or a town on the wrong geometry
+      computeCurrentVisibleLabels(ctx);
+      ctx.restore();
+      return;
+    }
 
     // Board-space transform
     const originX = viewCenterX() - state.cx * s;
@@ -1571,29 +1748,36 @@ export function createStrategy2d({
     ctx.translate(originX, originY);
     ctx.scale(s, s);
 
-    // 1. Seasonal terrain-only backdrop (external .webp if unpacked, else cached procedural canvas)
-    const ext = externalImages.get(state.season);
-    const backdrop = ext ?? getProceduralBackdrop(state.season);
+    // 1. Seasonal terrain-only backdrop (baked 3D sandtable picture, else cached procedural canvas)
+    const ext = externalImages.get(state.season)
+      ?? (sandtable ? SEASONS.map((sz) => externalImages.get(sz)).find(Boolean) : null);
+    const backdrop = ext ?? (sandtable ? null : getProceduralBackdrop(state.season));
     if (backdrop) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(backdrop, 0, 0, bounds.width, bounds.height);
-    } else {
+      ctx.drawImage(backdrop, 0, 0, geom.width, geom.height);
+    } else if (!sandtable) {
       renderProceduralTerrain(ctx, state.season, bounds, { doc });
     }
 
     // 2. Dynamic territory influence layer (arbitrary N factions)
     if (state.layers.territory && territoryCanvas) {
       ctx.save();
-      traceLandPath(ctx, bounds);
-      ctx.clip();
+      if (sandtable) {
+        // The owners' wash recolours the painted land (hue only), keeping its snow, rivers and woods: the classic look.
+        ctx.globalCompositeOperation = 'color';
+        ctx.globalAlpha = 0.6;
+      } else {
+        traceLandPath(ctx, bounds);
+        ctx.clip();
+      }
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(territoryCanvas, 0, 0, bounds.width, bounds.height);
+      ctx.drawImage(territoryCanvas, 0, 0, geom.width, geom.height);
       ctx.restore();
     }
 
-    // 3. Toggleable 13 Provinces boundary & subtle tint layer
-    if (state.layers.provinces && provinceCanvas) {
+    // 3. Toggleable 13 Provinces boundary & subtle tint layer (procedural map; the sandtable keeps province names only)
+    if (state.layers.provinces && provinceCanvas && !sandtable) {
       ctx.save();
       traceLandPath(ctx, bounds);
       ctx.clip();
@@ -1618,7 +1802,7 @@ export function createStrategy2d({
         const dy = cb.by - ca.by;
         const len = Math.hypot(dx, dy) || 1;
         const curveSign = ((edge.a * 7 + edge.b * 13) % 2 === 0 ? 1 : -1);
-        const curveAmt = Math.min(18, len * 0.09) * curveSign;
+        const curveAmt = Math.min(18 * (geom.width / bounds.width), len * 0.09) * curveSign;
         const qx = mx - (dy / len) * curveAmt;
         const qy = my + (dx / len) * curveAmt;
 
@@ -1642,8 +1826,17 @@ export function createStrategy2d({
           ctx.lineWidth = 1.4 / s;
           ctx.stroke();
           ctx.restore();
+        } else if (sandtable) {
+          // Post roads drawn on the sandtable as a soft parchment trail (the 3D board bakes no roads of its own)
+          ctx.strokeStyle = 'rgba(30, 20, 10, 0.34)';
+          ctx.lineWidth = (edge.isPassEdge ? 3.0 : 2.6) / s;
+          ctx.stroke();
+          ctx.strokeStyle = edge.isPassEdge ? 'rgba(250, 214, 150, 0.7)' : 'rgba(245, 224, 174, 0.62)';
+          ctx.lineWidth = (edge.isPassEdge ? 1.5 : 1.3) / s;
+          ctx.setLineDash(edge.isPassEdge ? [3 / s, 3 / s] : [6 / s, 4 / s]);
+          ctx.stroke();
+          ctx.setLineDash([]);
         } else {
-          // Standard post road
           ctx.strokeStyle = 'rgba(34, 24, 14, 0.52)';
           ctx.lineWidth = (edge.isPassEdge ? 3.2 : 2.6) / s;
           ctx.stroke();
@@ -1679,20 +1872,88 @@ export function createStrategy2d({
       ctx.restore();
     }
 
-    // 6. Cities & Passes distinct 2D iconography
+    // 6. Cities & Passes: the classic 3D-photographed town miniatures on the sandtable, else crisp 2D iconography
     computeCurrentVisibleLabels(ctx);
     const iconScale = clamp(Math.pow(state.zoom, 0.28), 0.88, 1.42);
+    const townAtlas = sandtable && townsMeta ? (townImages.get(state.season) ?? SEASONS.map((sz) => townImages.get(sz)).find(Boolean)) : null;
 
-    // Draw counties first, then major/pass, then capitals & selected on top
+    // Draw counties first, then major/pass, then capitals & selected on top; towns north to south so nearer roofs overlap
     const drawOrder = [...cities].sort((a, b) => {
+      if (townAtlas) return a.by - b.by || a.id - b.id;
       const rank = (c) => (c.id === selId ? 5 : c.tier === 'capital' ? 4 : c.isPass ? 3 : c.tier === 'major' ? 2 : 1);
       return rank(a) - rank(b) || a.id - b.id;
     });
 
+    const townScale = Math.max((geom.width / CLASSIC_BOARD_WIDTH) * 1.02 * s, 0.13);
+    const drawTown = (c, sp, color) => {
+      const tierIdx = Math.max(0, TOWN_TIERS.indexOf(c.isPass ? 'pass' : c.tier));
+      const band = townBandOf(c.worldZ);
+      const meta = townsMeta.towns.find((tm) => tm.tier === TOWN_TIERS[tierIdx] && tm.band === band) ?? townsMeta.towns[tierIdx];
+      const [cw, ch] = townsMeta.cell ?? [260, 230];
+      const [ax, ay] = townsMeta.anchor ?? [130, 135];
+      const k = townAtlas.naturalWidth / (cw * TOWN_TIERS.length);
+      const sel = c.id === selId;
+      const hov = c.id === state.hoveredCityId;
+      const reach = adjSet.has(c.id);
+      const rx = Math.max(9, (meta?.rx ?? 70) * townScale * 0.95);
+      const ry = Math.max(6, (meta?.ry ?? 58) * townScale * 0.95);
+
+      // Ground ring under the walls: selected gold seal, a dashed reachable road end, a soft hover glow
+      if (sel || hov || reach) {
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = sel ? 'rgba(255, 214, 112, 0.26)' : hov ? 'rgba(255, 240, 196, 0.2)' : 'rgba(255, 224, 130, 0.1)';
+        ctx.fill();
+        ctx.strokeStyle = sel ? '#ffe082' : 'rgba(255, 228, 158, 0.9)';
+        ctx.lineWidth = sel ? 2.4 : 1.6;
+        if (reach && !sel && !hov) ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(
+        townAtlas,
+        tierIdx * cw * k, band * ch * k, cw * k, ch * k,
+        sp.x - ax * townScale, sp.y - ay * townScale, cw * townScale, ch * townScale,
+      );
+
+      // The owner's banner on the town's north-east corner, as on the classic sandtable
+      if (c.faction >= 0) {
+        const [fx, fy] = meta?.flag ?? [50, -48];
+        const px = sp.x + fx * townScale;
+        const py = sp.y + fy * townScale;
+        const pole = Math.max(7, 30 * townScale);
+        const fw = Math.max(6, 24 * townScale);
+        const fh = Math.max(4, 15 * townScale);
+        ctx.strokeStyle = '#3a2a1a';
+        ctx.lineWidth = Math.max(1, 2.2 * townScale);
+        ctx.beginPath();
+        ctx.moveTo(px, py + pole);
+        ctx.lineTo(px, py - 1);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.quadraticCurveTo(px + fw * 0.55, py + fh * 0.15, px + fw, py + fh * 0.45);
+        ctx.lineTo(px, py + fh);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(16, 10, 6, 0.75)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    };
+
     for (const c of drawOrder) {
       const sp = cityScreenPos.get(c.id);
-      if (!sp || sp.x < -40 || sp.x > viewW + 40 || sp.y < -40 || sp.y > viewH + 40) continue;
+      if (!sp || sp.x < -60 || sp.x > viewW + 60 || sp.y < -60 || sp.y > viewH + 60) continue;
       const fac = factionById.get(c.faction);
+      if (townAtlas) {
+        drawTown(c, sp, fac?.color ?? '#7a7468');
+        continue;
+      }
       drawCityIcon(ctx, c, sp.x, sp.y, fac?.color ?? '#7a7468', {
         selected: c.id === selId,
         hovered: c.id === state.hoveredCityId,
@@ -1701,13 +1962,14 @@ export function createStrategy2d({
       });
     }
 
-    // 7. Zoom-tiered collision-avoiding labels with leader ticks (computed above)
-
+    // 7. Zoom-tiered collision-avoiding labels with leader ticks (computed above), classic .ctag plates
+    const playerFactionId = Number.isInteger(campaign?.player) ? campaign.player : null;
     for (const lb of visibleLabels) {
       const fac = factionById.get(lb.faction);
       const isSelected = lb.id === selId;
       const isHovered = lb.id === state.hoveredCityId;
       const isReachable = adjSet.has(lb.id);
+      const isMine = playerFactionId != null && lb.faction === playerFactionId;
 
       // Leader tick when displaced
       if (lb.leader) {
@@ -1719,34 +1981,52 @@ export function createStrategy2d({
         ctx.stroke();
       }
 
-      // Pill plate
+      // Plate: dark lacquer, the owner's colour along its foot
       drawRoundedRect(ctx, lb.left, lb.top, lb.width, lb.height, 3);
       ctx.fillStyle = isSelected
-        ? 'rgba(54, 34, 14, 0.94)'
-        : lb.isPass
-          ? 'rgba(34, 24, 16, 0.88)'
-          : 'rgba(18, 13, 9, 0.84)';
+        ? 'rgba(74, 50, 20, 0.95)'
+        : isHovered
+          ? 'rgba(58, 38, 16, 0.92)'
+          : 'rgba(18, 12, 8, 0.8)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 1.5;
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
 
-      ctx.strokeStyle = isSelected
-        ? '#ffe082'
-        : isHovered || isReachable
-          ? '#e8c47a'
-          : lb.tier === 'capital'
-            ? '#d9ae5a'
-            : lb.isPass
-              ? 'rgba(216, 166, 98, 0.78)'
-              : 'rgba(156, 128, 82, 0.55)';
-      ctx.lineWidth = isSelected || lb.tier === 'capital' ? 1.4 : 1;
-      ctx.stroke();
+      ctx.save();
+      drawRoundedRect(ctx, lb.left, lb.top, lb.width, lb.height, 3);
+      ctx.clip();
+      ctx.fillStyle = fac?.color ?? '#8a8070';
+      ctx.fillRect(lb.left, lb.bottom - 2.2, lb.width, 2.2);
+      ctx.restore();
 
-      // Faction ink color (high-contrast lifted color for owned cities, warm parchment for unowned)
+      if (isSelected || isHovered || isReachable || isMine || lb.tier === 'capital') {
+        drawRoundedRect(ctx, lb.left + 0.5, lb.top + 0.5, lb.width - 1, lb.height - 1, 3);
+        ctx.strokeStyle = isSelected
+          ? '#ffe890'
+          : isHovered || isReachable
+            ? 'rgba(255, 216, 144, 0.85)'
+            : isMine
+              ? 'rgba(255, 216, 144, 0.5)'
+              : 'rgba(216, 180, 106, 0.42)';
+        ctx.lineWidth = isSelected ? 1.6 : 1;
+        ctx.stroke();
+      }
+
+      // Name in the owner's lifted ink (warm parchment for unowned towns)
       const ink = fac ? tagInk(fac.color) : '#d8ccb8';
-      ctx.font = `${lb.tier === 'capital' || isSelected ? '700' : '600'} ${lb.fontSize}px "Noto Serif SC", "Songti SC", sans-serif`;
+      ctx.font = `${lb.tier === 'capital' || isSelected || isMine ? '700' : '600'} ${lb.fontSize}px "Noto Serif SC", "Songti SC", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = isSelected ? '#fff6d8' : ink;
-      ctx.fillText(lb.text, lb.x, lb.y + 0.5);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = 2;
+      ctx.fillText(lb.text, lb.x, lb.y - 0.5);
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
     }
 
     ctx.restore();
@@ -2237,6 +2517,7 @@ export function createStrategy2d({
     state.season = season;
     syncBodySeason();
     tryLoadExternalSeason(season);
+    tryLoadTownAtlas(season);
     renderToolbar();
     render();
   }
@@ -2267,8 +2548,8 @@ export function createStrategy2d({
 
   function resetView() {
     state.zoom = 1.0;
-    state.cx = DEFAULT_CENTER.cx;
-    state.cy = DEFAULT_CENTER.cy;
+    state.cx = defaultCenter.cx;
+    state.cy = defaultCenter.cy;
     clampCamera();
     refreshZoomReadout();
     render();
@@ -2416,6 +2697,7 @@ export function createStrategy2d({
     if (hudRoot?.parentNode) hudRoot.parentNode.removeChild(hudRoot);
     proceduralCache.clear();
     externalImages.clear();
+    townImages.clear();
     territoryCanvas = null;
     provinceCanvas = null;
     landMask = null;
@@ -2427,6 +2709,7 @@ export function createStrategy2d({
   resizeCanvas();
   renderToolbar();
   tryLoadExternalSeason(state.season);
+  loadBoardMeta();
 
   let ready;
   if (data) {

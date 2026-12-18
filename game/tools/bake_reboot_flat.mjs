@@ -15,7 +15,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
@@ -317,34 +317,36 @@ export async function bakeSandtable({
     );
   }
 
+  const seasons = only ? SEASONS.filter((s) => s === only) : [...SEASONS];
+  if (!seasons.length) {
+    throw new Error(`Unknown season "${only}". Expected one of: ${SEASONS.join(', ')}`);
+  }
+
   mkdirSync(destDir, { recursive: true });
   const workDir = mkdtempSync(join(tmpdir(), 'reboot-sandtable-bake-'));
   const deroadDir = join(workDir, 'deroaded');
+  const cleanDir = join(workDir, 'cleaned');
   const scratchDir = join(workDir, 'scratch');
   mkdirSync(deroadDir, { recursive: true });
+  mkdirSync(cleanDir, { recursive: true });
   mkdirSync(scratchDir, { recursive: true });
 
+  let server = null;
+  let browser = null;
   try {
-    // Step 1: Strip baked old roads from albedo/light textures into isolated deroadDir (never mutates classic assets).
+    // Step 1: Strip baked old roads and 31 old city earth pads from albedo, light, and vegetation mask (never mutates classic assets).
     runImagingPython([join(HERE, 'sandtable_deroad.py'), srcDir, deroadDir]);
 
-    // Step 2: Project deroaded terrain-only albedo/light/mask orthographically onto MAP_BOUNDS for each season
-    // (zero 3D city meshes, zero perspective skew, exact lon/lat alignment with strategy2d.js MAP_BOUNDS).
-    const seasons = only ? SEASONS.filter((s) => s === only) : [...SEASONS];
-    if (!seasons.length) {
-      throw new Error(`Unknown season "${only}". Expected one of: ${SEASONS.join(', ')}`);
-    }
-    const pyScript = `
+    const cleanScript = `
 import json, os, sys
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 Image.MAX_IMAGE_PIXELS = None
-deroad_dir, src_dir, dest_dir = sys.argv[1], sys.argv[2], sys.argv[3]
-bounds = json.loads(sys.argv[4])
-seasons = json.loads(sys.argv[5])
+deroad_dir, src_dir, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 board = json.load(open(os.path.join(src_dir, 'board.json')))
 albedo = Image.open(os.path.join(deroad_dir, 'albedo.webp')).convert('RGB')
 light = Image.open(os.path.join(deroad_dir, 'light.webp')).convert('RGB').resize(albedo.size, Image.Resampling.BILINEAR)
+mask_tex = Image.open(os.path.join(deroad_dir, 'mask.png')).convert('RGB').resize(albedo.size, Image.Resampling.BILINEAR)
 x0, x1, z0, z1 = board.get('box', [-12.6, 12.15, -11.5, 11.5])
 sw, sh = albedo.size
 
@@ -381,7 +383,6 @@ def inpaint_mask(im, mask_img, radii, grainy=True):
     out = a * (1.0 - soft) + np.clip(fill + grain * 0.75, 0, 255) * soft
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB')
 
-# Paint out the 31 baked classic city pads AND wider road footprints so reboot's 50 cities + 9 passes sit on clean terrain.
 M = Image.new('L', (sw, sh), 0)
 draw = ImageDraw.Draw(M)
 tier_pad = {'capital': 0.92, 'major': 0.72, 'county': 0.56}
@@ -392,126 +393,331 @@ for c in board.get('cities', []):
     rx = rad_w * sw / (x1 - x0)
     rz = rad_w * sh / (z1 - z0)
     draw.ellipse([cx - rx, cz - rz, cx + rx, cz + rz], fill=255)
-road_w = max(8, int(round(0.24 * sw / (x1 - x0))))
-for r in board.get('roads', []):
-    pts = np.array(r['p'], dtype=np.float64).reshape(-1, 3)
-    xy = [((px - x0) / (x1 - x0) * sw, (pz - z0) / (z1 - z0) * sh) for px, _, pz in pts]
-    draw.line(xy, fill=255, width=road_w, joint='curve')
-    for q in xy:
-        draw.ellipse([q[0] - road_w / 2, q[1] - road_w / 2, q[0] + road_w / 2, q[1] + road_w / 2], fill=255)
 
-clean_albedo = inpaint_mask(albedo, M, radii=(18, 42, 85), grainy=True)
-clean_light = inpaint_mask(light, M, radii=(24, 56, 100), grainy=False)
-
-# Compose clean relief lighting over clean terrain albedo
-lit = ImageChops.multiply(clean_albedo, clean_light)
-base_full = Image.blend(clean_albedo, lit, 0.45)
-base_full = ImageEnhance.Brightness(base_full).enhance(1.18)
-base_full = ImageEnhance.Contrast(base_full).enhance(1.04)
-
-# Softly blend sea areas from height.bin (two <u2 planes: sculpted heights over board['h'], then game heights over board['h0'])
-gnx, gnz = board.get('grid', [413, 346])
-sea_y = float(board.get('sea', 0.14))
-h_lo, h_hi = board.get('h', [0.0, 2.5])
-h_u16 = np.fromfile(os.path.join(src_dir, 'height.bin'), dtype='<u2')
-if h_u16.size >= gnx * gnz:
-    h_grid = h_lo + (h_u16[:gnx * gnz].reshape((gnz, gnx)).astype(np.float32) / 65535.0) * (h_hi - h_lo)
-    h_norm = np.clip((h_grid - h_lo) / max(float(h_hi - h_lo), 1e-4), 0.0, 1.0)
-    h_img = Image.fromarray((h_norm * 255.0).astype(np.uint8), 'L')
-    h_full = h_lo + (np.asarray(h_img.resize((sw, sh), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0) * (h_hi - h_lo)
-    sea_mask = np.clip((sea_y + 0.025 - h_full) / 0.04, 0.0, 1.0)
-else:
-    sea_mask = np.zeros((sh, sw), dtype=np.float32)
-
-# Exact affine projection matching strategy2d.js project(lon, lat) -> MAP_BOUNDS (0..width, 0..height)
-src_lon0, src_lon1 = x0 / 0.9 + 111.5, x1 / 0.9 + 111.5
-src_lat1, src_lat0 = 31.5 - z0, 31.5 - z1
-lon_min, lon_max = bounds['lonMin'], bounds['lonMax']
-lat_min, lat_max = bounds['latMin'], bounds['latMax']
-out_w, out_h = int(bounds['width']), int(bounds['height'])
-
-xs = (np.arange(out_w, dtype=np.float64) + 0.5) / out_w
-ys = (np.arange(out_h, dtype=np.float64) + 0.5) / out_h
-lons = lon_min + xs * (lon_max - lon_min)
-lats = lat_max - ys * (lat_max - lat_min)
-u_raw = (lons - src_lon0) / (src_lon1 - src_lon0) * (sw - 1)
-v_raw = (src_lat1 - lats) / (src_lat1 - src_lat0) * (sh - 1)
-u = np.clip(u_raw, 0, sw - 1)
-v = np.clip(v_raw, 0, sh - 1)
-
-def resample_arr(arr):
-    u0 = np.floor(u).astype(np.int32)
-    u1 = np.minimum(u0 + 1, sw - 1)
-    v0 = np.floor(v).astype(np.int32)
-    v1 = np.minimum(v0 + 1, sh - 1)
-    du = (u - u0).astype(np.float32)[None, :, None] if arr.ndim == 3 else (u - u0).astype(np.float32)[None, :]
-    dv = (v - v0).astype(np.float32)[:, None, None] if arr.ndim == 3 else (v - v0).astype(np.float32)[:, None]
-    c00 = arr[v0[:, None], u0[None, :]]
-    c10 = arr[v0[:, None], u1[None, :]]
-    c01 = arr[v1[:, None], u0[None, :]]
-    c11 = arr[v1[:, None], u1[None, :]]
-    return (c00 * (1 - du) + c10 * du) * (1 - dv) + (c01 * (1 - du) + c11 * du) * dv
-
-rgb = resample_arr(np.asarray(base_full, dtype=np.float32))
-sea_out = resample_arr(sea_mask)
-# Softly blur sea_out for seamless coastline/border blending (eliminates sharp rectangular margin seam near Liaodong).
-sea_soft = np.asarray(
-    Image.fromarray(np.clip(sea_out * 255.0, 0, 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(18)),
-    dtype=np.float32,
-) / 255.0
-
-# Smoothly feather outside-box margins (avoiding edge-pixel stretch streaks)
-in_u = np.clip(np.minimum(u_raw / 36.0, (sw - 1 - u_raw) / 36.0), 0.0, 1.0)[None, :]
-in_v = np.clip(np.minimum(v_raw / 36.0, (sh - 1 - v_raw) / 36.0), 0.0, 1.0)[:, None]
-inside_w = (in_u * in_v)[..., None]
-
-# Latitude snow gradient for winter northern plains & highlands (visual seasonal distinction)
-lat_grid = lats[:, None].astype(np.float32)
-winter_snow_k = np.clip((lat_grid - 32.5) / 9.5, 0.0, 1.0) * (1.0 - sea_out) * 0.42
-winter_snow_col = np.array([218, 224, 232], dtype=np.float32)[None, None, :]
-
-# Subtle cartographic paper tinting per season (desaturated slightly so dynamic 50 cities/roads/labels pop cleanly)
-season_cfg = {
-    'spring': {'tint': (0.98, 1.04, 0.94), 'sat': 0.80, 'sea': np.array([29, 50, 62], dtype=np.float32), 'margin': np.array([58, 66, 50], dtype=np.float32)},
-    'summer': {'tint': (0.91, 1.07, 0.90), 'sat': 0.84, 'sea': np.array([24, 46, 59], dtype=np.float32), 'margin': np.array([50, 63, 46], dtype=np.float32)},
-    'autumn': {'tint': (1.13, 0.96, 0.80), 'sat': 0.80, 'sea': np.array([28, 46, 56], dtype=np.float32), 'margin': np.array([76, 63, 46], dtype=np.float32)},
-    'winter': {'tint': (0.95, 0.98, 1.06), 'sat': 0.50, 'sea': np.array([25, 41, 53], dtype=np.float32), 'margin': np.array([86, 92, 96], dtype=np.float32)},
-}
-
-for sz in seasons:
-    cfg = season_cfg[sz]
-    sea_k = sea_out[..., None]
-    sea_border_k = sea_soft[..., None]
-    land_toned = rgb * np.array(cfg['tint'], dtype=np.float32)[None, None, :]
-    lum = (0.299 * land_toned[..., 0] + 0.587 * land_toned[..., 1] + 0.114 * land_toned[..., 2])[..., None]
-    land_toned = lum + (land_toned - lum) * cfg['sat']
-    if sz == 'winter':
-        sk = winter_snow_k[..., None]
-        land_toned = land_toned * (1.0 - sk) + winter_snow_col * sk
-    margin_col = cfg['margin'][None, None, :] * (1.0 - sea_border_k) + cfg['sea'][None, None, :] * sea_border_k
-    composed = land_toned * (1.0 - sea_k * 0.85) + cfg['sea'][None, None, :] * (sea_k * 0.85)
-    composed = composed * inside_w + margin_col * (1.0 - inside_w)
-    out = Image.fromarray(np.clip(composed, 0, 255).astype(np.uint8), 'RGB')
-    out.save(os.path.join(dest_dir, f'{sz}.webp'), 'WEBP', quality=86, method=6)
+inpaint_mask(albedo, M, radii=(18, 42, 85), grainy=True).save(os.path.join(out_dir, 'albedo.webp'), quality=90, method=6)
+inpaint_mask(light, M, radii=(24, 56, 100), grainy=False).save(os.path.join(out_dir, 'light.webp'), quality=92, method=6)
+mk = inpaint_mask(mask_tex, M, radii=(16, 36, 72), grainy=False).convert('RGBA')
+mk.putalpha(255)
+mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
 `;
-    runImagingPython(['-c', pyScript, deroadDir, srcDir, destDir, JSON.stringify(MAP_BOUNDS), JSON.stringify(seasons)]);
+    runImagingPython(['-c', cleanScript, deroadDir, srcDir, cleanDir]);
+
+    // Step 2: Photograph the classic 3D HD-2D sandtable through headless Chrome with cleaned terrain textures and classic city meshes hidden.
+    const rebootCities = JSON.parse(readFileSync(join(GAME_DIR, 'data', 'reboot', 'cities.json'), 'utf8'));
+    const FRAME = [2600, 2130];
+    const PAD = 8;
+    const SEASON_MONTHS = { spring: 1, summer: 3, autumn: 8, winter: 10 };
+
+    const port = await new Promise((res, rej) => {
+      const s = createServer().once('error', rej).listen(0, '127.0.0.1', () => {
+        const { port: p } = s.address();
+        s.close(() => res(p));
+      });
+    });
+    const url = `http://127.0.0.1:${port}/game/?ruleset=classic&mute`;
+    server = spawn(process.env.PYTHON || 'python3', ['game/tools/serve.py', String(port)], {
+      cwd: ROOT_DIR,
+      stdio: 'ignore',
+    });
+
+    for (let i = 0; ; i++) {
+      try { if ((await fetch(url)).ok) break; } catch {}
+      if (i > 100) throw new Error('dev server failed to start for sandtable bake');
+      await new Promise((r) => setTimeout(r, 100));
+    }
+
+    // headless.mjs throws at import time when Playwright lives only in the npx cache: fall back to resolvePlaywright().
+    let headlessMod = null;
+    try { headlessMod = await import('./headless.mjs'); } catch {}
+    try {
+      if (!headlessMod) throw new Error('headless.mjs unavailable');
+      browser = await headlessMod.launchChrome(url, ['--disable-gpu-watchdog']);
+    } catch {
+      const pwFound = resolvePlaywright();
+      if (!pwFound) throw new Error('Playwright is required for sandtable Chromium photograph');
+      const execPath = resolveChromiumExecutable();
+      const angle = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
+      const offline = headlessMod?.offlineArgs
+        ? headlessMod.offlineArgs(url)
+        : ['--no-pings', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'];
+      browser = await pwFound.pw.chromium.launch({
+        headless: true,
+        executablePath: execPath || undefined,
+        args: ['--mute-audio', ...angle, '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', ...offline],
+      });
+    }
+
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await context.route(/\/assets\/ai\/sandtable\/board\/(albedo\.webp|light\.webp|mask\.png)(\?.*)?$/, async (route) => {
+      const u = route.request().url();
+      const fname = u.includes('albedo.webp') ? 'albedo.webp' : u.includes('light.webp') ? 'light.webp' : 'mask.png';
+      const ctype = fname.endsWith('.png') ? 'image/png' : 'image/webp';
+      await route.fulfill({ status: 200, contentType: ctype, body: readFileSync(join(cleanDir, fname)) });
+    });
+
+    const page = await context.newPage();
+    page.on('pageerror', (err) => console.error('bake page error:', err.message));
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__game?.debug && window.__game?.strategy, null, { timeout: 120000 });
+
+    const ssChosen = await page.evaluate(([W, H, targetSs]) => {
+      const { strategy, debug: { renderer, post, show } } = window.__game;
+      show('strategy');
+      renderer.setAnimationLoop(null);
+      renderer.domElement.addEventListener('webglcontextlost', () => { window.__contextLost = true; });
+      post.setQuality({ ao: 'auto', msaa: false });
+      renderer.setPixelRatio(1);
+
+      let activeSs = targetSs;
+      for (const candidateSs of [targetSs, 1.25, 1.0]) {
+        const sw = Math.round(W * candidateSs);
+        const sh = Math.round(H * candidateSs);
+        renderer.setSize(sw, sh, false);
+        post.setSize(sw, sh);
+        const gl = renderer.getContext();
+        if (gl && gl.drawingBufferWidth === sw && gl.drawingBufferHeight === sh) {
+          activeSs = candidateSs;
+          break;
+        }
+      }
+      post.setProfile('strategy');
+      post.setDof({ strength: 0, band: 1 });
+      post.setFocus(60);
+      const gradePass = post.composer.passes.find((p) => p.uniforms?.vignette);
+      if (gradePass?.uniforms) {
+        gradePass.uniforms.vignette.value = 0;
+        gradePass.uniforms.grain.value = 0;
+      }
+      renderer.localClippingEnabled = true;
+
+      const SW = Math.round(W * activeSs);
+      const SH = Math.round(H * activeSs);
+      const copy = () => {
+        const c = new OffscreenCanvas(SW, SH);
+        c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+        return c;
+      };
+
+      const hideClassicCities = () => {
+        const cityMats = new Set();
+        for (const tier of ['capital', 'major', 'county', 'pass']) {
+          for (const item of (strategy.world.cityModel?.(tier) ?? [])) {
+            if (item?.mat) cityMats.add(item.mat);
+          }
+        }
+        const cityPositions = (strategy.world.cities ?? []).map((c) => c.pos);
+        for (const obj of strategy.scene.children) {
+          if (obj.isMesh && cityMats.has(obj.material)) {
+            obj.visible = false;
+            continue;
+          }
+          if (obj.isMesh && !obj.isInstancedMesh && obj.material?.isMeshStandardMaterial
+            && !obj.material.map && obj.material.color?.getHex?.() === 0x4a3826) {
+            obj.visible = false;
+            continue;
+          }
+          if (obj.isGroup && cityPositions.some((p) => p && Math.hypot(obj.position.x - p.x, obj.position.z - p.z) < 0.08)) {
+            obj.visible = false;
+          }
+        }
+      };
+
+      let mask = null;
+      let crop = null;
+      const makeMask = () => {
+        const plain = (clear) => {
+          renderer.setRenderTarget(null);
+          renderer.setClearColor(clear, 1);
+          renderer.render(strategy.scene, strategy.camera);
+          return copy();
+        };
+        mask = plain(0);
+        const on = plain(0xffffff);
+        const g = mask.getContext('2d');
+        const im = g.getImageData(0, 0, SW, SH);
+        const d = im.data;
+        const e = on.getContext('2d').getImageData(0, 0, SW, SH).data;
+        let x0 = SW, y0 = SH, x1 = -1, y1 = -1;
+        for (let y = 0, i = 0; y < SH; y++) {
+          for (let x = 0; x < SW; x++, i += 4) {
+            const a = d[i] === e[i] ? 255 : 0;
+            d[i + 3] = a;
+            if (a) {
+              if (x < x0) x0 = x;
+              if (x >= x1) x1 = x + 1;
+              if (y < y0) y0 = y;
+              if (y >= y1) y1 = y + 1;
+            }
+          }
+        }
+        g.putImageData(im, 0, 0);
+        if (x0 === 0 || y0 === 0 || x1 === SW || y1 === SH) {
+          throw new Error('the sandtable board does not fit inside bake frame');
+        }
+        const X0 = Math.max(0, Math.floor(x0 / activeSs) - 8);
+        const Y0 = Math.max(0, Math.floor(y0 / activeSs) - 8);
+        crop = {
+          x: X0,
+          y: Y0,
+          w: Math.min(W, Math.ceil(x1 / activeSs) + 8) - X0,
+          h: Math.min(H, Math.ceil(y1 / activeSs) + 8) - Y0,
+          x0: x0 / activeSs - X0,
+          y0: y0 / activeSs - Y0,
+          x1: x1 / activeSs - X0,
+          y1: y1 / activeSs - Y0,
+        };
+      };
+
+      window.__shootReboot = async ({ month, cities, bounds }) => {
+        const view = strategy.bakeView({ month, size: [W, H] });
+        hideClassicCities();
+        if (!mask) makeMask();
+
+        renderer.setClearColor('#1a0c06', 1);
+        post.render();
+        const cut = copy();
+        const cg = cut.getContext('2d');
+        cg.globalCompositeOperation = 'destination-in';
+        cg.drawImage(mask, 0, 0);
+
+        const pic = new OffscreenCanvas(crop.w, crop.h);
+        const pg = pic.getContext('2d');
+        pg.imageSmoothingQuality = 'high';
+        pg.drawImage(cut, crop.x * activeSs, crop.y * activeSs, crop.w * activeSs, crop.h * activeSs, 0, 0, crop.w, crop.h);
+        const png = await new Promise(async (res) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result.split(',')[1]);
+          r.readAsDataURL(await pic.convertToBlob({ type: 'image/png' }));
+        });
+
+        const round1 = (v) => Math.round(v * 10) / 10;
+        const toX = (lon) => (lon - 111.5) * 0.9;
+        const toZ = (lat) => -(lat - 31.5);
+
+        const cityCoords = {};
+        for (const c of cities) {
+          const wx = toX(c.lon);
+          const wz = toZ(c.lat);
+          const wy = Math.max(0.14, strategy.world.heightAt(wx, wz));
+          const [px, py] = view.project(wx, wy, wz);
+          cityCoords[c.key] = [round1(px - crop.x), round1(py - crop.y), round1(wz)];
+        }
+
+        const cols = 33;
+        const rows = 27;
+        const gridPts = [];
+        for (let r = 0; r < rows; r++) {
+          const lat = bounds.latMax - (r / (rows - 1)) * (bounds.latMax - bounds.latMin);
+          for (let col = 0; col < cols; col++) {
+            const lon = bounds.lonMin + (col / (cols - 1)) * (bounds.lonMax - bounds.lonMin);
+            const wx = toX(lon);
+            const wz = toZ(lat);
+            const wy = Math.max(0.14, strategy.world.heightAt(wx, wz));
+            const [px, py] = view.project(wx, wy, wz);
+            gridPts.push(round1(px - crop.x), round1(py - crop.y));
+          }
+        }
+
+        const lw = 160;
+        const lh = 128;
+        const rle = [];
+        let curVal = -1;
+        let curRun = 0;
+        for (let j = 0; j < lh; j++) {
+          const py = crop.y + ((j + 0.5) / lh) * crop.h;
+          for (let i = 0; i < lw; i++) {
+            const px = crop.x + ((i + 0.5) / lw) * crop.w;
+            const val = view.tintAt(px, py).land ? 1 : 0;
+            if (val === curVal) {
+              curRun++;
+            } else {
+              if (curRun > 0) rle.push(curVal, curRun);
+              curVal = val;
+              curRun = 1;
+            }
+          }
+        }
+        if (curRun > 0) rle.push(curVal, curRun);
+
+        return {
+          png,
+          lost: Boolean(window.__contextLost),
+          meta: {
+            size: [crop.w, crop.h],
+            bounds: { ...bounds, x0: round1(crop.x0), y0: round1(crop.y0), x1: round1(crop.x1), y1: round1(crop.y1) },
+            cityCoords,
+            projectionGrid: {
+              cols,
+              rows,
+              lonMin: bounds.lonMin,
+              lonMax: bounds.lonMax,
+              latMin: bounds.latMin,
+              latMax: bounds.latMax,
+              pts: gridPts,
+            },
+            landMask: { w: lw, h: lh, rle },
+          },
+        };
+      };
+
+      return activeSs;
+    }, [...FRAME, ss]);
+
+    let latestMeta = null;
+    for (const season of seasons) {
+      const t0 = Date.now();
+      const res = await page.evaluate(
+        (payload) => window.__shootReboot(payload),
+        { month: SEASON_MONTHS[season], cities: rebootCities, bounds: MAP_BOUNDS },
+      );
+      if (res.lost) throw new Error(`WebGL context lost during ${season} photograph (ss=${ssChosen})`);
+      latestMeta = res.meta;
+      const pngPath = join(scratchDir, `${season}.png`);
+      const webpPath = join(destDir, `${season}.webp`);
+      writeFileSync(pngPath, Buffer.from(res.png, 'base64'));
+      execFileSync('cwebp', ['-quiet', '-q', '84', '-m', '6', '-alpha_q', '100', pngPath, '-o', webpPath]);
+      console.log(`baked ${season} sandtable (${res.meta.size.join('x')}, ss=${ssChosen}) in ${Date.now() - t0} ms`);
+    }
+
+    // Copy pre-rendered 3D city miniature atlases from classic flat pack into isolated reboot directory
+    const townsMetaSrc = join(CLASSIC_FLAT_DIR, 'towns.json');
+    if (isRealAssetFile(townsMetaSrc)) {
+      copyFileSync(townsMetaSrc, join(destDir, 'towns.json'));
+    }
+    const townsAtlasImages = {};
+    for (const sz of SEASONS) {
+      const srcTown = join(CLASSIC_FLAT_DIR, `towns-${sz}.webp`);
+      if (isRealAssetFile(srcTown)) {
+        copyFileSync(srcTown, join(destDir, `towns-${sz}.webp`));
+        townsAtlasImages[sz] = `towns-${sz}.webp`;
+      }
+    }
 
     const boardPath = join(destDir, 'board.json');
     const terrainBoard = {
-      schema: 'reboot-flat-board/v1',
+      schema: 'reboot-flat-board/v2',
       ruleset: 'reboot',
       mode: 'sandtable',
       terrainOnly: true,
       bakedCities: false,
       bakedRoads: false,
-      size: [MAP_BOUNDS.width, MAP_BOUNDS.height],
-      bounds: { ...MAP_BOUNDS },
+      size: latestMeta.size,
+      bounds: latestMeta.bounds,
       seasons,
       images: Object.fromEntries(seasons.map((s) => [s, `${s}.webp`])),
+      townsAtlas: {
+        meta: 'towns.json',
+        images: townsAtlasImages,
+      },
+      cityCoords: latestMeta.cityCoords,
+      projectionGrid: latestMeta.projectionGrid,
+      landMask: latestMeta.landMask,
     };
-    writeFileSync(boardPath, `${JSON.stringify(terrainBoard, null, 2)}\n`, 'utf8');
+    writeFileSync(boardPath, `${JSON.stringify(terrainBoard)}\n`, 'utf8');
     return { destDir, boardPath, meta: terrainBoard };
   } finally {
+    await browser?.close().catch(() => {});
+    server?.kill?.();
     rmSync(workDir, { recursive: true, force: true });
   }
 }

@@ -21,6 +21,7 @@ import {
   factionName,
   createToastHost,
   createModalManager,
+  registerOfficerPortraits,
 } from './dom.js';
 import { openOfficerDetailModal } from './officer_modal.js';
 import { openRosterModal } from './roster_modal.js';
@@ -391,17 +392,24 @@ export function createStrategyUi({
       h(doc, 'span', { class: 'rb-date-chip', 'data-date-readout': 'true' },
         t('reboot_ui.date_ym', { year: g?.year ?? 189, month: (g?.month ?? 0) + 1 }),
       ),
-      h(doc, 'span', { class: 'rb-pill rb-desktop-only' }, t(`reboot_map2d.season_${seasonKey}`)),
+      h(doc, 'span', {
+        class: `rb-season-chip s${Math.max(0, SEASONS.indexOf(seasonKey))} rb-desktop-only`,
+        'data-season-chip': seasonKey,
+      }, t(`reboot_map2d.season_${seasonKey}`)),
       pFac ? h(doc, 'span', { class: 'rb-faction-badge' },
         h(doc, 'span', { class: 'rb-dot', style: { background: pFac.color } }),
         h(doc, 'span', {}, factionName(pFac)),
         h(doc, 'span', { class: 'rb-pill rb-desktop-only' }, t('reboot_ui.city_pass_counts', { formal: formalCount, passes: passCount })),
       ) : null,
       h(doc, 'span', {
-        class: 'rb-pill is-gold',
+        class: 'rb-pill is-gold rb-books-pill',
         'data-books-pill': `${pFac?.strategicBooks ?? 0}/${pFac?.strategicBooksMax ?? 0}`,
         title: t('reboot_ui.books_title'),
-      }, t('reboot_ui.books_label', { cur: pFac?.strategicBooks ?? 0, max: pFac?.strategicBooksMax ?? 0 })),
+      },
+      h(doc, 'span', { class: 'rb-books', 'aria-hidden': 'true' },
+        ...Array.from({ length: Math.min(12, Math.max(0, pFac?.strategicBooksMax ?? 0)) }, (_, i) =>
+          h(doc, 'i', { class: i < (pFac?.strategicBooks ?? 0) ? 'is-lit' : '' }))),
+      h(doc, 'span', {}, t('reboot_ui.books_label', { cur: pFac?.strategicBooks ?? 0, max: pFac?.strategicBooksMax ?? 0 }))),
     ));
 
     topbar.appendChild(h(doc, 'div', { class: 'rb-topbar-totals' },
@@ -657,6 +665,7 @@ export function createStrategyWorkspace({
   params = {},
   data = null,
 } = {}) {
+  registerOfficerPortraits(data?.officers);
   const mapView = createStrategy2d({
     stageEl,
     rootEl,

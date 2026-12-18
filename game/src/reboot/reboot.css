@@ -51,10 +51,11 @@
   background: var(--panel, rgba(22, 15, 10, 0.92));
   border: 1px solid var(--gold2, #8a6a34);
   box-shadow:
-    inset 0 0 0 2px var(--lacquer, #1a120c),
-    inset 0 0 0 3px var(--rule, #5a4428),
-    0 8px 28px rgba(0, 0, 0, 0.55);
-  border-radius: 6px;
+    inset 0 0 0 3px var(--lacquer, #1a120c),
+    inset 0 0 0 4px var(--rule, #5a4428),
+    0 6px 24px rgba(0, 0, 0, 0.66);
+  border-radius: 4px;
+  backdrop-filter: blur(3px);
 }
 
 body.season-turning .rb-surface,
@@ -70,24 +71,30 @@ body.season-turning .rb-map-controls {
   justify-content: center;
   gap: 5px;
   min-height: 30px;
-  padding: 5px 10px;
-  border-radius: 4px;
+  padding: 5px 11px;
+  border-radius: 3px;
   border: 1px solid var(--gold2, #8a6a34);
-  background: rgba(20, 14, 9, 0.9);
+  background: linear-gradient(var(--btn-a, #3a2a1a), var(--btn-b, #24180f));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.53);
   color: var(--ink, #f3e9d2);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.06em;
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .rb-btn:hover:not(:disabled) {
-  background: var(--btn-on, #5a3a1c);
+  background: linear-gradient(var(--btn-hi-a, #4c3820), var(--btn-hi-b, #2c1e12));
   border-color: var(--gold, #d8b46a);
-  color: #fff6dc;
+  color: #fff4d8;
+}
+
+.rb-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .rb-btn:focus-visible,
@@ -104,27 +111,27 @@ body.season-turning .rb-map-controls {
 
 .rb-btn.is-active,
 .rb-btn.on {
-  background: var(--btn-on, #5a3a1c);
-  border-color: var(--gold, #d8b46a);
-  color: #fff4d2;
+  background: linear-gradient(var(--btn-on, #5a3a1c), var(--btn-hi-b, #2c1e12));
+  border-color: #ffd890;
+  color: #fff4d8;
 }
 
 .rb-btn.is-primary {
-  background: linear-gradient(180deg, #876326, #5d4015);
-  border-color: var(--gold, #d8b46a);
+  background: linear-gradient(180deg, #8c6527, #5a3c14);
+  border-color: #e9c27a;
   color: #fff7dc;
 }
 
 .rb-btn.is-crimson {
-  background: linear-gradient(180deg, var(--rb-crimson-hi), var(--rb-crimson));
-  border-color: #df826f;
+  background: linear-gradient(#8a2c1e, #5a1a10);
+  border-color: #e0a060;
   color: #fff5ee;
   font-weight: 700;
 }
 
 .rb-btn.is-crimson:hover:not(:disabled) {
-  background: linear-gradient(180deg, #d14539, #ae3228);
-  border-color: #ffd3c7;
+  background: linear-gradient(#a8382a, #6a2014);
+  border-color: #ffd3a8;
 }
 
 .rb-btn.is-sm {
@@ -1219,6 +1226,228 @@ body.season-turning .rb-map-controls {
   display: none;
 }
 
+/* ---------- 6b. Classic lacquer-gold skin (the 1992 HUD of src/ui.css, carried into the Reboot panels) ---------- */
+
+.rb-date-chip {
+  font-family: var(--brush, var(--serif));
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 rgba(74, 20, 8, 0.85);
+}
+
+.rb-season-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  color: #1a1009;
+  background: #f4b4c4;
+}
+
+.rb-season-chip.s1 { background: #9ad46a; }
+.rb-season-chip.s2 { background: #f0a848; }
+.rb-season-chip.s3 { background: #dce8f4; }
+
+.rb-books-pill {
+  gap: 6px;
+}
+
+.rb-books {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.rb-books i {
+  width: 6px;
+  height: 12px;
+  border-radius: 1px;
+  background: #3a2c1e;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.rb-books i.is-lit {
+  background: linear-gradient(#f2d48c, #a8803c);
+}
+
+.rb-faction-badge {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.rb-drawer-title {
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 rgba(74, 20, 8, 0.8);
+}
+
+.rb-modal-title {
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 rgba(74, 20, 8, 0.8);
+}
+
+.rb-drawer-head {
+  border-bottom-color: rgb(var(--rule-rgb, 90 68 40) / 0.5);
+}
+
+.rb-gov-card {
+  border: 0;
+  border-bottom: 1px solid rgb(var(--rule-rgb, 90 68 40) / 0.4);
+  border-radius: 0;
+  background: transparent;
+  padding: 2px 0 8px;
+  font-size: 13px;
+}
+
+/* The city's figures as the classic panel's 3-column stats: label left, value right, no boxes */
+.rb-econ-grid {
+  gap: 2px 14px;
+}
+
+.rb-kv-box {
+  padding: 3px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+}
+
+.rb-kv-box strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-sec-label {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.rb-dim-row {
+  font-size: 12px;
+}
+
+/* Officers as the classic roster rows (.citypanel .off): bust, name over office, troops on the right */
+.rb-officer-chip.has-avatar {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.rb-officer-chip.has-avatar:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.rb-off-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.rb-off-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rb-off-sub {
+  font-size: 11px;
+  color: var(--gold, #d8b46a);
+}
+
+.rb-off-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-off-troops {
+  font-size: 12px;
+  color: var(--dim, #b9aa8c);
+}
+
+.rb-avatar {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  border: 1px solid var(--rule, #5a4428);
+}
+
+.rb-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  background: transparent;
+}
+
+.rb-avatar.is-sm {
+  width: 32px;
+  height: 38px;
+  font-size: 15px;
+}
+
+.rb-avatar.is-xs {
+  width: 24px;
+  height: 28px;
+  font-size: 12px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.rb-avatar.is-portrait {
+  width: 84px;
+  height: 110px;
+  border: 1px solid var(--gold2, #8a6a34);
+  box-shadow: inset 0 0 0 2px var(--lacquer, #1a120c), 0 4px 14px rgba(0, 0, 0, 0.6);
+  font-size: 34px;
+}
+
+.rb-avatar.is-portrait .rb-avatar-img {
+  object-position: 50% 8%;
+}
+
+.rb-td-name {
+  white-space: nowrap;
+}
+
+.rb-tab {
+  border-radius: 3px;
+  background: linear-gradient(var(--btn-a, #3a2a1a), var(--btn-b, #24180f));
+  letter-spacing: 0.06em;
+}
+
+.rb-tab.is-active {
+  background: linear-gradient(var(--btn-on, #5a3a1c), var(--btn-hi-b, #2c1e12));
+  border-color: #ffd890;
+  color: #fff4d8;
+}
+
+.rb-modal {
+  border-radius: 4px;
+}
+
 /* ---------- 7. Mobile & Touch Responsive Contract (Mandatory Landscape · body.phone) ---------- */
 
 @media (max-width: 720px) {
@@ -1545,6 +1774,36 @@ body.phone .rb-map-controls {
 
 body.phone .rb-map-controls.is-open {
   display: flex;
+}
+
+body.phone .rb-surface {
+  backdrop-filter: none;
+}
+
+body.phone .rb-books,
+body.phone .rb-season-chip {
+  display: none;
+}
+
+body.phone .rb-date-chip {
+  font-size: 16px;
+}
+
+body.phone .rb-drawer-title {
+  font-size: 20px;
+}
+
+body.phone .rb-modal-title {
+  font-size: 20px;
+}
+
+body.phone .rb-avatar.is-portrait {
+  width: 60px;
+  height: 78px;
+}
+
+body.phone .rb-officer-chip.has-avatar {
+  min-width: 0;
 }
 
 body.phone .rb-modal-backdrop {

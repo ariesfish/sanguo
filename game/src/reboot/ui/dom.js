@@ -187,16 +187,51 @@ export function healthToneClass(health) {
   return 'is-good';
 }
 
-export function officerAvatar(doc, g, officer) {
+// Painted art for every officer: data/reboot/officers.json portraitKey "portrait_N" names assets/ai/portraits/N.webp
+// (the whole gongbi figure) and assets/ai/faces/N-calm.webp (the bust). A live campaign's officers drop the key, so the
+// workspace registers the data table once (registerOfficerPortraits).
+const portraitIdByKey = new Map();
+
+export function registerOfficerPortraits(officers) {
+  for (const o of officers ?? []) {
+    const m = /^portrait_(\d+)$/.exec(String(o?.portraitKey ?? ''));
+    if (o?.key && m) portraitIdByKey.set(o.key, Number(m[1]));
+  }
+}
+
+export function officerPortraitId(officer) {
+  const m = /^portrait_(\d+)$/.exec(String(officer?.portraitKey ?? ''));
+  if (m) return Number(m[1]);
+  if (officer?.key && portraitIdByKey.has(officer.key)) return portraitIdByKey.get(officer.key);
+  if (Number.isInteger(officer?.legacyId)) return officer.legacyId;
+  return null;
+}
+
+export function officerPortraitUrl(officer, kind = 'face') {
+  const id = officerPortraitId(officer);
+  if (id == null) return null;
+  return kind === 'portrait' ? `assets/ai/portraits/${id}.webp` : `assets/ai/faces/${id}-calm.webp`;
+}
+
+export function officerAvatar(doc, g, officer, { variant = 'face', size = 'md' } = {}) {
   const label = officerName(officer);
   const glyph = [...label.trim()][0] ?? '?';
   const fac = getFactionById(g, officer?.faction);
   const bg = fac?.color ?? '#4e473c';
-  return h(doc, 'span', {
-    class: 'rb-avatar',
+  const cls = `rb-avatar${variant === 'portrait' ? ' is-portrait' : ''}${size !== 'md' ? ` is-${size}` : ''}`;
+  const box = h(doc, 'span', {
+    class: cls,
     style: { background: `radial-gradient(circle at 35% 30%, ${bg}, #1a120c 92%)` },
     'aria-hidden': 'true',
-  }, glyph);
+  }, h(doc, 'span', { class: 'rb-avatar-glyph' }, glyph));
+  const src = officerPortraitUrl(officer, variant === 'portrait' ? 'portrait' : 'face');
+  if (src) {
+    const img = h(doc, 'img', { class: 'rb-avatar-img', src, alt: '', decoding: 'async' });
+    // A missing picture leaves the initial in the owner's colour, never a broken-image box.
+    img.addEventListener?.('error', () => { img.parentNode?.removeChild?.(img); });
+    box.appendChild(img);
+  }
+  return box;
 }
 
 export function formatCoreError(res) {

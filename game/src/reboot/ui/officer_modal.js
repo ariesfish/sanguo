@@ -107,7 +107,7 @@ export function openOfficerDetailModal({
       const hTone = healthToneClass(health);
 
       const hero = h(doc, 'div', { class: 'rb-officer-hero', 'data-officer-modal': String(officer.id), 'data-officer-key': officer.key },
-        officerAvatar(doc, g, officer),
+        officerAvatar(doc, g, officer, { variant: 'portrait' }),
         h(doc, 'div', {},
           h(doc, 'h2', { class: 'rb-modal-title' }, officerName(officer)),
           h(doc, 'div', { class: 'rb-modal-sub' },

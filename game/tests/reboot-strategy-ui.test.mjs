@@ -440,6 +440,11 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     assert.equal(lvBuStats.hasOverClass, true);
     assert.equal(lvBuStats.formula, '148(+26)=174');
 
+    const waitPortrait = () => page.waitForFunction(() => {
+      const img = document.querySelector('[data-officer-modal] .rb-avatar.is-portrait img');
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    }, null, { timeout: 10000 });
+    await waitPortrait();
     const shotOfficer = join(EVIDENCE_DIR, 'desktop-officer-over150.png');
     await page.screenshot({ path: shotOfficer });
     assert.ok(statSync(shotOfficer).size > 10000);
@@ -845,6 +850,7 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     assert.equal(mobileModalCheck.modalWidth, 844);
     assert.equal(mobileModalCheck.modalHeight, 390);
 
+    await waitPortrait();
     const shotMobOfficer = join(EVIDENCE_DIR, 'mobile-officer-modal.png');
     await page.screenshot({ path: shotMobOfficer });
     assert.ok(statSync(shotMobOfficer).size > 10000);
