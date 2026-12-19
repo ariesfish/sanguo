@@ -400,6 +400,19 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     const resetPct = await page.textContent('.rb-map-controls .rb-seg .rb-pill');
     assert.match(resetPct, /100%/, `reset-view restored 100% (got ${resetPct})`);
 
+    // Territory frontier overlay defaults to OFF so HD-2D terrain opens clean, and toggles cleanly on demand
+    const terrDefaultOn = await page.evaluate(() =>
+      document.querySelector('.rb-map-controls button[data-toggle="territory"]')?.classList.contains('is-active'));
+    assert.equal(terrDefaultOn, false, 'territory layer defaults to OFF for pure unstained HD-2D terrain');
+    await page.click('.rb-map-controls button[data-toggle="territory"]');
+    const terrAfterOn = await page.evaluate(() =>
+      document.querySelector('.rb-map-controls button[data-toggle="territory"]')?.classList.contains('is-active'));
+    assert.equal(terrAfterOn, true, 'clicking territory button enables frontier borders');
+    await page.click('.rb-map-controls button[data-toggle="territory"]');
+    const terrAfterOff = await page.evaluate(() =>
+      document.querySelector('.rb-map-controls button[data-toggle="territory"]')?.classList.contains('is-active'));
+    assert.equal(terrAfterOff, false, 'clicking territory button again restores clean terrain');
+
     await page.click('button[data-action="collapse-drawer"]');
     await page.waitForFunction(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width <= 40);
     assert.ok((await page.evaluate(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width)) <= 48);

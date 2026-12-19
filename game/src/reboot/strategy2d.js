@@ -763,13 +763,23 @@ function buildLandMask(gw, gh, bounds, doc) {
 }
 
 function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc, {
+  maskW = gw,
+  maskH = gh,
   radiusScale = 1,
-  interiorAlpha = 54,
-  borderAlpha = 132,
+  interiorAlpha = 14,
+  rimAlpha = 76,
+  borderAlpha = 215,
 } = {}) {
   const c = makeScratchCanvas(gw, gh, doc);
   const g = c?.getContext?.('2d');
   if (!g || typeof g.createImageData !== 'function' || !cities.length) return null;
+
+  const isLand = (i, j) => {
+    if (!landMask) return true;
+    const mx = clamp(Math.floor(((i + 0.5) * maskW) / gw), 0, maskW - 1);
+    const my = clamp(Math.floor(((j + 0.5) * maskH) / gh), 0, maskH - 1);
+    return Boolean(landMask[my * maskW + mx]);
+  };
 
   const owner = new Int32Array(gw * gh).fill(-1);
   const distSq = new Float32Array(gw * gh);
@@ -786,7 +796,7 @@ function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc, 
     const by = ((j + 0.5) / gh) * bounds.height;
     for (let i = 0; i < gw; i++) {
       const idx = j * gw + i;
-      if (landMask && !landMask[idx]) continue;
+      if (!isLand(i, j)) continue;
       const bx = ((i + 0.5) / gw) * bounds.width;
       let bestD2 = Infinity;
       let bestFaction = -1;
@@ -803,6 +813,51 @@ function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc, 
         owner[idx] = bestFaction;
         distSq[idx] = bestD2;
       }
+    }
+  }
+
+  const bDist = new Float32Array(gw * gh).fill(99);
+  for (let j = 0; j < gh; j++) {
+    for (let i = 0; i < gw; i++) {
+      const idx = j * gw + i;
+      const fid = owner[idx];
+      if (fid < 0) continue;
+      if (
+        (i > 0 && owner[idx - 1] !== fid && isLand(i - 1, j))
+        || (i < gw - 1 && owner[idx + 1] !== fid && isLand(i + 1, j))
+        || (j > 0 && owner[idx - gw] !== fid && isLand(i, j - 1))
+        || (j < gh - 1 && owner[idx + gw] !== fid && isLand(i, j + 1))
+      ) {
+        bDist[idx] = 0;
+      }
+    }
+  }
+  for (let j = 0; j < gh; j++) {
+    for (let i = 0; i < gw; i++) {
+      const idx = j * gw + i;
+      if (owner[idx] < 0) continue;
+      let d0 = bDist[idx];
+      if (i > 0) d0 = Math.min(d0, bDist[idx - 1] + 1);
+      if (j > 0) {
+        d0 = Math.min(d0, bDist[idx - gw] + 1);
+        if (i > 0) d0 = Math.min(d0, bDist[idx - gw - 1] + 1.414);
+        if (i < gw - 1) d0 = Math.min(d0, bDist[idx - gw + 1] + 1.414);
+      }
+      bDist[idx] = Math.min(10, d0);
+    }
+  }
+  for (let j = gh - 1; j >= 0; j--) {
+    for (let i = gw - 1; i >= 0; i--) {
+      const idx = j * gw + i;
+      if (owner[idx] < 0) continue;
+      let d0 = bDist[idx];
+      if (i < gw - 1) d0 = Math.min(d0, bDist[idx + 1] + 1);
+      if (j < gh - 1) {
+        d0 = Math.min(d0, bDist[idx + gw] + 1);
+        if (i > 0) d0 = Math.min(d0, bDist[idx + gw - 1] + 1.414);
+        if (i < gw - 1) d0 = Math.min(d0, bDist[idx + gw + 1] + 1.414);
+      }
+      bDist[idx] = Math.min(10, d0);
     }
   }
 
@@ -823,21 +878,26 @@ function buildTerritoryLayer(cities, factionMap, landMask, gw, gh, bounds, doc, 
       const fid = owner[idx];
       if (fid < 0) continue;
       const rgb = rgbOf(fid);
+      const rgbLine = [
+        Math.min(255, Math.round(rgb[0] * 1.18 + 24)),
+        Math.min(255, Math.round(rgb[1] * 1.18 + 24)),
+        Math.min(255, Math.round(rgb[2] * 1.18 + 24)),
+      ];
       const rNorm = Math.sqrt(distSq[idx]) / maxR;
       const fade = clamp(1 - Math.max(0, (rNorm - 0.62) / 0.38), 0, 1);
-
-      let isBorder = false;
-      if (i > 0 && owner[idx - 1] !== fid && (!landMask || landMask[idx - 1])) isBorder = true;
-      else if (i < gw - 1 && owner[idx + 1] !== fid && (!landMask || landMask[idx + 1])) isBorder = true;
-      else if (j > 0 && owner[idx - gw] !== fid && (!landMask || landMask[idx - gw])) isBorder = true;
-      else if (j < gh - 1 && owner[idx + gw] !== fid && (!landMask || landMask[idx + gw])) isBorder = true;
+      const bd = bDist[idx];
 
       const o = idx * 4;
-      if (isBorder) {
-        d[o] = Math.round(rgb[0] * 0.82);
-        d[o + 1] = Math.round(rgb[1] * 0.82);
-        d[o + 2] = Math.round(rgb[2] * 0.82);
-        d[o + 3] = Math.round(borderAlpha * Math.max(0.4, fade));
+      if (bd <= 1.25) {
+        d[o] = rgbLine[0];
+        d[o + 1] = rgbLine[1];
+        d[o + 2] = rgbLine[2];
+        d[o + 3] = Math.round(borderAlpha * Math.max(0.5, fade));
+      } else if (bd <= 7.5) {
+        d[o] = rgb[0];
+        d[o + 1] = rgb[1];
+        d[o + 2] = rgb[2];
+        d[o + 3] = Math.round((interiorAlpha + rimAlpha * Math.exp(-(bd - 1.25) / 2.4)) * fade);
       } else {
         d[o] = rgb[0];
         d[o + 1] = rgb[1];
@@ -1293,7 +1353,7 @@ export function createStrategy2d({
     selectedCityId: null,
     hoveredCityId: null,
     layers: {
-      territory: params?.territory !== false,
+      territory: params?.territory === true,
       provinces: params?.provinces !== false,
       roads: params?.roads !== false,
     },
@@ -1602,16 +1662,21 @@ export function createStrategy2d({
   function rebuildDynamicCaches() {
     if (sandtable) {
       const mm = boardMeta?.landMask;
-      const gw = mm?.w ?? 160;
-      const gh = mm?.h ?? 128;
+      const maskW = mm?.w ?? 160;
+      const maskH = mm?.h ?? 128;
       if (!landMask) landMask = decodeLandMask(mm);
+      const gw = 480;
+      const gh = Math.max(240, Math.round(gw * (geom.height / geom.width)));
       const radiusScale = geom.width / bounds.width;
       territoryCanvas = buildTerritoryLayer(cities, factionById, landMask, gw, gh, geom, doc, {
+        maskW,
+        maskH,
         radiusScale,
-        interiorAlpha: 150,
-        borderAlpha: 230,
+        interiorAlpha: 14,
+        rimAlpha: 78,
+        borderAlpha: 215,
       });
-      provinceCanvas = buildProvinceLayer(cities, landMask, gw, gh, geom, doc, { radiusScale });
+      provinceCanvas = buildProvinceLayer(cities, landMask, maskW, maskH, geom, doc, { radiusScale });
       return;
     }
     const gw = 480;
@@ -1806,13 +1871,11 @@ export function createStrategy2d({
       renderProceduralTerrain(ctx, state.season, bounds, { doc });
     }
 
-    // 2. Dynamic territory influence layer (arbitrary N factions)
+    // 2. Dynamic territory influence layer (arbitrary N factions, crisp frontier ribbons)
     if (state.layers.territory && territoryCanvas) {
       ctx.save();
       if (sandtable) {
-        // The owners' wash recolours the painted land (hue only), keeping its snow, rivers and woods: the classic look.
-        ctx.globalCompositeOperation = 'color';
-        ctx.globalAlpha = 0.6;
+        ctx.globalAlpha = 0.85;
       } else {
         traceLandPath(ctx, bounds);
         ctx.clip();
@@ -2003,20 +2066,24 @@ export function createStrategy2d({
         sp.x - ax * townScale, sp.y - ay * townScale, cw * townScale, ch * townScale,
       );
 
-      // The owner's banner on the town's north-east corner, as on the classic sandtable
+      // The owner's banner on the town's north-east corner, crisp even with territory frontier overlay off
       if (c.faction >= 0) {
         const [fx, fy] = meta?.flag ?? [50, -48];
         const px = sp.x + fx * townScale;
         const py = sp.y + fy * townScale;
-        const pole = Math.max(7, 30 * townScale);
-        const fw = Math.max(6, 24 * townScale);
-        const fh = Math.max(4, 15 * townScale);
+        const pole = Math.max(9, 34 * townScale);
+        const fw = Math.max(8, 28 * townScale);
+        const fh = Math.max(5, 17 * townScale);
         ctx.strokeStyle = '#3a2a1a';
-        ctx.lineWidth = Math.max(1, 2.2 * townScale);
+        ctx.lineWidth = Math.max(1.2, 2.4 * townScale);
         ctx.beginPath();
         ctx.moveTo(px, py + pole);
         ctx.lineTo(px, py - 1);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, py - 1.5, Math.max(1.3, 2.2 * townScale), 0, Math.PI * 2);
+        ctx.fillStyle = '#f2c868';
+        ctx.fill();
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.quadraticCurveTo(px + fw * 0.55, py + fh * 0.15, px + fw, py + fh * 0.45);
@@ -2024,8 +2091,8 @@ export function createStrategy2d({
         ctx.closePath();
         ctx.fillStyle = color;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(16, 10, 6, 0.75)';
-        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = 'rgba(16, 10, 6, 0.82)';
+        ctx.lineWidth = 0.9;
         ctx.stroke();
       }
     };
