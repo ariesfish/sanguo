@@ -402,10 +402,24 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
 `;
     runImagingPython(['-c', cleanScript, deroadDir, srcDir, cleanDir]);
 
-    // Step 2: Photograph the classic 3D HD-2D sandtable through headless Chrome with cleaned terrain textures and classic city meshes hidden.
+    // Step 2: Photograph the classic 3D HD-2D sandtable from a frameless top-down quasi-ortho camera
+    // with cleaned terrain textures and classic city meshes, frame rails, and wisps hidden.
+    const srcBoard = JSON.parse(readFileSync(srcBoardJson, 'utf8'));
+    const srcBox = srcBoard.box ?? [-12.6, 12.15, -11.5, 11.5];
+    const EDGE_INSET = 0.08;
+    const bx0 = srcBox[0] + EDGE_INSET;
+    const bx1 = srcBox[1] - EDGE_INSET;
+    const bz0 = srcBox[2] + EDGE_INSET;
+    const bz1 = srcBox[3] - EDGE_INSET;
+    const spanX = bx1 - bx0;
+    const spanZ = bz1 - bz0;
+    const midX = (bx0 + bx1) * 0.5;
+    const midZ = (bz0 + bz1) * 0.5;
+
     const rebootCities = JSON.parse(readFileSync(join(GAME_DIR, 'data', 'reboot', 'cities.json'), 'utf8'));
-    const FRAME = [2600, 2130];
-    const PAD = 8;
+    const OUT_W = 2600;
+    const OUT_H = Math.round(OUT_W * (spanZ / spanX));
+    const FRAME = [OUT_W, OUT_H];
     const SEASON_MONTHS = { spring: 1, summer: 3, autumn: 8, winter: 10 };
 
     const port = await new Promise((res, rej) => {
@@ -460,7 +474,7 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__game?.debug && window.__game?.strategy, null, { timeout: 120000 });
 
-    const ssChosen = await page.evaluate(([W, H, targetSs]) => {
+    const ssChosen = await page.evaluate(([W, H, targetSs, boxInfo]) => {
       const { strategy, debug: { renderer, post, show } } = window.__game;
       show('strategy');
       renderer.setAnimationLoop(null);
@@ -482,7 +496,6 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
       }
       post.setProfile('strategy');
       post.setDof({ strength: 0, band: 1 });
-      post.setFocus(60);
       const gradePass = post.composer.passes.find((p) => p.uniforms?.vignette);
       if (gradePass?.uniforms) {
         gradePass.uniforms.vignette.value = 0;
@@ -498,7 +511,7 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
         return c;
       };
 
-      const hideClassicCities = () => {
+      const hideClassicCitiesAndFrame = () => {
         const cityMats = new Set();
         for (const tier of ['capital', 'major', 'county', 'pass']) {
           for (const item of (strategy.world.cityModel?.(tier) ?? [])) {
@@ -507,6 +520,10 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
         }
         const cityPositions = (strategy.world.cities ?? []).map((c) => c.pos);
         for (const obj of strategy.scene.children) {
+          if (obj.isMesh && obj.geometry?.type === 'BoxGeometry') {
+            obj.visible = false;
+            continue;
+          }
           if (obj.isMesh && cityMats.has(obj.material)) {
             obj.visible = false;
             continue;
@@ -520,70 +537,127 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
             obj.visible = false;
           }
         }
+        if (strategy.world?.table) strategy.world.table.visible = false;
+        for (const ch of strategy.camera.children) ch.visible = false;
       };
 
-      let mask = null;
-      let crop = null;
-      const makeMask = () => {
-        const plain = (clear) => {
-          renderer.setRenderTarget(null);
-          renderer.setClearColor(clear, 1);
-          renderer.render(strategy.scene, strategy.camera);
-          return copy();
+      const setupTopDownCamera = () => {
+        const cam = strategy.camera;
+        const fovDeg = 2.0;
+        const halfFovRad = (fovDeg * Math.PI) / 360;
+        const camDist = (boxInfo.spanZ * 0.5) / Math.tan(halfFovRad);
+        const refY = 0.25;
+        cam.fov = fovDeg;
+        cam.aspect = W / H;
+        cam.near = Math.max(1, camDist - 35);
+        cam.far = camDist + 35;
+        cam.up.set(0, 0, -1); // North (-Z) strictly up, avoids lookAt gimbal lock
+        cam.position.set(boxInfo.midX, refY + camDist, boxInfo.midZ);
+        cam.lookAt(boxInfo.midX, refY, boxInfo.midZ);
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld(true);
+        post.setFocus(camDist);
+      };
+
+      const relaxCityCoords = (cities, rawPts, tintAt) => {
+        const nodes = cities.map((c, i) => {
+          const [x0, y0, wz] = rawPts[i];
+          return {
+            key: c.key,
+            tier: c.tier ?? (c.isPass ? 'pass' : 'county'),
+            isPass: Boolean(c.isPass || c.tier === 'pass'),
+            x0,
+            y0,
+            x: x0,
+            y: y0,
+            wz,
+            origLand: tintAt(x0, y0).land === 1,
+          };
+        });
+
+        const minPairDist = (arr) => {
+          let best = Infinity;
+          for (let i = 0; i < arr.length; i++) {
+            for (let j = i + 1; j < arr.length; j++) {
+              const d = Math.hypot(arr[i].x - arr[j].x, arr[i].y - arr[j].y);
+              if (d < best) best = d;
+            }
+          }
+          return best;
         };
-        mask = plain(0);
-        const on = plain(0xffffff);
-        const g = mask.getContext('2d');
-        const im = g.getImageData(0, 0, SW, SH);
-        const d = im.data;
-        const e = on.getContext('2d').getImageData(0, 0, SW, SH).data;
-        let x0 = SW, y0 = SH, x1 = -1, y1 = -1;
-        for (let y = 0, i = 0; y < SH; y++) {
-          for (let x = 0; x < SW; x++, i += 4) {
-            const a = d[i] === e[i] ? 255 : 0;
-            d[i + 3] = a;
-            if (a) {
-              if (x < x0) x0 = x;
-              if (x >= x1) x1 = x + 1;
-              if (y < y0) y0 = y;
-              if (y >= y1) y1 = y + 1;
+        const minBefore = minPairDist(nodes);
+
+        const targetDist = (a, b) => {
+          if (a.tier === 'capital' || b.tier === 'capital') return 118;
+          if (a.isPass || b.isPass || a.tier === 'major' || b.tier === 'major') return 108;
+          return 100;
+        };
+        const MAX_SHIFT = 44;
+        const MARGIN = 56;
+
+        for (let iter = 0; iter < 50; iter++) {
+          const fx = new Float64Array(nodes.length);
+          const fy = new Float64Array(nodes.length);
+          for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+              const dx = nodes[i].x - nodes[j].x;
+              const dy = nodes[i].y - nodes[j].y;
+              const dist = Math.hypot(dx, dy);
+              const req = targetDist(nodes[i], nodes[j]);
+              if (dist < req) {
+                const ux = dist > 1e-4 ? dx / dist : Math.cos(i * 1.7 + j);
+                const uy = dist > 1e-4 ? dy / dist : Math.sin(i * 1.7 + j);
+                const push = (req - dist) * 0.45;
+                fx[i] += ux * push;
+                fy[i] += uy * push;
+                fx[j] -= ux * push;
+                fy[j] -= uy * push;
+              }
+            }
+          }
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            fx[i] += 0.06 * (n.x0 - n.x);
+            fy[i] += 0.06 * (n.y0 - n.y);
+
+            let stepScale = 1.0;
+            for (let attempt = 0; attempt < 5; attempt++) {
+              let nx = n.x + fx[i] * stepScale;
+              let ny = n.y + fy[i] * stepScale;
+              const sdx = nx - n.x0;
+              const sdy = ny - n.y0;
+              const sdist = Math.hypot(sdx, sdy);
+              if (sdist > MAX_SHIFT) {
+                nx = n.x0 + (sdx / sdist) * MAX_SHIFT;
+                ny = n.y0 + (sdy / sdist) * MAX_SHIFT;
+              }
+              nx = Math.max(MARGIN, Math.min(W - MARGIN, nx));
+              ny = Math.max(MARGIN, Math.min(H - MARGIN, ny));
+              if (!n.origLand || tintAt(nx, ny).land === 1) {
+                n.x = nx;
+                n.y = ny;
+                break;
+              }
+              stepScale *= 0.5;
             }
           }
         }
-        g.putImageData(im, 0, 0);
-        if (x0 === 0 || y0 === 0 || x1 === SW || y1 === SH) {
-          throw new Error('the sandtable board does not fit inside bake frame');
-        }
-        const X0 = Math.max(0, Math.floor(x0 / activeSs) - 8);
-        const Y0 = Math.max(0, Math.floor(y0 / activeSs) - 8);
-        crop = {
-          x: X0,
-          y: Y0,
-          w: Math.min(W, Math.ceil(x1 / activeSs) + 8) - X0,
-          h: Math.min(H, Math.ceil(y1 / activeSs) + 8) - Y0,
-          x0: x0 / activeSs - X0,
-          y0: y0 / activeSs - Y0,
-          x1: x1 / activeSs - X0,
-          y1: y1 / activeSs - Y0,
-        };
+        return { nodes, minBefore, minAfter: minPairDist(nodes) };
       };
 
       window.__shootReboot = async ({ month, cities, bounds }) => {
         const view = strategy.bakeView({ month, size: [W, H] });
-        hideClassicCities();
-        if (!mask) makeMask();
+        hideClassicCitiesAndFrame();
+        setupTopDownCamera();
 
-        renderer.setClearColor('#1a0c06', 1);
+        renderer.setClearColor('#16212e', 1);
         post.render();
-        const cut = copy();
-        const cg = cut.getContext('2d');
-        cg.globalCompositeOperation = 'destination-in';
-        cg.drawImage(mask, 0, 0);
+        const rawShot = copy();
 
-        const pic = new OffscreenCanvas(crop.w, crop.h);
+        const pic = new OffscreenCanvas(W, H);
         const pg = pic.getContext('2d');
         pg.imageSmoothingQuality = 'high';
-        pg.drawImage(cut, crop.x * activeSs, crop.y * activeSs, crop.w * activeSs, crop.h * activeSs, 0, 0, crop.w, crop.h);
+        pg.drawImage(rawShot, 0, 0, SW, SH, 0, 0, W, H);
         const png = await new Promise(async (res) => {
           const r = new FileReader();
           r.onload = () => res(r.result.split(',')[1]);
@@ -594,13 +668,18 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
         const toX = (lon) => (lon - 111.5) * 0.9;
         const toZ = (lat) => -(lat - 31.5);
 
-        const cityCoords = {};
-        for (const c of cities) {
+        const rawPts = cities.map((c) => {
           const wx = toX(c.lon);
           const wz = toZ(c.lat);
           const wy = Math.max(0.14, strategy.world.heightAt(wx, wz));
           const [px, py] = view.project(wx, wy, wz);
-          cityCoords[c.key] = [round1(px - crop.x), round1(py - crop.y), round1(wz)];
+          return [px, py, wz];
+        });
+
+        const relaxed = relaxCityCoords(cities, rawPts, view.tintAt);
+        const cityCoords = {};
+        for (const n of relaxed.nodes) {
+          cityCoords[n.key] = [round1(n.x), round1(n.y), round1(n.wz)];
         }
 
         const cols = 33;
@@ -614,19 +693,19 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
             const wz = toZ(lat);
             const wy = Math.max(0.14, strategy.world.heightAt(wx, wz));
             const [px, py] = view.project(wx, wy, wz);
-            gridPts.push(round1(px - crop.x), round1(py - crop.y));
+            gridPts.push(round1(px), round1(py));
           }
         }
 
-        const lw = 160;
-        const lh = 128;
+        const lw = 240;
+        const lh = 220;
         const rle = [];
         let curVal = -1;
         let curRun = 0;
         for (let j = 0; j < lh; j++) {
-          const py = crop.y + ((j + 0.5) / lh) * crop.h;
+          const py = ((j + 0.5) / lh) * H;
           for (let i = 0; i < lw; i++) {
-            const px = crop.x + ((i + 0.5) / lw) * crop.w;
+            const px = ((i + 0.5) / lw) * W;
             const val = view.tintAt(px, py).land ? 1 : 0;
             if (val === curVal) {
               curRun++;
@@ -642,9 +721,11 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
         return {
           png,
           lost: Boolean(window.__contextLost),
+          minDistBefore: round1(relaxed.minBefore),
+          minDistAfter: round1(relaxed.minAfter),
           meta: {
-            size: [crop.w, crop.h],
-            bounds: { ...bounds, x0: round1(crop.x0), y0: round1(crop.y0), x1: round1(crop.x1), y1: round1(crop.y1) },
+            size: [W, H],
+            bounds: { ...bounds, x0: 0, y0: 0, x1: W, y1: H },
             cityCoords,
             projectionGrid: {
               cols,
@@ -661,7 +742,7 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
       };
 
       return activeSs;
-    }, [...FRAME, ss]);
+    }, [...FRAME, ss, { bx0, bx1, bz0, bz1, midX, midZ, spanZ }]);
 
     let latestMeta = null;
     for (const season of seasons) {
@@ -675,8 +756,8 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
       const pngPath = join(scratchDir, `${season}.png`);
       const webpPath = join(destDir, `${season}.webp`);
       writeFileSync(pngPath, Buffer.from(res.png, 'base64'));
-      execFileSync('cwebp', ['-quiet', '-q', '84', '-m', '6', '-alpha_q', '100', pngPath, '-o', webpPath]);
-      console.log(`baked ${season} sandtable (${res.meta.size.join('x')}, ss=${ssChosen}) in ${Date.now() - t0} ms`);
+      execFileSync('cwebp', ['-quiet', '-q', '85', '-m', '6', pngPath, '-o', webpPath]);
+      console.log(`baked ${season} top-down sandtable (${res.meta.size.join('x')}, ss=${ssChosen}, minDist=${res.minDistBefore}->${res.minDistAfter}px) in ${Date.now() - t0} ms`);
     }
 
     // Copy pre-rendered 3D city miniature atlases from classic flat pack into isolated reboot directory
@@ -698,6 +779,8 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
       schema: 'reboot-flat-board/v2',
       ruleset: 'reboot',
       mode: 'sandtable',
+      frameless: true,
+      projection: 'topdown-ortho',
       terrainOnly: true,
       bakedCities: false,
       bakedRoads: false,

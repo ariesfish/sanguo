@@ -1273,6 +1273,8 @@ export function createStrategy2d({
   // 'pending' while board.json is fetched: an external picture is never drawn on the wrong geometry.
   let boardState = params?.proceduralOnly ? 'v1' : 'pending';
   let defaultCenter = { ...DEFAULT_CENTER };
+  let focusedCityId = null;
+  let userPanned = false;
   const townImages = new Map();
   const townAttempted = new Set();
   const initialSeason = (() => {
@@ -1337,6 +1339,8 @@ export function createStrategy2d({
   const canvas = h('canvas', {
     class: 's2d-canvas',
     role: 'img',
+    'data-map-mode': 'procedural',
+    'data-backdrop-source': 'procedural',
     'aria-label': t('reboot_map2d.map_aria_label'),
     style: { display: 'block', width: '100%', height: '100%' },
   });
@@ -1372,12 +1376,27 @@ export function createStrategy2d({
     return viewW <= 720 ? 78 : 54;
   }
 
-  function currentScale() {
+  function baseScale() {
+    if (sandtable) {
+      return Math.max(viewW / geom.width, viewH / geom.height) * 1.25;
+    }
     const availW = externalUi ? Math.max(240, viewW - uiInsets.left - uiInsets.right - 16) : (viewW - 16);
     const bottomPad = externalUi ? (uiInsets.bottom ?? 0) : 0;
     const availH = Math.max(200, viewH - toolbarClearance() - bottomPad);
-    const base = Math.min(availW / geom.width, availH / geom.height);
-    return base * state.zoom;
+    return Math.min(availW / geom.width, availH / geom.height);
+  }
+
+  function minZoom() {
+    if (!sandtable) return MIN_ZOOM;
+    const availW = externalUi ? Math.max(240, viewW - uiInsets.left - uiInsets.right - 16) : (viewW - 16);
+    const bottomPad = externalUi ? (uiInsets.bottom ?? 0) : 0;
+    const availH = Math.max(200, viewH - toolbarClearance() - bottomPad);
+    const containScale = Math.min(availW / geom.width, availH / geom.height);
+    return clamp(Math.min(0.45, containScale / Math.max(1e-4, baseScale())), 0.35, MIN_ZOOM);
+  }
+
+  function currentScale() {
+    return baseScale() * state.zoom;
   }
 
   function viewCenterX() {
@@ -1411,8 +1430,26 @@ export function createStrategy2d({
   }
 
   function clampCamera() {
-    state.cx = clamp(state.cx, geom.width * 0.06, geom.width * 0.94);
-    state.cy = clamp(state.cy, geom.height * 0.06, geom.height * 0.94);
+    if (!sandtable) {
+      state.cx = clamp(state.cx, geom.width * 0.06, geom.width * 0.94);
+      state.cy = clamp(state.cy, geom.height * 0.06, geom.height * 0.94);
+      return;
+    }
+    const s = currentScale();
+    const leftInset = externalUi ? uiInsets.left : 0;
+    const rightInset = externalUi ? uiInsets.right : 0;
+    const topPad = toolbarClearance();
+    const bottomPad = externalUi ? (uiInsets.bottom ?? 0) : 0;
+    const vcx = viewCenterX();
+    const vcy = viewCenterY();
+
+    const minCx = (vcx - leftInset) / s;
+    const maxCx = geom.width - (viewW - rightInset - vcx) / s;
+    state.cx = minCx > maxCx ? geom.width * 0.5 : clamp(state.cx, minCx, maxCx);
+
+    const minCy = (vcy - topPad) / s;
+    const maxCy = geom.height - (viewH - bottomPad - vcy) / s;
+    state.cy = minCy > maxCy ? geom.height * 0.5 : clamp(state.cy, minCy, maxCy);
   }
 
   function syncBodySeason() {
@@ -1523,24 +1560,26 @@ export function createStrategy2d({
     boardState = 'v2';
     geom.width = meta.size[0];
     geom.height = meta.size[1];
-    // The board's centre, a touch north so the frame's deep south lip does not take the first view.
-    defaultCenter = { cx: geom.width * 0.5, cy: geom.height * 0.47 };
+    defaultCenter = {
+      cx: geom.width * (meta.frameless ? 0.52 : 0.5),
+      cy: geom.height * (meta.frameless ? 0.39 : 0.47),
+    };
     landMask = null;
-    const untouched = state.cx === DEFAULT_CENTER.cx && state.cy === DEFAULT_CENTER.cy;
-    if (untouched) {
-      state.cx = defaultCenter.cx;
-      state.cy = defaultCenter.cy;
-    } else {
-      const sx = geom.width / bounds.width;
-      const sy = geom.height / bounds.height;
-      state.cx *= sx;
-      state.cy *= sy;
-    }
     if (cities.length) {
       relayoutCities();
       rebuildDynamicCaches();
     }
+    const targetFocusId = focusedCityId ?? (!userPanned ? state.selectedCityId : null);
+    const focusCity = targetFocusId != null ? cityById.get(targetFocusId) : null;
+    if (focusCity) {
+      state.cx = focusCity.bx;
+      state.cy = focusCity.by;
+    } else if (!userPanned) {
+      state.cx = defaultCenter.cx;
+      state.cy = defaultCenter.cy;
+    }
     clampCamera();
+    if (canvas.dataset) canvas.dataset.mapMode = 'sandtable';
     tryLoadTownAtlas(state.season);
     render();
   }
@@ -1676,7 +1715,7 @@ export function createStrategy2d({
       } else {
         measuredW = estimateTextWidth(name, fontSize);
       }
-      const pillW = Math.max(measuredW + (c.tier === 'capital' ? 16 : 12), 28);
+      const pillW = Math.max(measuredW + (c.tier === 'capital' ? 16 : 12) + (c.isPass ? 13 : 0), c.isPass ? 42 : 28);
       const pillH = c.tier === 'capital' ? 22 : (c.tier === 'major' || c.isPass) ? 20 : 18;
       labelInputs.push({
         id: c.id,
@@ -1693,7 +1732,9 @@ export function createStrategy2d({
       });
     }
     const s = currentScale();
-    const effectiveLabelZoom = (viewW <= 720 || viewH <= 480) ? Math.min(state.zoom, s / 0.58) : state.zoom;
+    const effectiveLabelZoom = sandtable
+      ? state.zoom
+      : ((viewW <= 720 || viewH <= 480) ? Math.min(state.zoom, s / 0.58) : state.zoom);
     const leftReserve = externalUi ? Math.max(8, uiInsets.left + 8) : 8;
     const rightReserve = externalUi
       ? Math.max(8, uiInsets.right + 8)
@@ -1729,8 +1770,9 @@ export function createStrategy2d({
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Fill outer viewport: the dark lacquered war-room table under the sandtable, else the procedural deep sea
-    ctx.fillStyle = boardState === 'v1' ? pal.seaDeep : (TABLE_BG[state.season] ?? TABLE_BG.spring);
+    // Fill outer viewport: frameless HD-2D blends into deep ocean; framed/v1 keeps table/deep sea
+    const seamlessBg = boardState === 'v1' || Boolean(sandtable && boardMeta?.frameless);
+    ctx.fillStyle = seamlessBg ? pal.seaDeep : (TABLE_BG[state.season] ?? TABLE_BG.spring);
     ctx.fillRect(0, 0, viewW, viewH);
 
     if (boardState === 'pending') {
@@ -1751,6 +1793,10 @@ export function createStrategy2d({
     // 1. Seasonal terrain-only backdrop (baked 3D sandtable picture, else cached procedural canvas)
     const ext = externalImages.get(state.season)
       ?? (sandtable ? SEASONS.map((sz) => externalImages.get(sz)).find(Boolean) : null);
+    if (canvas.dataset) {
+      canvas.dataset.mapMode = sandtable ? 'sandtable' : 'procedural';
+      canvas.dataset.backdropSource = ext ? 'external' : 'procedural';
+    }
     const backdrop = ext ?? (sandtable ? null : getProceduralBackdrop(state.season));
     if (backdrop) {
       ctx.imageSmoothingEnabled = true;
@@ -1884,7 +1930,18 @@ export function createStrategy2d({
       return rank(a) - rank(b) || a.id - b.id;
     });
 
-    const townScale = Math.max((geom.width / CLASSIC_BOARD_WIDTH) * 1.02 * s, 0.13);
+    const s0 = baseScale();
+    const townScale = sandtable
+      ? clamp((geom.width / CLASSIC_BOARD_WIDTH) * 0.68 * s0 * Math.pow(Math.max(0.4, state.zoom), 0.52), 0.17, 0.46)
+      : Math.max((geom.width / CLASSIC_BOARD_WIDTH) * 1.02 * s, 0.13);
+    const traceDiamond = (cx, cy, rx, ry) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ry);
+      ctx.lineTo(cx + rx, cy);
+      ctx.lineTo(cx, cy + ry);
+      ctx.lineTo(cx - rx, cy);
+      ctx.closePath();
+    };
     const drawTown = (c, sp, color) => {
       const tierIdx = Math.max(0, TOWN_TIERS.indexOf(c.isPass ? 'pass' : c.tier));
       const band = townBandOf(c.worldZ);
@@ -1898,10 +1955,37 @@ export function createStrategy2d({
       const rx = Math.max(9, (meta?.rx ?? 70) * townScale * 0.95);
       const ry = Math.max(6, (meta?.ry ?? 58) * townScale * 0.95);
 
-      // Ground ring under the walls: selected gold seal, a dashed reachable road end, a soft hover glow
-      if (sel || hov || reach) {
+      // Bronze-rimmed octagonal bastion plinth beneath fortified passes so they visually pop from cities
+      if (c.isPass) {
+        const prx = Math.max(11, 56 * townScale);
+        const pry = Math.max(8, 36 * townScale);
+        ctx.save();
         ctx.beginPath();
-        ctx.ellipse(sp.x, sp.y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.moveTo(sp.x, sp.y - pry);
+        ctx.lineTo(sp.x + prx * 0.72, sp.y - pry * 0.48);
+        ctx.lineTo(sp.x + prx, sp.y);
+        ctx.lineTo(sp.x + prx * 0.72, sp.y + pry * 0.48);
+        ctx.lineTo(sp.x, sp.y + pry);
+        ctx.lineTo(sp.x - prx * 0.72, sp.y + pry * 0.48);
+        ctx.lineTo(sp.x - prx, sp.y);
+        ctx.lineTo(sp.x - prx * 0.72, sp.y - pry * 0.48);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(32, 22, 12, 0.42)';
+        ctx.fill();
+        ctx.strokeStyle = sel ? '#ffe082' : 'rgba(218, 164, 78, 0.72)';
+        ctx.lineWidth = sel ? 2.2 : 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Ground ring under the walls: selected gold seal, dashed reachable road end, soft hover glow
+      if (sel || hov || reach) {
+        if (c.isPass) {
+          traceDiamond(sp.x, sp.y, rx * 1.05, ry * 0.88);
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(sp.x, sp.y, rx, ry, 0, 0, Math.PI * 2);
+        }
         ctx.fillStyle = sel ? 'rgba(255, 214, 112, 0.26)' : hov ? 'rgba(255, 240, 196, 0.2)' : 'rgba(255, 224, 130, 0.1)';
         ctx.fill();
         ctx.strokeStyle = sel ? '#ffe082' : 'rgba(255, 228, 158, 0.9)';
@@ -1981,13 +2065,21 @@ export function createStrategy2d({
         ctx.stroke();
       }
 
-      // Plate: dark lacquer, the owner's colour along its foot
+      // Plate: warm bronze-obsidian for passes with battlements emblem, dark lacquer with owner stripe for cities
       drawRoundedRect(ctx, lb.left, lb.top, lb.width, lb.height, 3);
-      ctx.fillStyle = isSelected
-        ? 'rgba(74, 50, 20, 0.95)'
-        : isHovered
-          ? 'rgba(58, 38, 16, 0.92)'
-          : 'rgba(18, 12, 8, 0.8)';
+      if (lb.isPass) {
+        ctx.fillStyle = isSelected
+          ? 'rgba(84, 56, 18, 0.96)'
+          : isHovered
+            ? 'rgba(64, 42, 16, 0.94)'
+            : 'rgba(34, 24, 14, 0.88)';
+      } else {
+        ctx.fillStyle = isSelected
+          ? 'rgba(74, 50, 20, 0.95)'
+          : isHovered
+            ? 'rgba(58, 38, 16, 0.92)'
+            : 'rgba(18, 12, 8, 0.8)';
+      }
       ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
       ctx.shadowBlur = 5;
       ctx.shadowOffsetY = 1.5;
@@ -2003,17 +2095,32 @@ export function createStrategy2d({
       ctx.fillRect(lb.left, lb.bottom - 2.2, lb.width, 2.2);
       ctx.restore();
 
-      if (isSelected || isHovered || isReachable || isMine || lb.tier === 'capital') {
+      if (lb.isPass || isSelected || isHovered || isReachable || isMine || lb.tier === 'capital') {
         drawRoundedRect(ctx, lb.left + 0.5, lb.top + 0.5, lb.width - 1, lb.height - 1, 3);
         ctx.strokeStyle = isSelected
           ? '#ffe890'
-          : isHovered || isReachable
-            ? 'rgba(255, 216, 144, 0.85)'
-            : isMine
-              ? 'rgba(255, 216, 144, 0.5)'
-              : 'rgba(216, 180, 106, 0.42)';
-        ctx.lineWidth = isSelected ? 1.6 : 1;
+          : lb.isPass
+            ? 'rgba(218, 162, 76, 0.85)'
+            : isHovered || isReachable
+              ? 'rgba(255, 216, 144, 0.85)'
+              : isMine
+                ? 'rgba(255, 216, 144, 0.5)'
+                : 'rgba(216, 180, 106, 0.42)';
+        ctx.lineWidth = isSelected ? 1.6 : (lb.isPass ? 1.1 : 1);
         ctx.stroke();
+      }
+
+      if (lb.isPass) {
+        // Inline 3-merlon battlement fortress gate emblem on pass plate left
+        const gx = lb.left + 5;
+        const gy = lb.top + (lb.height - 8) * 0.5;
+        ctx.fillStyle = isSelected ? '#ffe890' : '#f0c474';
+        ctx.fillRect(gx, gy, 2, 2);
+        ctx.fillRect(gx + 3, gy, 2, 2);
+        ctx.fillRect(gx + 6, gy, 2, 2);
+        ctx.fillRect(gx, gy + 2, 8, 6);
+        ctx.fillStyle = '#22160c';
+        ctx.fillRect(gx + 2.8, gy + 4.4, 2.4, 3.6);
       }
 
       // Name in the owner's lifted ink (warm parchment for unowned towns)
@@ -2024,7 +2131,8 @@ export function createStrategy2d({
       ctx.fillStyle = isSelected ? '#fff6d8' : ink;
       ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
       ctx.shadowBlur = 2;
-      ctx.fillText(lb.text, lb.x, lb.y - 0.5);
+      const textCx = lb.isPass ? (lb.left + 14 + (lb.width - 17) * 0.5) : lb.x;
+      ctx.fillText(lb.text, textCx, lb.y - 0.5);
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
     }
@@ -2318,7 +2426,7 @@ export function createStrategy2d({
     }
     // 2. Check city/pass anchor icons with generous touch/mouse hit radius
     let bestId = null;
-    let bestDist = 20;
+    let bestDist = 24;
     for (const [id, sp] of cityScreenPos) {
       const d = Math.hypot(sx - sp.x, sy - sp.y);
       if (d < bestDist) {
@@ -2372,6 +2480,8 @@ export function createStrategy2d({
         const midX = (p1.x + p2.x) * 0.5;
         const midY = (p1.y + p2.y) * 0.5;
         if (pinchPrev) {
+          userPanned = true;
+          focusedCityId = null;
           const s = currentScale();
           state.cx -= (midX - pinchPrev.midX) / s;
           state.cy -= (midY - pinchPrev.midY) / s;
@@ -2391,6 +2501,8 @@ export function createStrategy2d({
           canvas.classList?.add?.('is-dragging');
         }
         if (dragMoved) {
+          userPanned = true;
+          focusedCityId = null;
           const s = currentScale();
           state.cx = dragStart.cx - dx / s;
           state.cy = dragStart.cy - dy / s;
@@ -2451,21 +2563,29 @@ export function createStrategy2d({
     const step = 110 / state.zoom;
     if (key === 'w' || key === 'W' || key === 'ArrowUp') {
       ev.preventDefault?.();
+      userPanned = true;
+      focusedCityId = null;
       state.cy -= step;
       clampCamera();
       render();
     } else if (key === 's' || key === 'S' || key === 'ArrowDown') {
       ev.preventDefault?.();
+      userPanned = true;
+      focusedCityId = null;
       state.cy += step;
       clampCamera();
       render();
     } else if (key === 'a' || key === 'A' || key === 'ArrowLeft') {
       ev.preventDefault?.();
+      userPanned = true;
+      focusedCityId = null;
       state.cx -= step;
       clampCamera();
       render();
     } else if (key === 'd' || key === 'D' || key === 'ArrowRight') {
       ev.preventDefault?.();
+      userPanned = true;
+      focusedCityId = null;
       state.cx += step;
       clampCamera();
       render();
@@ -2523,7 +2643,7 @@ export function createStrategy2d({
   }
 
   function setZoom(nextZoom, anchorSx = null, anchorSy = null) {
-    const clamped = clamp(Number(nextZoom), MIN_ZOOM, MAX_ZOOM);
+    const clamped = clamp(Number(nextZoom), minZoom(), MAX_ZOOM);
     if (!Number.isFinite(clamped)) return;
     if (anchorSx != null && anchorSy != null) {
       const before = screenToBoard(anchorSx, anchorSy);
@@ -2534,6 +2654,7 @@ export function createStrategy2d({
       clampCamera();
     } else {
       state.zoom = clamped;
+      clampCamera();
     }
     refreshZoomReadout();
     render();
@@ -2548,8 +2669,18 @@ export function createStrategy2d({
 
   function resetView() {
     state.zoom = 1.0;
-    state.cx = defaultCenter.cx;
-    state.cy = defaultCenter.cy;
+    userPanned = false;
+    const playerFac = factionById.get(campaign?.player);
+    const cap = playerFac ? (cityById.get(playerFac.capital) ?? cities.find((c) => c.faction === playerFac.id)) : null;
+    if (sandtable && cap) {
+      focusedCityId = cap.id;
+      state.cx = cap.bx;
+      state.cy = cap.by;
+    } else {
+      focusedCityId = null;
+      state.cx = defaultCenter.cx;
+      state.cy = defaultCenter.cy;
+    }
     clampCamera();
     refreshZoomReadout();
     render();
@@ -2560,10 +2691,12 @@ export function createStrategy2d({
       ? cities.find((c) => c.key === cityRef)
       : cityById.get(cityRef);
     if (!city) return false;
+    focusedCityId = city.id;
+    userPanned = false;
     state.cx = city.bx;
     state.cy = city.by;
     if (targetZoom != null && Number.isFinite(Number(targetZoom))) {
-      state.zoom = clamp(Number(targetZoom), MIN_ZOOM, MAX_ZOOM);
+      state.zoom = clamp(Number(targetZoom), minZoom(), MAX_ZOOM);
     }
     clampCamera();
     refreshZoomReadout();
@@ -2599,6 +2732,7 @@ export function createStrategy2d({
     if ('right' in next) uiInsets.right = Math.max(0, Number(next.right) || 0);
     if ('top' in next) uiInsets.top = next.top == null ? null : Math.max(0, Number(next.top) || 0);
     if ('bottom' in next) uiInsets.bottom = next.bottom == null ? null : Math.max(0, Number(next.bottom) || 0);
+    clampCamera();
     render();
   }
 

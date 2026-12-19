@@ -280,7 +280,56 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
       [...document.head.querySelectorAll('link[rel="stylesheet"]')]
         .some((l) => l.getAttribute('href')?.includes('reboot.css') && Boolean(l.sheet)),
     null, { timeout: 10000 });
+
+    const hasBakedSandtable = existsSync(join(GAME_DIR, 'assets/reboot/flat/spring.webp'));
+    if (hasBakedSandtable) {
+      await page.waitForFunction(() => {
+        const cv = document.querySelector('.s2d-canvas');
+        return cv && cv.dataset.mapMode === 'sandtable' && cv.dataset.backdropSource === 'external';
+      }, null, { timeout: 15000 });
+
+      const boardJson = JSON.parse(readFileSync(join(GAME_DIR, 'assets/reboot/flat/board.json'), 'utf8'));
+      assert.equal(boardJson.frameless, true, 'board.json marks frameless top-down bake');
+      assert.equal(boardJson.projection, 'topdown-ortho', 'board.json uses topdown-ortho projection');
+      const coords = Object.values(boardJson.cityCoords ?? {});
+      assert.equal(coords.length, 50, 'board.json holds all 50 relaxed cityCoords');
+      let minCityDist = Infinity;
+      for (let i = 0; i < coords.length; i++) {
+        for (let j = i + 1; j < coords.length; j++) {
+          const d = Math.hypot(coords[i][0] - coords[j][0], coords[i][1] - coords[j][1]);
+          if (d < minCityDist) minCityDist = d;
+        }
+      }
+      assert.ok(minCityDist >= 90, `all 50 cities separated by >= 90 board px (got ${minCityDist.toFixed(1)})`);
+    }
+
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+    const checkCanvasFullBleed = async (vw, vh, label) => {
+      const pts = [
+        [12, 12],
+        [vw - 12, 12],
+        [12, vh - 12],
+        [vw - 12, vh - 12],
+      ];
+      const samples = await page.evaluate((coordsList) => {
+        const cv = document.querySelector('.s2d-canvas');
+        const ctx = cv.getContext('2d');
+        return coordsList.map(([x, y]) => {
+          const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+          return { x, y, r, g, b, a };
+        });
+      }, pts);
+      for (const s of samples) {
+        const isDarkTable = Math.abs(s.r - 25) <= 4 && Math.abs(s.g - 18) <= 4 && Math.abs(s.b - 12) <= 4;
+        assert.equal(s.a, 255, `${label} corner (${s.x},${s.y}) opaque`);
+        assert.ok(!isDarkTable && (s.r + s.g + s.b) > 70, `${label} corner (${s.x},${s.y}) painted map terrain/sea instead of table void (rgba=${s.r},${s.g},${s.b},${s.a})`);
+      }
+    };
+
+    if (hasBakedSandtable) {
+      await checkCanvasFullBleed(1280, 800, 'desktop 1280x800');
+    }
 
     mkdirSync(EVIDENCE_DIR, { recursive: true });
 
@@ -798,6 +847,10 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     assert.ok(landInit.centerWidth >= 500, `center map width >= 500px (got ${landInit.centerWidth})`);
     assert.equal(landInit.leftCmdCount, 0, 'phone left drawer moves city commands into right drawer');
     assert.deepEqual(landInit.smallBtns, [], `all initial landscape phone buttons >= 44x44 (bad: ${JSON.stringify(landInit.smallBtns)})`);
+
+    if (hasBakedSandtable) {
+      await checkCanvasFullBleed(844, 390, 'mobile landscape 844x390');
+    }
 
     const shotLandInit = join(EVIDENCE_DIR, 'mobile-landscape-drawers.png');
     await page.screenshot({ path: shotLandInit });

@@ -537,7 +537,7 @@ export function createStrategyUi({
           onclick: () => {
             const cap = getCityById(g, f.capital) ?? (g.cities ?? []).find((c) => c.faction === f.id);
             if (cap) {
-              mapView?.panToCity?.(cap.id, Math.max(mState.zoom, 1.55));
+              mapView?.panToCity?.(cap.id, Math.max(mState.zoom, 1.15));
               mapView?.selectCity?.(cap.id);
             }
           },
@@ -702,6 +702,7 @@ export function createStrategyWorkspace({
       ?? (curG?.cities ?? [])[0];
     if (startCity) {
       mapView.selectCity(startCity.id);
+      mapView.panToCity(startCity.id);
     }
   };
 
