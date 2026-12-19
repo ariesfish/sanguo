@@ -26,16 +26,15 @@
 
 ## 2. Visual Theme, Four-Season Coupling & Design Tokens
 
-### 2.1 Surface Palette & Four-Season Strategy HUD (`body[data-screen="strategy"][data-season="s0..s3"]`)
-Reuses `game/src/ui.css`'s dark lacquer + double gold rule aesthetic with smooth 2.5s transitions on `body.season-turning`:
+### 2.1 Surface Palette & Four-Season Strategy HUD (`body[data-screen="strategy"][data-season="s0..s3"] .rb-ws`)
+Scoping `.rb-ws` over `game/src/ui.css` keeps the classic double-gold lacquer frame aesthetic with smooth 2.2s transitions on `body.season-turning`, using warm obsidian-lacquer & antique-gold tones (avoiding green tint on Spring/Summer UI) and translucent smoked-lacquer floating drawers (`rgba(18, 13, 9, 0.66)` + desktop blur / `rgba(16, 11, 8, 0.70)` on `body.phone`), while keeping `.rb-modal` dialogs at `0.94` opacity for crisp readability:
 
-| Token Scope | `--panel` | `--lacquer` | `--gold2` | `--rule` (`--rule-rgb`) | `--btn-on` |
+| Token Scope | `--panel` / `--rb-drawer-bg` | `--lacquer` | `--gold2` | `--rule` (`--rule-rgb`) | `--btn-on` |
 |---|---|---|---|---|---|
-| Base `:root` (Modals/Menus) | `rgba(22, 15, 10, .92)` | `#1a120c` | `#8a6a34` | `#5a4428` (`90 68 40`) | `#5a3a1c` |
-| `s0` Spring (Willow) | `rgba(24, 30, 16, .92)` | `#1a2212` | `#8f9a4e` | `#5a6838` (`90 104 56`) | `#586e30` |
-| `s1` Summer (Dark Jade) | `rgba(12, 28, 30, .92)` | `#0e2024` | `#4f8a80` | `#386058` (`56 96 88`) | `#33706e` |
-| `s2` Autumn (Russet) | `rgba(34, 20, 8, .92)` | `#241508` | `#a87830` | `#6a4a20` (`106 74 32`) | `#80521f` |
-| `s3` Winter (Frost) | `rgba(20, 26, 34, .92)` | `#141a22` | `#7f93a8` | `#4e5e70` (`78 94 112`) | `#465a74` |
+| Base `.rb-ws` / `s0` Spring (Obsidian & Antique Gold) | `rgba(18, 13, 9, .72)` / `.66` | `#18110b` | `#a27e42` | `#664c29` (`102 76 41`) | `rgba(98, 66, 30, .88)` |
+| `s1` Summer (Charcoal-Bronze & Warm Gold) | `rgba(16, 14, 12, .72)` / `.66` | `#17130f` | `#9e824c` | `#5f4d30` (`95 77 48`) | `rgba(94, 70, 36, .88)` |
+| `s2` Autumn (Russet Walnut & Amber) | `rgba(24, 15, 9, .72)` / `.66` | `#1d120a` | `#b28238` | `#704e22` (`112 78 34`) | `rgba(122, 74, 28, .88)` |
+| `s3` Winter (Ink-Slate & Silver-Gold) | `rgba(15, 19, 25, .74)` / `.68` | `#12171f` | `#8c9db0` | `#526174` (`82 97 116`) | `rgba(74, 92, 118, .88)` |
 
 Core text & contrast tokens:
 - `--ink: #f3e9d2` (primary cream parchment text, `>= 10:1` on lacquer)

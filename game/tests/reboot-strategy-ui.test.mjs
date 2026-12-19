@@ -356,6 +356,50 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     await page.screenshot({ path: shotStrategy });
     assert.ok(statSync(shotStrategy).size > 10000);
 
+    // 1a. Verify translucent warm obsidian-lacquer drawer (non-green) + live 4-direction pan & zoom
+    const drawerTone = await page.evaluate(() => {
+      const bg = getComputedStyle(document.querySelector('[data-city-drawer="true"]')).backgroundColor;
+      const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+      return m ? { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] != null ? Number(m[4]) : 1, raw: bg } : null;
+    });
+    assert.ok(drawerTone, 'city drawer resolved backgroundColor');
+    assert.ok(drawerTone.a >= 0.55 && drawerTone.a <= 0.80, `desktop drawer translucent alpha ${drawerTone.a} in [0.55, 0.80] (${drawerTone.raw})`);
+    assert.ok(drawerTone.r >= drawerTone.g, `desktop drawer warm non-green lacquer (r=${drawerTone.r} >= g=${drawerTone.g})`);
+
+    const sampleMapDigest = () => page.evaluate(() => {
+      const cv = document.querySelector('.s2d-canvas');
+      const ctx = cv.getContext('2d');
+      const pts = [[680, 300], [825, 423], [980, 520], [1120, 260]];
+      return pts.map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3).join(',')).join('|');
+    });
+
+    const digestInit = await sampleMapDigest();
+    await page.mouse.move(900, 480);
+    await page.mouse.down();
+    await page.mouse.move(760, 360, { steps: 6 });
+    await page.mouse.up();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const digestAfterDrag = await sampleMapDigest();
+    assert.notEqual(digestAfterDrag, digestInit, 'mouse drag panned map visibly');
+
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    const digestAfterRD = await sampleMapDigest();
+    assert.notEqual(digestAfterRD, digestAfterDrag, 'keyboard Right/Down panned map visibly');
+
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowUp');
+    const digestAfterLU = await sampleMapDigest();
+    assert.notEqual(digestAfterLU, digestAfterRD, 'keyboard Left/Up panned map visibly');
+
+    await page.click('.rb-map-controls button[data-action="zoom-in"]');
+    const zoomedPct = await page.textContent('.rb-map-controls .rb-seg .rb-pill');
+    assert.match(zoomedPct, /125%/, `zoom-in updated readout to 125% (got ${zoomedPct})`);
+    await page.click('.rb-map-controls button[data-action="zoom-out"]');
+    await page.click('.rb-map-controls button[data-action="reset-view"]');
+    const resetPct = await page.textContent('.rb-map-controls .rb-seg .rb-pill');
+    assert.match(resetPct, /100%/, `reset-view restored 100% (got ${resetPct})`);
+
     await page.click('button[data-action="collapse-drawer"]');
     await page.waitForFunction(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width <= 40);
     assert.ok((await page.evaluate(() => document.querySelector('[data-city-drawer="true"]').getBoundingClientRect().width)) <= 48);
@@ -850,6 +894,24 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
 
     if (hasBakedSandtable) {
       await checkCanvasFullBleed(844, 390, 'mobile landscape 844x390');
+    }
+
+    const phoneDrawerTones = await page.evaluate(() => {
+      const parse = (el) => {
+        const bg = getComputedStyle(el).backgroundColor;
+        const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+        return m ? { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] != null ? Number(m[4]) : 1, raw: bg } : null;
+      };
+      return {
+        left: parse(document.querySelector('[data-city-drawer="true"]')),
+        right: parse(document.querySelector('[data-action-drawer="true"]')),
+      };
+    });
+    for (const side of ['left', 'right']) {
+      const t = phoneDrawerTones[side];
+      assert.ok(t, `phone ${side} drawer resolved backgroundColor`);
+      assert.ok(t.a >= 0.60 && t.a <= 0.80, `phone ${side} drawer translucent alpha ${t.a} in [0.60, 0.80] (${t.raw})`);
+      assert.ok(t.r >= t.g, `phone ${side} drawer warm non-green lacquer (r=${t.r} >= g=${t.g})`);
     }
 
     const shotLandInit = join(EVIDENCE_DIR, 'mobile-landscape-drawers.png');

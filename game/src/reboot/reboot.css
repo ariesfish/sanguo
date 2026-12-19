@@ -39,6 +39,93 @@
   font-family: var(--serif, "Noto Serif SC", "Songti SC", serif);
   color: var(--ink, #f3e9d2);
   font-variant-numeric: tabular-nums;
+  --panel: rgba(18, 13, 9, 0.72);
+  --rb-drawer-bg: rgba(18, 13, 9, 0.66);
+  --rb-drawer-bg-hover: rgba(20, 14, 10, 0.76);
+  --rb-modal-bg: rgba(20, 14, 10, 0.94);
+  --lacquer: #18110b;
+  --lacquer2: #241910;
+  --gold2: #a27e42;
+  --rule: #664c29;
+  --rule-rgb: 102 76 41;
+  --btn-a: rgba(62, 44, 26, 0.80);
+  --btn-b: rgba(34, 23, 14, 0.84);
+  --btn-hi-a: rgba(84, 60, 34, 0.88);
+  --btn-hi-b: rgba(46, 31, 18, 0.90);
+  --btn-on: rgba(98, 66, 30, 0.88);
+  --th-bg: rgba(30, 21, 13, 0.92);
+}
+
+body[data-screen="strategy"][data-season="s0"] .rb-ws {
+  --panel: rgba(18, 13, 9, 0.72);
+  --rb-drawer-bg: rgba(18, 13, 9, 0.66);
+  --rb-drawer-bg-hover: rgba(20, 14, 10, 0.76);
+  --rb-modal-bg: rgba(20, 14, 10, 0.94);
+  --lacquer: #18110b;
+  --lacquer2: #241910;
+  --gold2: #a27e42;
+  --rule: #664c29;
+  --rule-rgb: 102 76 41;
+  --btn-a: rgba(62, 44, 26, 0.80);
+  --btn-b: rgba(34, 23, 14, 0.84);
+  --btn-hi-a: rgba(84, 60, 34, 0.88);
+  --btn-hi-b: rgba(46, 31, 18, 0.90);
+  --btn-on: rgba(98, 66, 30, 0.88);
+  --th-bg: rgba(30, 21, 13, 0.92);
+}
+
+body[data-screen="strategy"][data-season="s1"] .rb-ws {
+  --panel: rgba(16, 14, 12, 0.72);
+  --rb-drawer-bg: rgba(16, 14, 12, 0.66);
+  --rb-drawer-bg-hover: rgba(20, 17, 14, 0.76);
+  --rb-modal-bg: rgba(20, 16, 13, 0.94);
+  --lacquer: #17130f;
+  --lacquer2: #231d17;
+  --gold2: #9e824c;
+  --rule: #5f4d30;
+  --rule-rgb: 95 77 48;
+  --btn-a: rgba(56, 44, 28, 0.80);
+  --btn-b: rgba(30, 23, 16, 0.84);
+  --btn-hi-a: rgba(76, 60, 38, 0.88);
+  --btn-hi-b: rgba(42, 33, 22, 0.90);
+  --btn-on: rgba(94, 70, 36, 0.88);
+  --th-bg: rgba(28, 22, 16, 0.92);
+}
+
+body[data-screen="strategy"][data-season="s2"] .rb-ws {
+  --panel: rgba(24, 15, 9, 0.72);
+  --rb-drawer-bg: rgba(24, 15, 9, 0.66);
+  --rb-drawer-bg-hover: rgba(28, 18, 11, 0.76);
+  --rb-modal-bg: rgba(26, 16, 10, 0.94);
+  --lacquer: #1d120a;
+  --lacquer2: #2a1a0e;
+  --gold2: #b28238;
+  --rule: #704e22;
+  --rule-rgb: 112 78 34;
+  --btn-a: rgba(74, 46, 20, 0.80);
+  --btn-b: rgba(44, 26, 12, 0.84);
+  --btn-hi-a: rgba(98, 62, 26, 0.88);
+  --btn-hi-b: rgba(56, 34, 14, 0.90);
+  --btn-on: rgba(122, 74, 28, 0.88);
+  --th-bg: rgba(36, 22, 12, 0.92);
+}
+
+body[data-screen="strategy"][data-season="s3"] .rb-ws {
+  --panel: rgba(15, 19, 25, 0.74);
+  --rb-drawer-bg: rgba(15, 19, 25, 0.68);
+  --rb-drawer-bg-hover: rgba(19, 24, 32, 0.78);
+  --rb-modal-bg: rgba(18, 23, 31, 0.94);
+  --lacquer: #12171f;
+  --lacquer2: #1c2430;
+  --gold2: #8c9db0;
+  --rule: #526174;
+  --rule-rgb: 82 97 116;
+  --btn-a: rgba(46, 58, 74, 0.80);
+  --btn-b: rgba(26, 34, 46, 0.84);
+  --btn-hi-a: rgba(62, 78, 98, 0.88);
+  --btn-hi-b: rgba(34, 44, 58, 0.90);
+  --btn-on: rgba(74, 92, 118, 0.88);
+  --th-bg: rgba(24, 30, 40, 0.92);
 }
 
 .rb-ws *,
@@ -48,14 +135,14 @@
 }
 
 .rb-surface {
-  background: var(--panel, rgba(22, 15, 10, 0.92));
-  border: 1px solid var(--gold2, #8a6a34);
+  background: var(--panel, rgba(18, 13, 9, 0.72));
+  border: 1px solid var(--gold2, #a27e42);
   box-shadow:
-    inset 0 0 0 3px var(--lacquer, #1a120c),
-    inset 0 0 0 4px var(--rule, #5a4428),
-    0 6px 24px rgba(0, 0, 0, 0.66);
+    inset 0 0 0 2px rgba(18, 12, 8, 0.44),
+    inset 0 0 0 3px rgb(var(--rule-rgb, 102 76 41) / 0.45),
+    0 6px 24px rgba(0, 0, 0, 0.56);
   border-radius: 4px;
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(8px) saturate(1.1);
 }
 
 body.season-turning .rb-surface,
@@ -158,8 +245,8 @@ body.season-turning .rb-map-controls {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid var(--rule, #5a4428);
-  background: rgba(14, 10, 7, 0.72);
+  border: 1px solid var(--rule, #664c29);
+  background: rgba(14, 10, 7, 0.52);
   color: var(--dim, #b9aa8c);
   font-size: 11px;
   font-weight: 600;
@@ -273,8 +360,8 @@ body.season-turning .rb-map-controls {
 .rb-stat-chip {
   font-size: 11px;
   color: var(--dim, #b9aa8c);
-  background: rgba(12, 9, 6, 0.65);
-  border: 1px solid rgb(var(--rule-rgb, 90 68 40) / 0.65);
+  background: rgba(14, 10, 7, 0.52);
+  border: 1px solid rgb(var(--rule-rgb, 102 76 41) / 0.55);
   border-radius: 4px;
   padding: 3px 7px;
   white-space: nowrap;
@@ -310,9 +397,9 @@ body.season-turning .rb-map-controls {
   display: inline-flex;
   align-items: center;
   border-radius: 4px;
-  border: 1px solid var(--rule, #5a4428);
+  border: 1px solid var(--rule, #664c29);
   overflow: hidden;
-  background: rgba(12, 9, 6, 0.8);
+  background: rgba(14, 10, 7, 0.54);
 }
 
 .rb-seg .rb-btn {
@@ -377,7 +464,13 @@ body.season-turning .rb-map-controls {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: width 0.2s ease, transform 0.2s ease;
+  background: var(--rb-drawer-bg, rgba(18, 13, 9, 0.66));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+  transition: width 0.2s ease, transform 0.2s ease, background 0.18s ease;
+}
+
+.rb-city-drawer:hover {
+  background: var(--rb-drawer-bg-hover, rgba(20, 14, 10, 0.76));
 }
 
 .rb-city-drawer.is-collapsed {
@@ -517,7 +610,7 @@ body.season-turning .rb-map-controls {
 .rb-dim-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #5d8c66, #90c97e);
+  background: linear-gradient(90deg, #8e6b32 0%, #d8b46a 100%);
 }
 
 .rb-dim-fill.is-warn {
@@ -642,7 +735,11 @@ body.season-turning .rb-map-controls {
 .rb-modal {
   width: min(880px, 92vw);
   max-height: 86vh;
-  background: var(--lacquer, #1a120c);
+  background: var(--rb-modal-bg, rgba(20, 14, 10, 0.94));
+  box-shadow:
+    inset 0 0 0 3px var(--lacquer, #18110b),
+    inset 0 0 0 4px var(--rule, #664c29),
+    0 12px 36px rgba(0, 0, 0, 0.72);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1224,6 +1321,12 @@ body.season-turning .rb-map-controls {
 /* Right Command Drawer (Desktop hidden; Landscape Phone right edge) */
 .rb-action-drawer {
   display: none;
+  background: var(--rb-drawer-bg, rgba(18, 13, 9, 0.66));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+}
+
+.rb-action-drawer:hover {
+  background: var(--rb-drawer-bg-hover, rgba(20, 14, 10, 0.76));
 }
 
 /* ---------- 6b. Classic lacquer-gold skin (the 1992 HUD of src/ui.css, carried into the Reboot panels) ---------- */
@@ -1778,6 +1881,11 @@ body.phone .rb-map-controls.is-open {
 
 body.phone .rb-surface {
   backdrop-filter: none;
+}
+
+body.phone .rb-city-drawer,
+body.phone .rb-action-drawer {
+  background: rgba(16, 11, 8, 0.70);
 }
 
 body.phone .rb-books,

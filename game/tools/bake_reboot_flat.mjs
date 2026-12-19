@@ -500,6 +500,12 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
       if (gradePass?.uniforms) {
         gradePass.uniforms.vignette.value = 0;
         gradePass.uniforms.grain.value = 0;
+        gradePass.uniforms.sat.value = 0.90;
+        gradePass.uniforms.warmth.value = 0.016;
+        gradePass.uniforms.contrast.value = 1.04;
+        if (gradePass.uniforms.shadowTint?.value?.setRGB) {
+          gradePass.uniforms.shadowTint.value.setRGB(0.005, 0.008, 0.036);
+        }
       }
       renderer.localClippingEnabled = true;
 
@@ -647,6 +653,14 @@ mk.save(os.path.join(out_dir, 'mask.png'), optimize=True)
 
       window.__shootReboot = async ({ month, cities, bounds }) => {
         const view = strategy.bakeView({ month, size: [W, H] });
+        const woodsBySeason = month < 3
+          ? [0.32, 0.40, 0.23]
+          : month < 6
+            ? [0.28, 0.40, 0.23]
+            : month < 9
+              ? [0.54, 0.39, 0.16]
+              : [0.40, 0.38, 0.24];
+        strategy.world?.uWoodsFloor?.value?.setRGB?.(...woodsBySeason);
         hideClassicCitiesAndFrame();
         setupTopDownCamera();
 
