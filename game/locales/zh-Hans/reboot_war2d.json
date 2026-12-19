@@ -1,5 +1,8 @@
 {
  "reboot_war2d.aria_board": "32x19 纯2D 野战棋盘",
+ "reboot_war2d.army_short_mountain": "山",
+ "reboot_war2d.army_short_plain": "平",
+ "reboot_war2d.army_short_water": "水",
  "reboot_war2d.attack_no_adj": "邻格暂无可攻击敌军（请先接敌）",
  "reboot_war2d.batch_stop_ambush_already_set": "十面埋伏已就位",
  "reboot_war2d.batch_stop_battle_over": "战局已分胜负",
@@ -21,7 +24,7 @@
  "reboot_war2d.btn_sortie_auto": "委任决战",
  "reboot_war2d.btn_sortie_manual": "亲征 2D 战场",
  "reboot_war2d.btn_style_sprite": "立绘",
- "reboot_war2d.btn_style_token": "棋子",
+ "reboot_war2d.btn_style_token": "头像",
  "reboot_war2d.btn_suspend": "挂起存档",
  "reboot_war2d.btn_terrain_peek": "地形",
  "reboot_war2d.btn_zoom_fit": "复位",

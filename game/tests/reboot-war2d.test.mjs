@@ -232,6 +232,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     await page.click('[data-action="launch-war2d"]');
     await page.waitForSelector('[data-war2d="true"][data-war-is-pass="false"]');
     await page.waitForFunction(() => document.querySelectorAll('canvas[data-war2d-canvas="true"]').length === 1);
+    await page.waitForTimeout(200);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     // Verify rendered non-blank canvas & HUD initial state
@@ -248,6 +249,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
         nonZero,
         cityKey: f.cityKey,
         cellPx: layout.cellPx,
+        unitStyle: state.unitStyle,
         rosterOpen: state.rosterOpen,
         day: document.querySelector('[data-war-day]')?.getAttribute('data-war-day'),
         weather: document.querySelector('[data-war-weather]')?.getAttribute('data-war-weather'),
@@ -259,6 +261,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     assert.equal(siegeInit.cityKey, 'yan_zhou');
     assert.equal(siegeInit.day, '1');
     assert.equal(siegeInit.selectedKey, 'dong_zhuo');
+    assert.equal(siegeInit.unitStyle, 'token', 'defaults to portrait card mode');
     assert.ok(siegeInit.cellPx >= 50, `desktop defaults to zoomed tactical cells >= 50px (got ${siegeInit.cellPx})`);
     assert.equal(siegeInit.rosterOpen, true, 'desktop opens Battle Roster drawer by default');
 
@@ -310,7 +313,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     await page.screenshot({ path: shotSiege });
     assert.ok(statSync(shotSiege).size > 15000);
 
-    // 2b. Verify zero vertical overlap between adjacent Dong Zhuo (y) & Li Ru (y+1) plates + direct plate hit-test
+    // 2b. Verify zero vertical overlap between adjacent Dong Zhuo (y) & Li Ru (y+1) cards + direct card hit-test
     const plateCheck = await page.evaluate(() => {
       const f = window.__war2d.getField();
       const dz = f.units.find((u) => u.officerKey === 'dong_zhuo');
@@ -320,26 +323,36 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
       const lrR = rects.find((r) => r.id === lr.id);
       return { dzId: dz.id, lrId: lr.id, dzR, lrR };
     });
-    assert.ok(plateCheck.dzR && plateCheck.lrR, 'adjacent units both emit plateRects');
+    assert.ok(plateCheck.dzR && plateCheck.lrR, 'adjacent units both emit card plateRects');
     assert.ok(
       plateCheck.dzR.y + plateCheck.dzR.h <= plateCheck.lrR.y,
-      `vertically adjacent plates do not overlap (${JSON.stringify(plateCheck)})`,
+      `vertically adjacent portrait cards do not overlap (${JSON.stringify(plateCheck)})`,
     );
     await page.mouse.click(plateCheck.dzR.x + plateCheck.dzR.w * 0.5, plateCheck.dzR.y + plateCheck.dzR.h * 0.5);
-    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'dong_zhuo', 'direct nameplate click selects Dong Zhuo');
+    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'dong_zhuo', 'direct portrait card click selects Dong Zhuo');
     await page.mouse.click(plateCheck.lrR.x + plateCheck.lrR.w * 0.5, plateCheck.lrR.y + plateCheck.lrR.h * 0.5);
-    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'li_ru', 'direct nameplate click selects Li Ru');
+    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'li_ru', 'direct portrait card click selects Li Ru');
 
-    // 2c. Test Token (portrait medallion) mode + Battle Roster drawer tabs/selection/collapse
-    await page.click('[data-action="war-unit-style"]');
-    assert.equal(await page.evaluate(() => window.__war2d.getState().unitStyle), 'token');
-    await page.waitForTimeout(250);
+    // 2c. Test 1.0x Overview zoom keeps portrait cards crisp & non-overlapping + Sprite toggle + Battle Roster drawer
+    await page.click('[data-war-cmd="fit"]');
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const shotTokens = join(EVIDENCE_DIR, 'desktop-city-siege-tokens.png');
-    await page.screenshot({ path: shotTokens });
-    assert.ok(statSync(shotTokens).size > 15000);
+    const ovCheck = await page.evaluate((ids) => {
+      const rects = window.__war2d.board.getLayout().plateRects;
+      return {
+        dzR: rects.find((r) => r.id === ids.dzId),
+        lrR: rects.find((r) => r.id === ids.lrId),
+      };
+    }, plateCheck);
+    assert.ok(ovCheck.dzR && ovCheck.lrR && ovCheck.dzR.y + ovCheck.dzR.h <= ovCheck.lrR.y, `1.0x overview portrait cards stay non-overlapping (${JSON.stringify(ovCheck)})`);
+    const shotOverviewCards = join(EVIDENCE_DIR, 'desktop-overview-cards.png');
+    await page.screenshot({ path: shotOverviewCards });
+    assert.ok(statSync(shotOverviewCards).size > 15000);
+    await page.click('[data-war-cmd="focus"]');
+
     await page.click('[data-action="war-unit-style"]');
     assert.equal(await page.evaluate(() => window.__war2d.getState().unitStyle), 'sprite');
+    await page.click('[data-action="war-unit-style"]');
+    assert.equal(await page.evaluate(() => window.__war2d.getState().unitStyle), 'token');
 
     await page.click('[data-roster-tab="def"]');
     const enemyRows = await page.locator('[data-war-roster-unit][data-side="def"]').count();
@@ -562,6 +575,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     await page.click('[data-action="launch-war2d"]');
     await page.waitForSelector('[data-war2d="true"][data-war-is-pass="true"]');
     await page.waitForSelector('[data-war-pass-badge="true"]');
+    await page.waitForTimeout(200);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const passCheck = await page.evaluate(() => {

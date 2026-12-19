@@ -41,6 +41,50 @@ const SIDE_STYLE = {
   def: { primary: '#b8322c', rim: '#ffb0a0', dark: '#4a120f' },
 };
 
+const ARMY_BADGE_STYLE = {
+  plain: { bg: 'rgba(88, 56, 16, 0.92)', border: '#e8c06e', text: '#fff3cf' },
+  mountain: { bg: 'rgba(30, 68, 38, 0.92)', border: '#8ad692', text: '#e6ffe8' },
+  water: { bg: 'rgba(18, 64, 92, 0.92)', border: '#7fd4ff', text: '#e4f7ff' },
+};
+
+const COMPOUND_SURNAME_PREFIXES = new Set([
+  'xiahou', 'sima', 'gongsun', 'zhuge', 'taishi', 'huangfu', 'chunyu',
+]);
+
+function extractOfficerSurname(off, fallbackKey, compact = false) {
+  const full = String(officerName(off ?? fallbackKey) ?? '').trim();
+  if (!full) return '?';
+  if (/^[A-Za-z]/.test(full)) {
+    const word = full.split(/\s+/)[0] || full;
+    return word.slice(0, compact ? 2 : 3);
+  }
+  const chars = [...full];
+  const prefix = String(off?.key ?? fallbackKey ?? '').split('_')[0];
+  if (!compact && chars.length >= 3 && COMPOUND_SURNAME_PREFIXES.has(prefix)) {
+    return chars.slice(0, 2).join('');
+  }
+  return chars[0] ?? '?';
+}
+
+function traceRoundedRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  if (rr <= 0.5 || typeof ctx.arcTo !== 'function') {
+    ctx.rect(x, y, w, h);
+    return;
+  }
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.arcTo(x + w, y, x + w, y + rr, rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  ctx.lineTo(x + rr, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rr, rr);
+  ctx.lineTo(x, y + rr);
+  ctx.arcTo(x, y, x + rr, y, rr);
+  ctx.closePath();
+}
+
 const SYNERGY_COLORS = {
   sworn: '#ffd466',
   lord_vassal: '#78e0b0',
@@ -688,7 +732,7 @@ export function createWar2dBoard({
   let uiState = {
     selectedUnitId: null,
     mode: 'move',
-    unitStyle: 'sprite', // 'sprite' | 'token'
+    unitStyle: 'token', // 'token' | 'sprite'
     reachable: null, // { dist, prev }
     attackTargets: [],
     stratTargets: [],
@@ -717,6 +761,14 @@ export function createWar2dBoard({
       if (!destroyed && img) faceCache.set(key, img);
     });
     return null;
+  }
+
+  function prewarmUnitFaces() {
+    const gGame = typeof gRefFn === 'function' ? gRefFn() : gRefFn;
+    for (const u of getAliveUnits(field)) {
+      const off = gGame?.officers?.find((x) => x.id === u.officerId) ?? null;
+      if (off) getUnitFaceImg(off);
+    }
   }
   let materials = { ready: false, sv: resolveSeasonVisual(field.season, field.weather), img: {}, atlas: null, sheet: null, sprites: {} };
   let boardCanvas = bakeFieldBoard(field, materials, { px: DEFAULT_PX, doc });
@@ -1194,13 +1246,18 @@ export function createWar2dBoard({
     }
     ctx.restore();
 
-    // Units (top to bottom) + cell-contained compact nameplates
+    // Units (top to bottom) + full portrait cards (token mode) or sprite + compact plate (sprite mode)
     const units = getAliveUnits(field).slice().sort((a, b) => a.y - b.y || a.id - b.id);
     const ghostAlpha = 1 - terrainPeekAlpha * 0.78;
     const fsPlate = clamp(Math.round(c * 0.21), 9, 12);
     const padP = 2;
-    const isTokenMode = uiState.unitStyle === 'token';
+    const isTokenMode = uiState.unitStyle !== 'sprite';
     const plates = new Map();
+
+    const cardPad = Math.max(1.5, Math.round(c * 0.055));
+    const cardW = Math.max(8, c - cardPad * 2);
+    const cardH = Math.max(8, ch - cardPad * 2);
+    const cardRad = clamp(Math.round(cardW * 0.14), 2, 7);
 
     for (const u of units) {
       const off = gGame?.officers?.find((x) => x.id === u.officerId) ?? null;
@@ -1209,6 +1266,26 @@ export function createWar2dBoard({
       const isSelected = sel?.id === u.id;
       const isHovered = hoveredCell && hoveredCell.x === u.x && hoveredCell.y === u.y;
       const showDetail = isSelected || isHovered;
+
+      if (isTokenMode) {
+        const tx = Math.round(ox + u.x * c + cardPad) + 0.5;
+        const ty = Math.round(oy + u.y * ch + cardPad) + 0.5;
+        plates.set(u.id, {
+          u,
+          off,
+          label,
+          showDetail,
+          w: cardW,
+          hh: cardH,
+          cx: tx + cardW * 0.5,
+          foot: ty + cardH,
+          X: tx,
+          Y: ty,
+          tx: 0,
+          ty: 0,
+        });
+        continue;
+      }
 
       ctx.font = `700 ${fsPlate}px "Noto Serif SC", serif`;
       const tw = ctx.measureText(label).width;
@@ -1235,21 +1312,23 @@ export function createWar2dBoard({
       });
     }
 
-    // Only de-clutter plates if they actually collide (zoomed out or wide overlapping names)
-    const placed = [];
-    const plateOrder = [...units].sort((a, b) => {
-      const ap = (sel?.id === a.id ? 2 : plates.get(a.id).showDetail ? 1 : 0);
-      const bp = (sel?.id === b.id ? 2 : plates.get(b.id).showDetail ? 1 : 0);
-      return bp - ap || b.y - a.y || a.x - b.x;
-    });
-    for (const u of plateOrder) {
-      const p = plates.get(u.id);
-      for (let k = 0; k < 4; k++) {
-        const hit = placed.find((r) => Math.abs(r.x - p.cx) < (r.w + p.w) * 0.5 - 1 && (p.Y + p.ty) < r.y + r.hh - 1 && (p.Y + p.ty + p.hh) > r.y + 1);
-        if (!hit) break;
-        p.ty = hit.y - p.hh - 2 - p.Y;
+    if (!isTokenMode) {
+      // Only de-clutter plates if they actually collide in sprite mode
+      const placed = [];
+      const plateOrder = [...units].sort((a, b) => {
+        const ap = (sel?.id === a.id ? 2 : plates.get(a.id).showDetail ? 1 : 0);
+        const bp = (sel?.id === b.id ? 2 : plates.get(b.id).showDetail ? 1 : 0);
+        return bp - ap || b.y - a.y || a.x - b.x;
+      });
+      for (const u of plateOrder) {
+        const p = plates.get(u.id);
+        for (let k = 0; k < 4; k++) {
+          const hit = placed.find((r) => Math.abs(r.x - p.cx) < (r.w + p.w) * 0.5 - 1 && (p.Y + p.ty) < r.y + r.hh - 1 && (p.Y + p.ty + p.hh) > r.y + 1);
+          if (!hit) break;
+          p.ty = hit.y - p.hh - 2 - p.Y;
+        }
+        placed.push({ x: p.cx, y: p.Y + p.ty, w: p.w, hh: p.hh });
       }
-      placed.push({ x: p.cx, y: p.Y + p.ty, w: p.w, hh: p.hh });
     }
 
     const plateDrawOrder = [...units].sort((a, b) => (sel?.id === a.id ? 1 : 0) - (sel?.id === b.id ? 1 : 0) || a.y - b.y || a.id - b.id);
@@ -1260,6 +1339,11 @@ export function createWar2dBoard({
 
     for (const u of plateDrawOrder) {
       const p = plates.get(u.id);
+      if (isTokenMode) {
+        plateRects.push({ id: u.id, x: p.X, y: p.Y, w: p.w, h: p.hh, hp: clamp(u.hp / 100, 0, 1) });
+        unitThinMap.set(u.id, 1);
+        continue;
+      }
       const sh = plateShift.get(u.id) ?? { x: 0, y: 0 };
       plateShift.set(u.id, sh);
       sh.x += (p.tx - sh.x) * ease;
@@ -1275,9 +1359,7 @@ export function createWar2dBoard({
       let thin = 1;
       if (hovBox && (u.x !== hoveredCell.x || u.y !== hoveredCell.y)) {
         const spriteH = c * 0.60 * (u.commander ? 1.05 : 0.94);
-        const bodyRect = isTokenMode
-          ? { x: ox + (u.x + 0.5) * c - c * 0.29, y: oy + (u.y + 0.31) * ch - c * 0.29, w: c * 0.58, h: c * 0.58 }
-          : { x: ox + (u.x + 0.5) * c - c * 0.34, y: p.foot - spriteH, w: c * 0.68, h: spriteH };
+        const bodyRect = { x: ox + (u.x + 0.5) * c - c * 0.34, y: p.foot - spriteH, w: c * 0.68, h: spriteH };
         const plateBox = { x: p.X, y: p.Y, w: p.w, h: p.hh };
         if (rectsOverlap(bodyRect, hovBox) || rectsOverlap(plateBox, hovBox)) {
           thin = 0.28;
@@ -1286,90 +1368,191 @@ export function createWar2dBoard({
       unitThinMap.set(u.id, thin);
     }
 
-    // Draw unit bases & figures (cell-contained sprite or circular officer portrait token)
+    // Draw unit cards (portrait cards in token mode) or sprite figures
     for (const u of units) {
       const cx = ox + (u.x + 0.5) * c;
       const foot = oy + (u.y + 0.62) * ch;
       const style = SIDE_STYLE[u.side] ?? SIDE_STYLE.att;
       const isSelected = sel?.id === u.id;
+      const isHovered = hoveredCell && hoveredCell.x === u.x && hoveredCell.y === u.y;
       const thin = unitThinMap.get(u.id) ?? 1;
       const p = plates.get(u.id);
-      const tokY = oy + (u.y + 0.31) * ch;
-      const tokRad = c * 0.27;
 
       ctx.save();
       if (isTokenMode) {
+        const tx = p.X;
+        const ty = p.Y;
+        const tw = p.w;
+        const th = p.hh;
+        const cap = p.off ? Math.max(1000, troopCap(gGame, p.off)) : 5000;
+        const troopFrac = clamp(u.soldiers / cap, 0, 1);
+        const hpFrac = clamp(u.hp / 100, 0, 1);
+
         if (isSelected) {
-          ctx.strokeStyle = `rgba(255, 240, 178, ${(0.55 + 0.45 * Math.sin(timeSec * 5)) * thin})`;
+          ctx.strokeStyle = `rgba(255, 236, 162, ${0.60 + 0.40 * Math.sin(timeSec * 5)})`;
           ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.arc(cx, tokY, tokRad + 4, 0, Math.PI * 2);
+          traceRoundedRect(ctx, tx - 2.5, ty - 2.5, tw + 5, th + 5, cardRad + 2);
           ctx.stroke();
         }
         if ((u.qimenDays ?? 0) > 0) {
-          ctx.globalAlpha = thin;
           ctx.strokeStyle = '#c578ff';
-          ctx.lineWidth = Math.max(2, c * 0.06);
-          ctx.setLineDash([c * 0.14, c * 0.08]);
+          ctx.lineWidth = Math.max(2, c * 0.055);
+          ctx.setLineDash([Math.max(4, tw * 0.14), Math.max(3, tw * 0.09)]);
           ctx.lineDashOffset = -timeSec * c * 0.22;
-          ctx.beginPath();
-          ctx.arc(cx, tokY, tokRad + 6, 0, Math.PI * 2);
+          traceRoundedRect(ctx, tx - 4, ty - 4, tw + 8, th + 8, cardRad + 3);
           ctx.stroke();
           ctx.setLineDash([]);
         } else if ((u.holdDays ?? 0) > 0) {
-          ctx.globalAlpha = thin;
           ctx.strokeStyle = '#ffc860';
           ctx.lineWidth = 2;
           ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.arc(cx, tokY, tokRad + 5, 0, Math.PI * 2);
+          traceRoundedRect(ctx, tx - 3.5, ty - 3.5, tw + 7, th + 7, cardRad + 2.5);
           ctx.stroke();
           ctx.setLineDash([]);
         }
 
-        ctx.globalAlpha = ghostAlpha * thin;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-        ctx.beginPath();
-        ctx.arc(cx + 1.5, tokY + 2, tokRad, 0, Math.PI * 2);
+        ctx.globalAlpha = ghostAlpha;
+
+        // Card drop shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.50)';
+        traceRoundedRect(ctx, tx + 1.5, ty + 2, tw, th, cardRad);
         ctx.fill();
 
-        ctx.fillStyle = style.primary;
-        ctx.beginPath();
-        ctx.arc(cx, tokY, tokRad, 0, Math.PI * 2);
-        ctx.fill();
+        // Clipped full portrait card center
+        ctx.save();
+        traceRoundedRect(ctx, tx + 1, ty + 1, Math.max(4, tw - 2), Math.max(4, th - 2), Math.max(1, cardRad - 1));
+        ctx.clip();
 
-        const faceImg = getUnitFaceImg(p?.off);
+        ctx.fillStyle = style.dark;
+        ctx.fillRect(tx, ty, tw, th);
+
+        const faceImg = getUnitFaceImg(p.off);
         if (faceImg) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, tokY, Math.max(4, tokRad - 2), 0, Math.PI * 2);
-          ctx.clip();
           const iw = faceImg.naturalWidth || faceImg.width;
           const ih = faceImg.naturalHeight || faceImg.height;
-          const s = Math.min(iw, ih);
-          const sx = (iw - s) * 0.5;
-          const sy = Math.max(0, (ih - s) * 0.18);
-          ctx.drawImage(faceImg, sx, sy, s, s, cx - tokRad + 1, tokY - tokRad + 1, (tokRad - 1) * 2, (tokRad - 1) * 2);
-          ctx.restore();
+          const sq = Math.min(iw, ih);
+          const sx = (iw - sq) * 0.5;
+          const sy = Math.max(0, (ih - sq) * 0.10);
+          ctx.drawImage(faceImg, sx, sy, sq, sq, tx + 1, ty + 1, tw - 2, th - 2);
         } else {
-          const glyph = [...officerName(p?.off ?? u.officerKey).trim()][0] ?? '?';
-          ctx.fillStyle = '#fff8e0';
-          ctx.font = `700 ${Math.round(c * 0.34)}px "Noto Serif SC", serif`;
+          if (typeof ctx.createLinearGradient === 'function') {
+            const bg = ctx.createLinearGradient(tx, ty, tx, ty + th);
+            bg.addColorStop(0, style.primary);
+            bg.addColorStop(1, style.dark);
+            ctx.fillStyle = bg;
+          } else {
+            ctx.fillStyle = style.primary;
+          }
+          ctx.fillRect(tx, ty, tw, th);
+          const glyph = extractOfficerSurname(p.off, u.officerKey, true);
+          ctx.fillStyle = '#fff5d8';
+          ctx.font = `700 ${Math.max(10, Math.round(tw * 0.42))}px "Noto Serif SC", serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(glyph, cx, tokY + 1);
+          ctx.fillText(glyph, tx + tw * 0.5, ty + th * 0.5 + 1);
         }
 
-        ctx.strokeStyle = isSelected ? '#ffe89c' : style.primary;
-        ctx.lineWidth = Math.max(2.2, c * 0.06);
-        ctx.beginPath();
-        ctx.arc(cx, tokY, tokRad, 0, Math.PI * 2);
+        // Subtle dark lower edge gradient so army badge & bars stay legible without covering the face
+        if (typeof ctx.createLinearGradient === 'function') {
+          const vig = ctx.createLinearGradient(tx, ty + th * 0.65, tx, ty + th);
+          vig.addColorStop(0, 'rgba(10, 7, 4, 0)');
+          vig.addColorStop(1, 'rgba(10, 7, 4, 0.76)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(tx, ty + th * 0.65, tw, th * 0.35);
+        }
+        ctx.restore();
+
+        // Multi-ring lacquer border
+        traceRoundedRect(ctx, tx, ty, tw, th, cardRad);
+        ctx.strokeStyle = 'rgba(8, 6, 4, 0.85)';
+        ctx.lineWidth = 2.4;
         ctx.stroke();
-        ctx.strokeStyle = style.rim;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx, tokY, Math.max(3, tokRad - 1.5), Math.PI * 1.05, Math.PI * 1.95);
+        ctx.strokeStyle = isSelected ? '#ffe492' : (isHovered ? '#fff2c4' : style.primary);
+        ctx.lineWidth = isSelected ? 2.2 : 1.6;
         ctx.stroke();
+
+        ctx.save();
+        ctx.globalAlpha *= 0.68;
+        traceRoundedRect(ctx, tx + 1.2, ty + 1.2, Math.max(2, tw - 2.4), Math.max(2, th - 2.4), Math.max(1, cardRad - 1));
+        ctx.strokeStyle = isSelected ? '#fff2be' : style.rim;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+
+        if (tw >= 20) {
+          // Top-left corner surname badge
+          const surname = extractOfficerSurname(p.off, u.officerKey, tw < 40);
+          const fsSur = clamp(Math.round(tw * 0.25), 8, 13);
+          ctx.font = `700 ${fsSur}px "Noto Serif SC", serif`;
+          const bwS = Math.max(fsSur + 3, Math.ceil(ctx.measureText(surname).width) + 4);
+          const bhS = fsSur + 3;
+          const sxBox = tx + 1.5;
+          const syBox = ty + 1.5;
+          traceRoundedRect(ctx, sxBox, syBox, bwS, bhS, 2);
+          ctx.fillStyle = 'rgba(14, 10, 6, 0.90)';
+          ctx.fill();
+          ctx.strokeStyle = u.commander ? '#ffd972' : style.rim;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.fillStyle = u.commander ? '#ffe694' : '#fff6dd';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(surname, sxBox + bwS * 0.5, syBox + bhS * 0.5 + 0.5);
+
+          // Top-right subtle commander star pip
+          if (u.commander && tw >= 24) {
+            const fsStar = clamp(Math.round(tw * 0.20), 8, 11);
+            ctx.font = `700 ${fsStar}px "Noto Serif SC", serif`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.fillText('\u2605', tx + tw - 1.5, ty + 2.5);
+            ctx.fillStyle = '#ffe066';
+            ctx.fillText('\u2605', tx + tw - 2, ty + 2);
+          }
+
+          // Bottom-right corner army-type badge
+          const armyKey = (u.army === 'mountain' || u.army === 'water') ? u.army : 'plain';
+          const armyTxt = t(`reboot_war2d.army_short_${armyKey}`);
+          const aStyle = ARMY_BADGE_STYLE[armyKey];
+          const fsArmy = clamp(Math.round(tw * 0.23), 8, 12);
+          ctx.font = `700 ${fsArmy}px "Noto Serif SC", serif`;
+          const bwA = Math.max(fsArmy + 3, Math.ceil(ctx.measureText(armyTxt).width) + 4);
+          const bhA = fsArmy + 3;
+          const axBox = tx + tw - bwA - 1.5;
+          const ayBox = ty + th - bhA - 1.5;
+          traceRoundedRect(ctx, axBox, ayBox, bwA, bhA, 2);
+          ctx.fillStyle = aStyle.bg;
+          ctx.fill();
+          ctx.strokeStyle = aStyle.border;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.fillStyle = aStyle.text;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(armyTxt, axBox + bwA * 0.5, ayBox + bhA * 0.5 + 0.5);
+
+          // Bottom-left compact dual bars (troops & HP)
+          const barX = tx + 2.5;
+          const barW = Math.max(4, tw - bwA - 6);
+          const barY = ty + th - 6.5;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          ctx.fillRect(barX, barY, barW, 2);
+          ctx.fillStyle = style.rim;
+          ctx.fillRect(barX, barY, Math.max(1, barW * troopFrac), 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          ctx.fillRect(barX, barY + 3, barW, 2);
+          ctx.fillStyle = hpFrac <= 0.35 ? '#ff7658' : '#e8b648';
+          ctx.fillRect(barX, barY + 3, Math.max(1, barW * hpFrac), 2);
+        } else if (tw >= 10) {
+          const barX = tx + 1.5;
+          const barW = Math.max(3, tw - 3);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          ctx.fillRect(barX, ty + th - 3, barW, 2);
+          ctx.fillStyle = style.rim;
+          ctx.fillRect(barX, ty + th - 3, Math.max(1, barW * troopFrac), 2);
+        }
+
         ctx.restore();
         continue;
       }
@@ -1449,59 +1632,61 @@ export function createWar2dBoard({
       ctx.restore();
     }
 
-    // Draw unit nameplates last
-    ctx.save();
-    for (const u of plateDrawOrder) {
-      const p = plates.get(u.id);
-      if (!p) continue;
-      const thin = unitThinMap.get(u.id) ?? 1;
-      const alphaP = (1 - terrainPeekAlpha) * thin;
-      if (alphaP < 0.04) continue;
-      const style = SIDE_STYLE[u.side] ?? SIDE_STYLE.att;
-      ctx.globalAlpha = alphaP;
+    // Draw external unit nameplates last in sprite mode
+    if (!isTokenMode) {
+      ctx.save();
+      for (const u of plateDrawOrder) {
+        const p = plates.get(u.id);
+        if (!p) continue;
+        const thin = unitThinMap.get(u.id) ?? 1;
+        const alphaP = (1 - terrainPeekAlpha) * thin;
+        if (alphaP < 0.04) continue;
+        const style = SIDE_STYLE[u.side] ?? SIDE_STYLE.att;
+        ctx.globalAlpha = alphaP;
 
-      if (p.up > 6) {
-        ctx.strokeStyle = style.rim;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(Math.round(p.cx) + 0.5, p.Y + p.hh);
-        ctx.lineTo(Math.round(p.headX) + 0.5, p.headY);
-        ctx.stroke();
+        if (p.up > 6) {
+          ctx.strokeStyle = style.rim;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(p.cx) + 0.5, p.Y + p.hh);
+          ctx.lineTo(Math.round(p.headX) + 0.5, p.headY);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fillRect(p.X + 1.5, p.Y + 2, p.w, p.hh);
+        ctx.fillStyle = 'rgba(18, 13, 8, 0.90)';
+        ctx.fillRect(p.X, p.Y, p.w, p.hh);
+        ctx.strokeStyle = sel?.id === u.id ? 'rgba(255, 226, 150, 0.98)' : 'rgba(198, 162, 98, 0.80)';
+        ctx.lineWidth = sel?.id === u.id ? 1.8 : 1;
+        ctx.strokeRect(p.X, p.Y, p.w, p.hh);
+
+        ctx.font = `700 ${fsPlate}px "Noto Serif SC", serif`;
+        ctx.fillStyle = '#f6ebd2';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.cx, p.Y + padP + fsPlate * 0.5);
+
+        // Dual bars (troops vs cap/10k, HP vs 100)
+        const bx = p.X + padP;
+        const bwBar = p.w - padP * 2;
+        const by = p.Y + padP + fsPlate + 1;
+        const cap = p.off ? Math.max(1000, troopCap(gGame, p.off)) : 5000;
+        const troopFrac = clamp(u.soldiers / cap, 0, 1);
+        const hpFrac = clamp(u.hp / 100, 0, 1);
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(bx, by, bwBar, 2);
+        ctx.fillStyle = style.rim;
+        ctx.fillRect(bx, by, Math.max(1, bwBar * troopFrac), 2);
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(bx, by + 3, bwBar, 2);
+        ctx.fillStyle = hpFrac <= 0.35 ? '#ff7658' : '#e8b648';
+        ctx.fillRect(bx, by + 3, Math.max(1, bwBar * hpFrac), 2);
       }
-
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fillRect(p.X + 1.5, p.Y + 2, p.w, p.hh);
-      ctx.fillStyle = 'rgba(18, 13, 8, 0.90)';
-      ctx.fillRect(p.X, p.Y, p.w, p.hh);
-      ctx.strokeStyle = sel?.id === u.id ? 'rgba(255, 226, 150, 0.98)' : 'rgba(198, 162, 98, 0.80)';
-      ctx.lineWidth = sel?.id === u.id ? 1.8 : 1;
-      ctx.strokeRect(p.X, p.Y, p.w, p.hh);
-
-      ctx.font = `700 ${fsPlate}px "Noto Serif SC", serif`;
-      ctx.fillStyle = '#f6ebd2';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.label, p.cx, p.Y + padP + fsPlate * 0.5);
-
-      // Dual bars (troops vs cap/10k, HP vs 100)
-      const bx = p.X + padP;
-      const bwBar = p.w - padP * 2;
-      const by = p.Y + padP + fsPlate + 1;
-      const cap = p.off ? Math.max(1000, troopCap(gGame, p.off)) : 5000;
-      const troopFrac = clamp(u.soldiers / cap, 0, 1);
-      const hpFrac = clamp(u.hp / 100, 0, 1);
-
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(bx, by, bwBar, 2);
-      ctx.fillStyle = style.rim;
-      ctx.fillRect(bx, by, Math.max(1, bwBar * troopFrac), 2);
-
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(bx, by + 3, bwBar, 2);
-      ctx.fillStyle = hpFrac <= 0.35 ? '#ff7658' : '#e8b648';
-      ctx.fillRect(bx, by + 3, Math.max(1, bwBar * hpFrac), 2);
+      ctx.restore();
     }
-    ctx.restore();
 
     // Pure-2D Weather & 4-Way Wind Particles
     const wType = field.weather ?? 'clear';
@@ -1670,6 +1855,7 @@ export function createWar2dBoard({
   cv.addEventListener('wheel', onWheel, { passive: false });
   win?.addEventListener?.('resize', updateMetrics);
 
+  prewarmUnitFaces();
   updateMetrics();
   focusTacticalView();
   drawFrame(0.016);

@@ -200,7 +200,7 @@ export function createWar2d({
 
   let selectedUnitId = pickDefaultUnit()?.id ?? null;
   let mode = 'move';
-  let unitStyle = 'sprite'; // 'sprite' | 'token'
+  let unitStyle = 'token'; // 'token' | 'sprite'
   let hoveredCell = null;
   let terrainPeek = false;
   const initIsPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
