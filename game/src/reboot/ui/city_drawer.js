@@ -32,7 +32,7 @@ import {
   transportResources,
 } from '../../core/reboot/domestic.js';
 import { areAllied } from '../../core/reboot/diplomacy.js';
-import { canMarchRoute, checkEmptyPassRevert } from '../../core/reboot/warcore.js';
+import { canMarchRoute, checkEmptyPassRevert, launchSortie } from '../../core/reboot/warcore.js';
 import { runAutoBattle } from '../../core/reboot/autobattle.js';
 import { getCityVault } from '../../core/reboot/items.js';
 import {
@@ -65,6 +65,7 @@ export function createCityDrawer({
   gRef,
   mountRoot,
   mapView,
+  shell = null,
   modals,
   toast,
   onMutate,
@@ -764,7 +765,7 @@ export function createCityDrawer({
           footer: [
             h(doc, 'button', { class: 'rb-btn', type: 'button', onclick: close }, t('reboot_ui.action_cancel')),
             h(doc, 'button', {
-              class: 'rb-btn is-crimson',
+              class: 'rb-btn',
               type: 'button',
               'data-action': 'confirm-sortie',
               disabled: !canLaunch,
@@ -801,7 +802,50 @@ export function createCityDrawer({
                 onMutate?.();
                 if (outcome?.ended) onCampaignEnded?.(outcome);
               },
-            }, t('reboot_ui.cmd_sortie')),
+            }, t('reboot_war2d.btn_sortie_auto')),
+            shell?.openView ? h(doc, 'button', {
+              class: 'rb-btn is-crimson',
+              type: 'button',
+              'data-action': 'launch-war2d',
+              disabled: !canLaunch,
+              onclick: () => {
+                const check = validateSortieDeployment(g, { cityId: city.id, officerIds: selectedArr });
+                if (!check.ok) {
+                  toast.show(formatCoreError(check), { isError: true });
+                  return;
+                }
+                const res = launchSortie(g, {
+                  fromCityId: city.id,
+                  toCityId,
+                  officerIds: selectedArr,
+                  commanderId: selectedArr[0],
+                  goldCarried: carryGold,
+                  riceCarried: carryRice,
+                });
+                if (!res.ok) {
+                  toast.show(formatCoreError(res), { isError: true });
+                  return;
+                }
+                const targetCity = getCityById(g, toCityId);
+                if (res.mode === 'direct_capture') {
+                  toast.show(t('reboot_ui.sortie_win', { target: cityName(targetCity), days: 1 }));
+                  const outcome = evaluateCampaignOutcome(g);
+                  if (outcome?.ended) g.ended = outcome;
+                  close();
+                  if (targetCity) mapView?.selectCity?.(targetCity.id);
+                  onMutate?.();
+                  if (outcome?.ended) onCampaignEnded?.(outcome);
+                  return;
+                }
+                close();
+                shell.openView('war', {
+                  field: res.field,
+                  humanSide: 'att',
+                  fromCityId: city.id,
+                  toCityId,
+                });
+              },
+            }, t('reboot_war2d.btn_sortie_manual')) : null,
           ],
         };
       },

@@ -3,7 +3,7 @@
 // (strategy | war | tactical | duel) so future 2D views mount without modifying app.js.
 import { t, has, locale, setLocale } from '../core/i18n.js';
 import { RULESET_ID, SCHEMA_VERSION, createRng } from '../core/reboot/ruleset.js';
-import { SLOTS, loadSlot, loadQuick, loadAuto, saveAuto } from '../core/reboot/save.js';
+import { SLOTS, loadSlot, loadQuick, loadAuto, saveAuto, loadSuspend } from '../core/reboot/save.js';
 import { setLang } from '../lang.js';
 import { createStrategy2d } from './strategy2d.js';
 
@@ -436,14 +436,18 @@ export async function bootReboot({
 
   async function ensureRuntime() {
     if (runtimeCache) return runtimeCache;
-    const [campaignMod, uiMod] = await Promise.all([
+    const [campaignMod, fieldMod, uiMod, warMod] = await Promise.all([
       import('../core/reboot/campaign.js'),
+      import('../core/reboot/field.js'),
       import('./ui/strategy_ui.js'),
+      import('./war2d.js'),
     ]);
     runtimeCache = {
       createRebootCampaign: campaignMod.createRebootCampaign,
       rebindCampaignHooks: campaignMod.rebindCampaignHooks,
+      restoreField: fieldMod.restoreField,
       createStrategyWorkspace: uiMod.createStrategyWorkspace,
+      createWar2d: warMod.createWar2d,
     };
     return runtimeCache;
   }
@@ -536,6 +540,43 @@ export async function bootReboot({
         onclick: () => openSetup(),
       }, t('reboot_shell.btn_new_game')),
     ];
+
+    const suspended = loadSuspend(activeStorage);
+    if (suspended?.battle?.field && suspended?.game) {
+      const bf = suspended.battle.field;
+      const bCity = bf.cityKey ? cityLabel(bf.cityKey) : `#${bf.cityId ?? ''}`;
+      menuItems.push(
+        h('button', {
+          class: 'rb-btn primary',
+          type: 'button',
+          'data-action': 'resume-suspend',
+          onclick: async () => {
+            const [, rt] = await Promise.all([ensureFullData(), ensureRuntime()]);
+            if (destroyed) return;
+            const rec = suspended.game;
+            rt.rebindCampaignHooks(rec);
+            if (!Number.isInteger(rec.player) && Number.isInteger(rec.playerFactionId)) {
+              rec.player = rec.playerFactionId;
+            }
+            if (!Number.isInteger(rec.playerFactionId) && Number.isInteger(rec.player)) {
+              rec.playerFactionId = rec.player;
+            }
+            state.campaign = rec;
+            const restoredField = rt.restoreField(bf, rec);
+            openView('war', {
+              field: restoredField,
+              humanSide: suspended.battle.humanSide ?? 'att',
+              resumed: true,
+            });
+          },
+        },
+        t('reboot_war2d.btn_resume_suspend'),
+        h('small', {}, t('reboot_war2d.suspend_meta', {
+          city: bCity,
+          day: bf.day ?? 1,
+        }))),
+      );
+    }
 
     if (latest) {
       menuItems.push(
@@ -883,6 +924,34 @@ export async function bootReboot({
       return activeView.handle;
     }
 
+    if (name === 'war' && hasCanvas2dSupport() && params?.field) {
+      if (!runtimeCache) {
+        const seq = renderSeq;
+        ensureRuntime().then(() => {
+          if (destroyed || seq !== renderSeq || state.screen !== 'war') return;
+          runtimeCache.rebindCampaignHooks(state.campaign);
+          openView('war', params);
+        }).catch(() => {});
+        renderViewPlaceholder(name);
+        return null;
+      }
+      const handle = runtimeCache.createWar2d({
+        stageEl: stageRoot,
+        rootEl: uiRoot,
+        campaign: state.campaign,
+        shell,
+        doc,
+        win,
+        storage: activeStorage,
+        fetchJson: activeFetchJson,
+        switchRuleset: activeSwitch,
+        params,
+        data: fullDataCache,
+      });
+      activeView = { name, handle: handle ?? null };
+      return activeView.handle;
+    }
+
     renderViewPlaceholder(name);
     return null;
   }
@@ -982,6 +1051,7 @@ export async function bootReboot({
     ruleset: RULESET_ID,
     no3d: true,
     registerView,
+    hasView: (name) => views.has(name),
     openView,
     openTitle,
     openSetup,

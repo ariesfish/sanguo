@@ -41,6 +41,7 @@ export function createStrategyUi({
   win = globalThis.window ?? globalThis,
   storage = null,
   switchRuleset = null,
+  focusCityId = null,
 }) {
   let g = campaign;
   ensureRebootCss(doc);
@@ -351,6 +352,7 @@ export function createStrategyUi({
     gRef: () => g,
     mountRoot: wsRoot,
     mapView,
+    shell,
     modals,
     toast,
     onMutate: () => {
@@ -688,16 +690,18 @@ export function createStrategyWorkspace({
     win,
     storage,
     switchRuleset,
+    focusCityId: params?.focusCityId ?? null,
   });
 
   let destroyed = false;
 
-  // Automatically focus player's capital once map data is ready so strategy screen opens actionable
+  // Automatically focus requested battle city or player's capital once map data is ready so strategy screen opens actionable
   const selectInitialCapital = () => {
     if (destroyed || ui.selectedCityId != null) return;
     const curG = ui.getCampaign();
     const pFac = getPlayerFaction(curG);
-    const startCity = getCityById(curG, pFac?.capital)
+    const startCity = (params?.focusCityId != null ? getCityById(curG, params.focusCityId) : null)
+      ?? getCityById(curG, pFac?.capital)
       ?? (curG?.cities ?? []).find((c) => c && c.faction === playerFactionIdOf(curG))
       ?? (curG?.cities ?? [])[0];
     if (startCity) {
