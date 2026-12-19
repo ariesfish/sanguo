@@ -36,7 +36,7 @@ import {
   chooseInitialFormation,
   chooseTacticalAiDecisions,
 } from '../core/reboot/field_ai.js';
-import { runDuelAuto } from '../core/reboot/duel.js';
+import { runDuelAuto, getOfficerWeaponClass } from '../core/reboot/duel.js';
 import {
   h,
   clearNode,
@@ -59,7 +59,9 @@ const WARGROUND_DIR = 'assets/ai/warground/';
 const TACTICAL_DIR = 'assets/ai/tactical/';
 const TROOPS_DIR = 'assets/ai/sprites/troops/';
 const OFFICERS_DIR = 'assets/ai/sprites/officers/';
+const DUEL_SPRITES_DIR = 'assets/ai/sprites/duel/';
 const SPRITES_DIR = 'assets/ai/sprites/';
+const FIG_SCALE = Object.freeze({ inf: 1.22, arc: 1.06, cav: 1.28, gen: 1.48 });
 const SPEED_STEPS = Object.freeze([1, 2, 4]);
 const SPEED_INTERVAL_MS = Object.freeze({ 1: 260, 2: 120, 4: 40 });
 const NON_SIEGE_FORMATIONS = Object.freeze(FORMATIONS.filter((f) => !f.siegeOnly));
@@ -132,12 +134,21 @@ function extractSurname(off, fallbackKey) {
 
 const assetCache = new Map();
 
-function loadTacticalAssets({ win = globalThis.window, fetchJson = null, proceduralOnly = false, pidList = [] } = {}) {
-  const cacheKey = `${proceduralOnly ? 'p' : 'r'}|${pidList.slice().sort().join(',')}`;
+function loadTacticalAssets({
+  win = globalThis.window,
+  fetchJson = null,
+  proceduralOnly = false,
+  pidList = [],
+  pidA = null,
+  pidD = null,
+  weaponA = 'sword',
+  weaponD = 'sword',
+} = {}) {
+  const cacheKey = `${proceduralOnly ? 'p' : 'r'}|${pidList.slice().sort().join(',')}|${pidA}|${pidD}|${weaponA}|${weaponD}`;
   if (assetCache.has(cacheKey)) return assetCache.get(cacheKey);
 
   if (proceduralOnly || typeof win?.Image !== 'function') {
-    const empty = Promise.resolve({ ready: false, tiles: {}, fx: {}, troops: {}, officers: {} });
+    const empty = Promise.resolve({ ready: false, tiles: {}, fx: {}, troops: {}, officers: {}, genStrips: {} });
     assetCache.set(cacheKey, empty);
     return empty;
   }
@@ -148,22 +159,49 @@ function loadTacticalAssets({ win = globalThis.window, fetchJson = null, procedu
     loadOptionalJson(`${TROOPS_DIR}index.json`, fetchJson, win),
     loadOptionalJson(`${TROOPS_DIR}looks.json`, fetchJson, win),
     loadOptionalJson(`${OFFICERS_DIR}index.json`, fetchJson, win),
+    loadOptionalJson(`${DUEL_SPRITES_DIR}index.json`, fetchJson, win),
     Promise.all(tileNames.map((n) => loadOptionalImage(`${WARGROUND_DIR}${n}.webp`, win))),
     Promise.all(fxNames.map((n) => loadOptionalImage(`${TACTICAL_DIR}${n}.webp`, win))),
     loadOptionalImage(`${SPRITES_DIR}attacker-general.png`, win),
     loadOptionalImage(`${SPRITES_DIR}defender-general.png`, win),
-  ]).then(async ([troopIdx, troopLooks, offIdx, tileImgs, fxImgs, genAImg, genDImg]) => {
+  ]).then(async ([troopIdx, troopLooks, offIdx, duelIdx, tileImgs, fxImgs, genAImg, genDImg]) => {
     const availTroops = new Set([...(Array.isArray(troopIdx) ? troopIdx : []), ...(Array.isArray(troopLooks) ? troopLooks : [])]);
     const availOfficers = new Set(Array.isArray(offIdx) ? offIdx.map(Number) : []);
+    const availDuel = new Set(Array.isArray(duelIdx) ? duelIdx.map(String) : []);
 
     const wantedTroops = [
-      'attacker-soldier', 'attacker-archer', 'attacker-cavalry', 'attacker-hillman',
-      'defender-soldier', 'defender-archer', 'defender-cavalry', 'defender-hillman',
+      'attacker-soldier', 'attacker-soldier-v2',
+      'attacker-archer', 'attacker-archer-v2',
+      'attacker-cavalry', 'attacker-cavalry-v2',
+      'attacker-hillman', 'attacker-hillman-v2',
+      'defender-soldier', 'defender-soldier-v2',
+      'defender-archer', 'defender-archer-v2',
+      'defender-cavalry', 'defender-cavalry-v2',
+      'defender-hillman', 'defender-hillman-v2',
     ].filter((name) => availTroops.has(name));
 
     const wantedPids = [...new Set(pidList.filter((id) => availOfficers.has(Number(id))))];
 
-    const [troopPairs, offImgs] = await Promise.all([
+    const pickDuelKey = (pid, sideKey, wpn) => {
+      if (pid != null && availDuel.has(String(pid))) return String(pid);
+      const prefix = sideKey === 'a' ? 'attacker' : 'defender';
+      if (wpn === 'spear' && availDuel.has(`${prefix}-spear`)) return `${prefix}-spear`;
+      if (wpn === 'sword' && availDuel.has(`${prefix}-sword`)) return `${prefix}-sword`;
+      return availDuel.has(prefix) ? prefix : null;
+    };
+    const keyDuelA = pickDuelKey(pidA, 'a', weaponA);
+    const keyDuelD = pickDuelKey(pidD, 'd', weaponD);
+
+    const loadDuelStrip = async (key) => {
+      if (!key) return null;
+      const [img, meta] = await Promise.all([
+        loadOptionalImage(`${DUEL_SPRITES_DIR}${key}.png`, win),
+        loadOptionalJson(`${DUEL_SPRITES_DIR}${key}.json`, fetchJson, win),
+      ]);
+      return img && meta ? { img, meta } : null;
+    };
+
+    const [troopPairs, offImgs, duelStripA, duelStripD] = await Promise.all([
       Promise.all(wantedTroops.map(async (name) => {
         const [img, meta] = await Promise.all([
           loadOptionalImage(`${TROOPS_DIR}${name}.png`, win),
@@ -172,6 +210,8 @@ function loadTacticalAssets({ win = globalThis.window, fetchJson = null, procedu
         return [name, img && meta ? { img, meta } : null];
       })),
       Promise.all(wantedPids.map((id) => loadOptionalImage(`${OFFICERS_DIR}${id}.png`, win))),
+      loadDuelStrip(keyDuelA),
+      loadDuelStrip(keyDuelD),
     ]);
 
     const tiles = {};
@@ -185,8 +225,12 @@ function loadTacticalAssets({ win = globalThis.window, fetchJson = null, procedu
       defaultD: genDImg,
     };
     wantedPids.forEach((id, i) => { if (offImgs[i]) officers[Number(id)] = offImgs[i]; });
+    const genStrips = {
+      a: duelStripA,
+      d: duelStripD,
+    };
 
-    return { ready: true, tiles, fx, troops, officers };
+    return { ready: true, tiles, fx, troops, officers, genStrips };
   });
 
   assetCache.set(cacheKey, promise);
@@ -284,13 +328,21 @@ export function createTactical2d({
 
   const offA = getOfficerById(g, tactical.side.a.officerId);
   const offD = getOfficerById(g, tactical.side.d.officerId);
-  const pidList = [officerPortraitId(offA), officerPortraitId(offD)].filter((id) => id != null);
-  let assets = { ready: false, tiles: {}, fx: {}, troops: {}, officers: {} };
+  const pidA = officerPortraitId(offA);
+  const pidD = officerPortraitId(offD);
+  const pidList = [pidA, pidD].filter((id) => id != null);
+  const weaponA = getOfficerWeaponClass(g, offA);
+  const weaponD = getOfficerWeaponClass(g, offD);
+  let assets = { ready: false, tiles: {}, fx: {}, troops: {}, officers: {}, genStrips: {} };
   loadTacticalAssets({
     win,
     fetchJson,
     proceduralOnly: Boolean(params?.proceduralOnly),
     pidList,
+    pidA,
+    pidD,
+    weaponA,
+    weaponD,
   }).then((loaded) => {
     if (!destroyed) assets = loaded;
   });
@@ -424,17 +476,21 @@ export function createTactical2d({
     const sidePrefix = u.side === 'a' ? 'attacker' : 'defender';
     const S = tactical.side[u.side];
     if (u.kind === 'gen') {
+      const strip = assets.genStrips?.[u.side];
+      if (strip?.img && strip?.meta) return strip;
       const off = u.side === 'a' ? offA : offD;
       const pid = officerPortraitId(off);
       const img = (pid != null && assets.officers[pid]) || (u.side === 'a' ? assets.officers.defaultA : assets.officers.defaultD);
       return img ? { img, single: true } : null;
     }
-    if (u.kind === 'arc') return assets.troops[`${sidePrefix}-archer`] ?? null;
-    if (u.kind === 'cav') return assets.troops[`${sidePrefix}-cavalry`] ?? null;
-    if (S?.army === 'mountain' && assets.troops[`${sidePrefix}-hillman`]) {
-      return assets.troops[`${sidePrefix}-hillman`];
-    }
-    return assets.troops[`${sidePrefix}-soldier`] ?? null;
+    let role = 'soldier';
+    if (u.kind === 'arc') role = 'archer';
+    else if (u.kind === 'cav') role = 'cavalry';
+    else if (S?.army === 'mountain' && assets.troops[`${sidePrefix}-hillman`]) role = 'hillman';
+
+    const v1 = assets.troops[`${sidePrefix}-${role}`] ?? assets.troops[`${sidePrefix}-soldier`] ?? null;
+    const v2 = assets.troops[`${sidePrefix}-${role}-v2`] ?? null;
+    return (u.idx % 2 === 1 && v2) ? v2 : v1;
   }
 
   function pickFrameIndex(strip, u, uv) {
@@ -447,15 +503,15 @@ export function createTactical2d({
       }
       return 0;
     };
-    if (uv && uv.hurtAge > 0) return findIdx(['hurt', 'stagger']);
+    if (uv && uv.hurtAge > 0) return findIdx(['hurt', 'hit_light', 'stagger']);
     if (uv && uv.strikeAge > 0) {
-      return u.kind === 'arc' ? findIdx(['loose', 'aim', 'strike']) : findIdx(['strike', 'windup']);
+      return u.kind === 'arc' ? findIdx(['loose', 'aim', 'strike']) : findIdx(['strike', 'windup', 'swing_mid']);
     }
     const moving = uv && (Math.abs(uv.vx - u.x) > 0.08 || Math.abs(uv.vy - u.y) > 0.08);
     if (moving) {
-      const walkNames = ['walk_1', 'walk_2', 'walk_3', 'walk_4'].filter((n) => frames.includes(n));
-      if (walkNames.length) {
-        const idxName = walkNames[Math.floor(timeSec * 8) % walkNames.length];
+      const moveNames = ['gallop_1', 'gallop_2', 'gallop_3', 'gallop_4', 'walk_1', 'walk_2', 'walk_3', 'walk_4'].filter((n) => frames.includes(n));
+      if (moveNames.length) {
+        const idxName = moveNames[Math.floor(timeSec * 8) % moveNames.length];
         return frames.indexOf(idxName);
       }
     }
@@ -584,36 +640,46 @@ export function createTactical2d({
       if (uv.strikeAge > 0) uv.strikeAge = Math.max(0, uv.strikeAge - dt);
 
       const drawX = ox + (uv.vx + uv.lungeX + 0.5) * c;
-      const footY = oy + (uv.vy + uv.lungeY + 0.78) * ch;
+      const footY = oy + (uv.vy + uv.lungeY + 0.74) * ch;
       const isAtt = u.side === 'a';
       const primary = isAtt ? '#2f5cc4' : '#b8322c';
-      const rim = isAtt ? '#9cc2ff' : '#ffb0a0';
+      const baseFill = isAtt ? 'rgba(22, 36, 78, 0.88)' : 'rgba(74, 20, 16, 0.88)';
+      const rim = isAtt ? '#5a9cff' : '#ff6a4e';
       const facing = u.face?.[0] ? Math.sign(u.face[0]) : (isAtt ? 1 : -1);
+      const wide = u.kind === 'gen' || u.kind === 'cav';
+      const radX = c * (wide ? 0.44 : 0.36);
+      const radY = c * (wide ? 0.16 : 0.13);
 
       ctx.save();
-      // Ground shadow + side base ring
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+      // Classic dark-lacquer contact disc with glowing side rim
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
       ctx.beginPath();
-      ctx.ellipse(drawX, footY + c * 0.04, c * 0.34, c * 0.13, 0, 0, Math.PI * 2);
+      ctx.ellipse(drawX + 1.5, footY + c * 0.05, radX * 1.12, radY * 1.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = baseFill;
+      ctx.beginPath();
+      ctx.ellipse(drawX, footY + c * 0.03, radX, radY, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = rim;
-      ctx.lineWidth = u.kind === 'gen' ? 2 : 1.2;
+      ctx.lineWidth = u.kind === 'gen' ? 2.4 : 1.6;
       ctx.stroke();
 
       // Bond aura ring on commander when bond_support active
       if (u.kind === 'gen' && (tactical.side[u.side].fx?.bond_support ?? 0) > 0) {
         ctx.strokeStyle = `rgba(255, 224, 120, ${0.55 + 0.40 * Math.sin(timeSec * 6)})`;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.ellipse(drawX, footY + c * 0.04, c * 0.44, c * 0.18, 0, 0, Math.PI * 2);
+        ctx.ellipse(drawX, footY + c * 0.03, radX * 1.18, radY * 1.25, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Draw 2D strip or officer sprite
+      // Draw 2D troop or mounted general strip at full classic hero proportions
       const strip = pickStripForUnit(u);
-      const bob = Math.sin(timeSec * 4 + u.idx) * 1.1;
+      const bob = Math.sin(timeSec * 4 + u.idx) * 1.0;
+      const figScale = FIG_SCALE[u.kind] ?? 1.18;
       if (strip?.single && strip.img) {
-        const sh = c * 0.86;
+        const sh = c * FIG_SCALE.gen;
         const sw = sh * (strip.img.width / strip.img.height);
         ctx.save();
         ctx.translate(drawX, footY + bob);
@@ -626,65 +692,75 @@ export function createTactical2d({
         const cols = Math.max(1, Math.floor(strip.img.width / cellW));
         const sx = (fIdx % cols) * cellW;
         const sy = Math.floor(fIdx / cols) * cellH;
-        const figH = strip.meta.figH || cellH;
-        const targetH = c * 0.78;
+        const figH = strip.meta.ref ?? strip.meta.figH ?? cellH;
+        const targetH = c * figScale;
         const scale = targetH / figH;
         const dw = cellW * scale;
         const dh = cellH * scale;
+        const anchorX = strip.meta.anchor ?? (cellW * 0.5);
+        const restY = strip.meta.rest ?? 2;
         ctx.save();
         ctx.translate(drawX, footY + bob);
         ctx.scale(facing, 1);
-        ctx.drawImage(strip.img, sx, sy, cellW, cellH, -dw * 0.5, -dh + c * 0.14, dw, dh);
+        ctx.drawImage(strip.img, sx, sy, cellW, cellH, -anchorX * scale, -(cellH - restY) * scale, dw, dh);
         ctx.restore();
       } else {
-        const r = c * (u.kind === 'gen' ? 0.30 : 0.24);
+        const r = c * (u.kind === 'gen' ? 0.34 : 0.28);
         ctx.fillStyle = primary;
         ctx.beginPath();
-        ctx.arc(drawX, footY - c * 0.34, r, 0, Math.PI * 2);
+        ctx.arc(drawX, footY - c * 0.38, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = rim;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
         const tag = u.kind === 'gen'
           ? extractSurname(u.side === 'a' ? offA : offD, tactical.side[u.side].officerKey)
           : t(`reboot_tactical2d.unit_short_${u.kind}`);
         ctx.fillStyle = '#fff5d8';
-        ctx.font = `700 ${Math.max(9, Math.round(c * 0.28))}px "Noto Serif SC", serif`;
+        ctx.font = `700 ${Math.max(10, Math.round(c * 0.32))}px "Noto Serif SC", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(tag, drawX, footY - c * 0.33);
+        ctx.fillText(tag, drawX, footY - c * 0.37);
       }
 
       if (uv.hurtAge > 0) {
         ctx.fillStyle = `rgba(255, 86, 62, ${uv.hurtAge * 1.4})`;
         ctx.beginPath();
-        ctx.arc(drawX, footY - c * 0.35, c * 0.32, 0, Math.PI * 2);
+        ctx.arc(drawX, footY - c * 0.42, c * 0.36, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Per-unit label + HP / Soldiers bar strictly inside bottom edge of cell
+      // Strength bar anchored below disc + crisp general nameplate / soldier readout
       const ratio = u.kind === 'gen'
         ? clamp(u.hp / MAX_HP, 0, 1)
         : clamp(u.soldiers / Math.max(1, u.maxSoldiers || 1500), 0, 1);
-      const barW = Math.max(18, Math.round(c * 0.78));
-      const barH = 4;
+      const barW = Math.max(24, Math.round(c * 0.80));
+      const barH = 5;
       const bx = Math.round(drawX - barW * 0.5);
-      const by = Math.round(oy + (uv.vy + 1) * ch - barH - 2);
-      ctx.fillStyle = 'rgba(10, 7, 4, 0.86)';
+      const by = Math.round(footY + c * 0.13);
+      ctx.fillStyle = 'rgba(10, 7, 4, 0.90)';
       ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
       ctx.fillStyle = u.kind === 'gen' ? '#f5c542' : rim;
       ctx.fillRect(bx, by, Math.max(1, Math.round(barW * ratio)), barH);
 
       if (u.kind === 'gen') {
         const gSur = extractSurname(u.side === 'a' ? offA : offD, tactical.side[u.side].officerKey);
-        const fs = clamp(Math.round(c * 0.24), 9, 12);
+        const fs = clamp(Math.round(c * 0.24), 10, 13);
         ctx.font = `700 ${fs}px "Noto Serif SC", serif`;
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillStyle = '#0e0906';
-        ctx.fillText(`\u2605${gSur}`, drawX + 1, by - 1);
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#090604';
+        ctx.fillText(`\u2605${gSur} ${u.hp}`, drawX + 1, by + barH + 2);
         ctx.fillStyle = '#ffe588';
-        ctx.fillText(`\u2605${gSur}`, drawX, by - 2);
+        ctx.fillText(`\u2605${gSur} ${u.hp}`, drawX, by + barH + 1);
+      } else if (c >= 48) {
+        ctx.font = '700 10px "Noto Serif SC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = 'rgba(9, 6, 4, 0.92)';
+        ctx.fillText(String(u.soldiers), drawX + 1, by + barH + 1);
+        ctx.fillStyle = '#f3e9d2';
+        ctx.fillText(String(u.soldiers), drawX, by + barH);
       }
       ctx.restore();
     }
