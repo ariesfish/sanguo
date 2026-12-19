@@ -230,7 +230,7 @@ export function createDuel2d({
   let timeSec = 0;
   let lastFrameTs = 0;
   let viewW = 1280;
-  let viewH = 800;
+  let viewH = 720;
   let dpr = 1;
   let autoTimer = null;
   let aiTimer = null;
@@ -286,7 +286,7 @@ export function createDuel2d({
 
   function updateMetrics() {
     viewW = Math.max(320, stageEl?.clientWidth || win?.innerWidth || 1280);
-    viewH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 800);
+    viewH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 720);
     dpr = clamp(win?.devicePixelRatio ?? 1, 1, 2);
     const tw = Math.round(viewW * dpr);
     const th = Math.round(viewH * dpr);
@@ -347,7 +347,7 @@ export function createDuel2d({
   function drawFrame(dt) {
     if (!ctx) return;
     const curW = Math.max(320, stageEl?.clientWidth || win?.innerWidth || 1280);
-    const curH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 800);
+    const curH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 720);
     if (curW !== viewW || curH !== viewH) updateMetrics();
     timeSec += dt;
 

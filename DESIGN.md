@@ -118,7 +118,7 @@ Layout: `[Qualification Badge S–D (24px)] [Stat Label (48px)] [Main 0–150 Tr
 
 ---
 
-## 4. Desktop Workspace Geometry (`1280×800`)
+## 4. Desktop Workspace Geometry (`1280×720`, 16:9)
 
 Target budget: Map viewport remains **>= 70%** visible at all times during city inspection.
 
@@ -206,7 +206,7 @@ Target budget: Map viewport remains **>= 70%** visible at all times during city 
    - **Right Command Drawer (`.rb-action-drawer`)**: fixed along the **right edge**, defaulting to a collapsed `54px` thumb rail (`Orders` expand, `Map` controls toggle, `Report` shortcut) and expanding to `186px` (`168px` at `<= 700px` width) with single-column `>= 44px` Domestic `[1 DP]`, Strategic `[1 Book]`, and Free city action buttons.
    - **Center Strategic Viewport Budget**: bottom inset is always `0` (`>= 85%` vertical map height visible); center horizontal unobstructed map stays `>= 59%` in default state (`Left open + Right rail`), `>= 68%` when Left is tucked + Right is open, and `>= 82%` with both side drawers tucked. On compact landscape (`<= 680px` wide), expanding either side drawer auto-tucks the opposite side drawer.
 6. **Full-Viewport Landscape Modals**:
-   - Modals occupy `inset: 0` with compact sticky headers/tabs (`overflow-y: auto` body, `overscroll-behavior: contain`) so 4-tab Officer Detail, Court, Delegation, Vault, Diplomacy, and Monthly Report remain comfortably scrollable at `375px–390px` landscape height.
+   - Modals occupy `inset: 0` with compact sticky headers/tabs (`overflow-y: auto` body, `overscroll-behavior: contain`) so 4-tab Officer Detail, Court, Delegation, Vault, Diplomacy, and Monthly Report remain comfortably scrollable at `360px–450px` 16:9 landscape height.
 
 ---
 
@@ -216,7 +216,7 @@ Target budget: Map viewport remains **>= 70%** visible at all times during city 
    - `node game/tests/csscompat.test.mjs && node game/tools/static_check.mjs && node game/tools/i18n_lint.mjs` → PASS.
    - `node --test game/tests/reboot-strategy-ui.test.mjs` → Browser E2E verifying 4-tab Officer Detail (Lu Bu / Zhuge Liang `>150` gold overflow bar + formula), Compact Roster sort & `Deployable Only` filter, Court 10-rank appointment & overflow return banner, Vault equip/diff, Delegation + Province Inspector, Diplomacy/Recruit `PreviewCheckCard`, Monthly Report, mandatory phone portrait rotate guard, and phone landscape left/right collapsible side drawers + center map viewport budget (`zero WebGL / THREE`).
 2. **Screenshot Evidence Checklist**:
-   - Desktop (`1280×800`):
+   - Desktop (`1280×720`, 16:9):
      - Strategy Map + Left City Drawer (`>= 70%` unobstructed map)
      - Officer Detail 4 Tabs (`> 150` artifact overflow gold bar)
      - Court 10-Rank Panel
@@ -224,7 +224,7 @@ Target budget: Map viewport remains **>= 70%** visible at all times during city 
      - Diplomacy `PreviewCheckCard` Dialog
      - Monthly Report Modal
    - Mobile (`body.phone`):
-     - Landscape Side Drawers (`844×390`: Left City Drawer open + Right Command Rail tucked, unobstructed center map)
-     - Landscape Commands Open (`844×390`: Left City Rail tucked + Right Command Drawer expanded)
-     - Landscape Officer Detail Fullscreen Modal (`844×390`, `backdrop-filter: none`)
-     - Portrait Rotate Guard (`390×844`: fullscreen turn-device prompt)
+     - Landscape Side Drawers (`800×450`, 16:9: Left City Drawer open + Right Command Rail tucked, unobstructed center map)
+     - Landscape Commands Open (`800×450`, 16:9: Left City Rail tucked + Right Command Drawer expanded)
+     - Landscape Officer Detail Fullscreen Modal (`800×450`, 16:9, `backdrop-filter: none`)
+     - Portrait Rotate Guard (`450×800`, 9:16: fullscreen turn-device prompt)

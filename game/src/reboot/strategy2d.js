@@ -1385,7 +1385,7 @@ export function createStrategy2d({
 
   // Viewport geometry
   let viewW = Math.max(320, win?.innerWidth ?? 1280);
-  let viewH = Math.max(240, win?.innerHeight ?? 800);
+  let viewH = Math.max(240, win?.innerHeight ?? 720);
   let dpr = Math.min(2, win?.devicePixelRatio ?? 1);
 
   const h = (tag, attrs, ...kids) => makeEl(doc, tag, attrs, ...kids);
@@ -1524,7 +1524,7 @@ export function createStrategy2d({
       viewH = Math.round(rect.height);
     } else {
       viewW = Math.max(320, win?.innerWidth ?? 1280);
-      viewH = Math.max(240, win?.innerHeight ?? 800);
+      viewH = Math.max(240, win?.innerHeight ?? 720);
     }
     dpr = Math.min(2, win?.devicePixelRatio ?? 1);
     canvas.width = Math.round(viewW * dpr);

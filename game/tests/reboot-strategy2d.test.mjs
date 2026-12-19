@@ -149,7 +149,7 @@ function makeFakeDom() {
     },
     win: {
       innerWidth: 1280,
-      innerHeight: 800,
+      innerHeight: 720,
       devicePixelRatio: 1,
       addEventListener() {},
       removeEventListener() {},
@@ -157,7 +157,7 @@ function makeFakeDom() {
   };
 }
 
-function projectToViewport(city, { cx, cy, zoom, width = 1280, height = 800, topPad = 54 }) {
+function projectToViewport(city, { cx, cy, zoom, width = 1280, height = 720, topPad = 54 }) {
   const b = projectLonLat(city.lon, city.lat, MAP_BOUNDS);
   const availH = Math.max(200, height - topPad);
   const scale = Math.min((width - 16) / MAP_BOUNDS.width, availH / MAP_BOUNDS.height) * zoom;
@@ -280,9 +280,9 @@ test('arbitrary faction count: strategy2d handles both 12 live factions and synt
   view20.destroy();
 });
 
-test('zoom-tiered label de-overlapping: low zoom (1280x800, zoom=1.0) prioritizes capitals & passes with overlapArea === 0', () => {
+test('zoom-tiered label de-overlapping: low zoom (1280x720, zoom=1.0) prioritizes capitals & passes with overlapArea === 0', () => {
   const inputs = CITIES.map((c) => {
-    const sp = projectToViewport(c, { cx: 815, cy: 595, zoom: 1.0, width: 1280, height: 800 });
+    const sp = projectToViewport(c, { cx: 815, cy: 595, zoom: 1.0, width: 1280, height: 720 });
     return {
       id: c.id,
       key: c.key,
@@ -298,7 +298,7 @@ test('zoom-tiered label de-overlapping: low zoom (1280x800, zoom=1.0) prioritize
     zoom: 1.0,
     lowZoomThreshold: LOW_ZOOM_THRESHOLD,
     viewportWidth: 1280,
-    viewportHeight: 800,
+    viewportHeight: 720,
     margin: 8,
     topMargin: 58,
     pad: 4,
@@ -320,7 +320,7 @@ test('zoom-tiered label de-overlapping: Central Plains high zoom (zoom=2.2 on Lu
   const luoyang = CITIES.find((c) => c.key === 'luo_yang');
   const luoBoard = projectLonLat(luoyang.lon, luoyang.lat, MAP_BOUNDS);
   const inputs = CITIES.map((c) => {
-    const sp = projectToViewport(c, { cx: luoBoard.x, cy: luoBoard.y, zoom: 2.2, width: 1280, height: 800 });
+    const sp = projectToViewport(c, { cx: luoBoard.x, cy: luoBoard.y, zoom: 2.2, width: 1280, height: 720 });
     return {
       id: c.id,
       key: c.key,
@@ -336,7 +336,7 @@ test('zoom-tiered label de-overlapping: Central Plains high zoom (zoom=2.2 on Lu
     zoom: 2.2,
     lowZoomThreshold: LOW_ZOOM_THRESHOLD,
     viewportWidth: 1280,
-    viewportHeight: 800,
+    viewportHeight: 720,
     margin: 8,
     topMargin: 58,
     pad: 4,
@@ -456,7 +456,7 @@ test('real Chromium verification: zero WebGL, live data/reboot/*.json, pan/zoom/
       args: ['--disable-webgl', '--disable-webgl2', '--mute-audio'],
     });
 
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     await context.addInitScript(() => {
       window.__webglCalls = 0;
       const orig = HTMLCanvasElement.prototype.getContext;
@@ -524,8 +524,8 @@ test('real Chromium verification: zero WebGL, live data/reboot/*.json, pan/zoom/
 
     mkdirSync(EVIDENCE_DIR, { recursive: true });
 
-    // 1. Desktop overview screenshot (1280x800)
-    const shotOverview = join(EVIDENCE_DIR, 'desktop-overview-1280x800.png');
+    // 1. Desktop overview screenshot (1280x720, 16:9)
+    const shotOverview = join(EVIDENCE_DIR, 'desktop-overview-1280x720.png');
     await page.screenshot({ path: shotOverview });
     assert.ok(statSync(shotOverview).size > 10000, 'desktop overview screenshot written');
 
@@ -602,8 +602,8 @@ test('real Chromium verification: zero WebGL, live data/reboot/*.json, pan/zoom/
     await page.click('button[data-toggle="provinces"]');
     assert.equal(await page.evaluate(() => window.__s2d.getState().layers.provinces), true);
 
-    // 4. Mobile 390x844 viewport screenshot
-    await page.setViewportSize({ width: 390, height: 844 });
+    // 4. Mobile 800x450 (16:9 landscape) viewport screenshot
+    await page.setViewportSize({ width: 800, height: 450 });
     await page.evaluate(() => {
       window.__s2d.setSeason('spring');
       window.__s2d.selectCity('luo_yang');
@@ -614,9 +614,9 @@ test('real Chromium verification: zero WebGL, live data/reboot/*.json, pan/zoom/
     const mobileLabels = await page.evaluate(() => window.__s2d.getVisibleLabels());
     assert.equal(computeLabelOverlapArea(mobileLabels), 0, 'mobile viewport labels have zero overlap');
 
-    const shotMobile = join(EVIDENCE_DIR, 'mobile-390x844.png');
+    const shotMobile = join(EVIDENCE_DIR, 'mobile-800x450.png');
     await page.screenshot({ path: shotMobile });
-    assert.ok(statSync(shotMobile).size > 10000, 'mobile 390x844 screenshot written');
+    assert.ok(statSync(shotMobile).size > 10000, 'mobile 800x450 screenshot written');
 
     // Final strict zero-WebGL, zero-forbidden-request, zero-page-error assertions
     assert.equal(await page.evaluate(() => window.__webglCalls), 0, 'zero WebGL getContext calls');

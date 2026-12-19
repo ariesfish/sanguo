@@ -277,7 +277,7 @@
   text-overflow: ellipsis;
 }
 
-/* Mobile Landscape (844x390) Overrides */
+/* Mobile Landscape (16:9, e.g. 800x450) Overrides */
 body.phone .rb-tac-topbar,
 body.phone .rb-duel-topbar {
   top: var(--gt, 4px);
@@ -288,6 +288,13 @@ body.phone .rb-duel-topbar {
   gap: 6px;
   backdrop-filter: none;
   background: rgb(16 11 8 / 0.80);
+}
+
+body.phone .rb-tac-side-box,
+body.phone .rb-duel-side-box {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 5px;
 }
 
 body.phone .rb-tac-desktop-only,

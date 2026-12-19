@@ -6,7 +6,7 @@
 //     tactics modal with probability preview + cast, off-field bond aid banner, pause/speed/auto & settle
 //   * Side-view 2D duel: >150 effective WAR overflow display, weapon matchup, 6 commands with live % preview,
 //     animated clash, lethal KO with unique artifact loot settlement
-//   * Mobile landscape (844x390, body.phone) responsive layout, backdrop-filter: none, >= 44x44 targets
+//   * Mobile landscape (800x450, 16:9, body.phone) responsive layout, backdrop-filter: none, >= 44x44 targets
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -160,7 +160,7 @@ test('real Chromium E2E (#17): Pure-2D 16x10 Skirmish + Side-View Duel (>150 ove
       executablePath: execPath,
       args: ['--disable-webgl', '--disable-webgl2', '--mute-audio'],
     });
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     await context.addInitScript(() => {
       window.__webglCalls = 0;
       const orig = HTMLCanvasElement.prototype.getContext;
@@ -413,8 +413,8 @@ test('real Chromium E2E (#17): Pure-2D 16x10 Skirmish + Side-View Duel (>150 ove
     await page.click('[data-action="duel-return"]');
     await page.waitForSelector('[data-war2d="true"]');
 
-    // 3. Mandatory Mobile Landscape (844x390, body.phone) for BOTH tactical2d & duel2d
-    // Start Cao Cao's Hu Lao Guan Pass battle on desktop viewport first, then switch to mobile 844x390
+    // 3. Mandatory Mobile Landscape (800x450, 16:9, body.phone) for BOTH tactical2d & duel2d
+    // Start Cao Cao's Hu Lao Guan Pass battle on desktop viewport first, then switch to mobile 800x450
     await page.evaluate(() => window.__rebootShell.openTitle());
     await page.waitForSelector('button[data-action="new-game"]');
     await page.click('button[data-action="new-game"]');
@@ -429,7 +429,7 @@ test('real Chromium E2E (#17): Pure-2D 16x10 Skirmish + Side-View Duel (>150 ove
     await page.click('[data-action="launch-war2d"]');
     await page.waitForSelector('[data-war2d="true"]');
 
-    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize({ width: 800, height: 450 });
     await page.evaluate(() => {
       document.body.classList.add('phone');
       document.body.style.setProperty('--hit', '44px');
@@ -473,7 +473,7 @@ test('real Chromium E2E (#17): Pure-2D 16x10 Skirmish + Side-View Duel (>150 ove
     });
     assert.equal(mobTac.topBackdrop, 'none', 'mobile tactical2d disables topbar backdrop-filter');
     assert.equal(mobTac.botBackdrop, 'none', 'mobile tactical2d disables bottom backdrop-filter');
-    assert.ok(mobTac.scrollWidth <= 844, `mobile tactical2d fits 844px (got ${mobTac.scrollWidth})`);
+    assert.ok(mobTac.scrollWidth <= 800, `mobile tactical2d fits 800px (got ${mobTac.scrollWidth})`);
     assert.deepEqual(mobTac.smallBtns, [], `mobile tactical2d buttons >= 44x44 (bad: ${JSON.stringify(mobTac.smallBtns)})`);
 
     const shotTacMobile = join(EVIDENCE_DIR, 'mobile-tactical2d.png');
@@ -520,7 +520,7 @@ test('real Chromium E2E (#17): Pure-2D 16x10 Skirmish + Side-View Duel (>150 ove
     });
     assert.equal(mobDuel.topBackdrop, 'none', 'mobile duel2d disables topbar backdrop-filter');
     assert.equal(mobDuel.botBackdrop, 'none', 'mobile duel2d disables bottom backdrop-filter');
-    assert.ok(mobDuel.scrollWidth <= 844, `mobile duel2d fits 844px (got ${mobDuel.scrollWidth})`);
+    assert.ok(mobDuel.scrollWidth <= 800, `mobile duel2d fits 800px (got ${mobDuel.scrollWidth})`);
     assert.deepEqual(mobDuel.smallBtns, [], `mobile duel2d buttons >= 44x44 (bad: ${JSON.stringify(mobDuel.smallBtns)})`);
 
     const shotDuelMobile = join(EVIDENCE_DIR, 'mobile-duel2d.png');

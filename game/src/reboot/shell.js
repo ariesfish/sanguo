@@ -329,7 +329,7 @@ export async function bootReboot({
     st.setProperty('--gr', `${Math.max(8, sa.r)}px`);
     st.setProperty('--gt', `${Math.max(4, sa.t)}px`);
     st.setProperty('--gb', `${Math.max(6, sa.b)}px`);
-    st.setProperty('--vh', `${win?.innerHeight ?? 390}px`);
+    st.setProperty('--vh', `${win?.innerHeight ?? 450}px`);
     st.setProperty('--hit', '44px');
   }
 

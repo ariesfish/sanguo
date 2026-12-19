@@ -164,7 +164,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
       executablePath: execPath,
       args: ['--disable-webgl', '--disable-webgl2', '--mute-audio'],
     });
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     await context.addInitScript(() => {
       window.__webglCalls = 0;
       const orig = HTMLCanvasElement.prototype.getContext;
@@ -598,8 +598,8 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     await page.screenshot({ path: shotPass });
     assert.ok(statSync(shotPass).size > 15000);
 
-    // 8. Mandatory Mobile Landscape (844x390)
-    await page.setViewportSize({ width: 844, height: 390 });
+    // 8. Mandatory Mobile Landscape (800x450, 16:9)
+    await page.setViewportSize({ width: 800, height: 450 });
     await page.evaluate(() => {
       document.body.classList.add('phone');
       document.body.style.setProperty('--hit', '44px');
@@ -635,7 +635,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     assert.equal(phoneMetrics.rosterOpen, false, 'mobile war2d collapses roster drawer by default');
     assert.equal(phoneMetrics.rosterHidden, true, 'collapsed roster on phone takes 0px');
     assert.ok(phoneMetrics.cellPx >= 42, `mobile tactical cells >= 42px (got ${phoneMetrics.cellPx})`);
-    assert.ok(phoneMetrics.topRight <= 844 && phoneMetrics.botRight <= 844 && phoneMetrics.scrollWidth <= 844, `mobile war2d HUD fits 844px (${JSON.stringify(phoneMetrics)})`);
+    assert.ok(phoneMetrics.topRight <= 800 && phoneMetrics.botRight <= 800 && phoneMetrics.scrollWidth <= 800, `mobile war2d HUD fits 800px (${JSON.stringify(phoneMetrics)})`);
     assert.ok(phoneMetrics.centerHeight >= 220, `mobile war2d central canvas >= 220px tall (got ${phoneMetrics.centerHeight})`);
     assert.deepEqual(phoneMetrics.smallBtns, [], `all visible mobile war2d buttons >= 44x44 (bad: ${JSON.stringify(phoneMetrics.smallBtns)})`);
 

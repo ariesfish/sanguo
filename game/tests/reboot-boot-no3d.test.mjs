@@ -476,7 +476,7 @@ test('optional browser check: headless Chromium boots Reboot with WebGL disabled
       return;
     }
 
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     await ctx.addInitScript(() => {
       window.__webglCalls = 0;
       const orig = HTMLCanvasElement.prototype.getContext;

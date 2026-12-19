@@ -716,7 +716,7 @@ export function createWar2dBoard({
   const ctx = cv.getContext('2d');
 
   let viewW = Math.max(320, win?.innerWidth ?? 1280);
-  let viewH = Math.max(240, win?.innerHeight ?? 800);
+  let viewH = Math.max(240, win?.innerHeight ?? 720);
   let dpr = clamp(win?.devicePixelRatio ?? 1, 1, 2);
   let insets = { top: 56, bottom: 112, left: 10, right: 10 };
 
@@ -800,7 +800,7 @@ export function createWar2dBoard({
 
   function updateMetrics() {
     viewW = Math.max(320, stageEl?.clientWidth || win?.innerWidth || 1280);
-    viewH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 800);
+    viewH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 720);
     dpr = clamp(win?.devicePixelRatio ?? 1, 1, 2);
     const targetW = Math.round(viewW * dpr);
     const targetH = Math.round(viewH * dpr);

@@ -439,13 +439,13 @@ export function createTactical2d({
   }
 
   let viewW = 1280;
-  let viewH = 800;
+  let viewH = 720;
   let dpr = 1;
-  let box = { x: 40, y: 70, w: 800, h: 500, cw: 50, ch: 50 };
+  let box = { x: 24, y: 68, w: 1232, h: 580, cw: 77, ch: 58 };
 
   function updateMetrics() {
     viewW = Math.max(320, stageEl?.clientWidth || win?.innerWidth || 1280);
-    viewH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 800);
+    viewH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 720);
     dpr = clamp(win?.devicePixelRatio ?? 1, 1, 2);
     const tw = Math.round(viewW * dpr);
     const th = Math.round(viewH * dpr);
@@ -454,21 +454,24 @@ export function createTactical2d({
       cv.height = th;
     }
     const isPhone = Boolean(doc?.body?.classList?.contains?.('phone')) || viewH <= 480;
-    const topPad = isPhone ? 54 : 68;
-    const botPad = isPhone ? 62 : 76;
-    const sidePad = isPhone ? 12 : 24;
+    const topPad = isPhone ? 52 : 66;
+    const botPad = isPhone ? 58 : 72;
+    const sidePad = isPhone ? 8 : 14;
     const availW = Math.max(160, viewW - sidePad * 2);
     const availH = Math.max(120, viewH - topPad - botPad);
-    const cell = Math.max(14, Math.floor(Math.min(availW / TACTICAL_W, availH / TACTICAL_H)));
-    const bw = cell * TACTICAL_W;
-    const bh = cell * TACTICAL_H;
+    const maxCw = Math.max(14, Math.floor(availW / TACTICAL_W));
+    const maxCh = Math.max(14, Math.floor(availH / TACTICAL_H));
+    const ch = Math.min(maxCh, maxCw);
+    const cw = Math.min(maxCw, Math.round(ch * 1.32));
+    const bw = cw * TACTICAL_W;
+    const bh = ch * TACTICAL_H;
     box = {
       x: Math.round((viewW - bw) * 0.5),
       y: Math.round(topPad + (availH - bh) * 0.5),
       w: bw,
       h: bh,
-      cw: cell,
-      ch: cell,
+      cw,
+      ch,
     };
   }
 
@@ -524,7 +527,7 @@ export function createTactical2d({
   function drawFrame(dt) {
     if (!ctx) return;
     const curW = Math.max(320, stageEl?.clientWidth || win?.innerWidth || 1280);
-    const curH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 800);
+    const curH = Math.max(240, stageEl?.clientHeight || win?.innerHeight || 720);
     if (curW !== viewW || curH !== viewH) updateMetrics();
     timeSec += dt;
     if (bondBannerText) {
@@ -537,16 +540,41 @@ export function createTactical2d({
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = '#120d09';
-    ctx.fillRect(0, 0, viewW, viewH);
 
     const { x: ox, y: oy, w: bw, h: bh, cw: c, ch } = box;
+    const s = ch;
     const grid = tactical.map.grid;
     const season = field?.season ?? 'spring';
 
-    // Outer frame lacquer
-    ctx.fillStyle = '#090604';
-    ctx.fillRect(ox - 5, oy - 5, bw + 10, bh + 10);
+    // Seamless full-bleed base terrain bleed across entire 16:9 viewport (no black sidebars)
+    const baseKey = tileImageKeyForCell(TACTICAL_TILE.passable, tactical.terrain, season);
+    const baseTex = assets.tiles[baseKey];
+    if (baseTex) {
+      const slice = Math.min(144, baseTex.width, baseTex.height);
+      const spanX = Math.max(1, baseTex.width - slice);
+      const spanY = Math.max(1, baseTex.height - slice);
+      const startGx = Math.floor((0 - ox) / c);
+      const endGx = Math.ceil((viewW - ox) / c);
+      const startGy = Math.floor((0 - oy) / ch);
+      const endGy = Math.ceil((viewH - oy) / ch);
+      for (let gy = startGy; gy <= endGy; gy++) {
+        for (let gx = startGx; gx <= endGx; gx++) {
+          const sxTex = Math.abs(gx * 53 + gy * 97) % spanX;
+          const syTex = Math.abs(gx * 71 + gy * 37) % spanY;
+          ctx.drawImage(baseTex, sxTex, syTex, slice, slice, ox + gx * c, oy + gy * ch, c + 0.5, ch + 0.5);
+        }
+      }
+    } else {
+      ctx.fillStyle = season === 'winter' ? '#586266' : (tactical.terrain === 'sand' ? '#6c5a3c' : '#3a4628');
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    ctx.fillStyle = 'rgba(12, 9, 6, 0.50)';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Subtle gilded frame separating the 16x10 combat grid from the dimmed surround
+    ctx.strokeStyle = 'rgba(9, 6, 4, 0.85)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(ox - 3, oy - 3, bw + 6, bh + 6);
     ctx.strokeStyle = 'rgba(216, 180, 106, 0.72)';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(ox - 1.5, oy - 1.5, bw + 3, bh + 3);
@@ -647,19 +675,19 @@ export function createTactical2d({
       const rim = isAtt ? '#5a9cff' : '#ff6a4e';
       const facing = u.face?.[0] ? Math.sign(u.face[0]) : (isAtt ? 1 : -1);
       const wide = u.kind === 'gen' || u.kind === 'cav';
-      const radX = c * (wide ? 0.44 : 0.36);
-      const radY = c * (wide ? 0.16 : 0.13);
+      const radX = Math.min(c * 0.44, s * (wide ? 0.48 : 0.40));
+      const radY = s * (wide ? 0.17 : 0.14);
 
       ctx.save();
       // Classic dark-lacquer contact disc with glowing side rim
       ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
       ctx.beginPath();
-      ctx.ellipse(drawX + 1.5, footY + c * 0.05, radX * 1.12, radY * 1.12, 0, 0, Math.PI * 2);
+      ctx.ellipse(drawX + 1.5, footY + s * 0.05, radX * 1.12, radY * 1.12, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = baseFill;
       ctx.beginPath();
-      ctx.ellipse(drawX, footY + c * 0.03, radX, radY, 0, 0, Math.PI * 2);
+      ctx.ellipse(drawX, footY + s * 0.03, radX, radY, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = rim;
       ctx.lineWidth = u.kind === 'gen' ? 2.4 : 1.6;
@@ -670,21 +698,21 @@ export function createTactical2d({
         ctx.strokeStyle = `rgba(255, 224, 120, ${0.55 + 0.40 * Math.sin(timeSec * 6)})`;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.ellipse(drawX, footY + c * 0.03, radX * 1.18, radY * 1.25, 0, 0, Math.PI * 2);
+        ctx.ellipse(drawX, footY + s * 0.03, radX * 1.18, radY * 1.25, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Draw 2D troop or mounted general strip at full classic hero proportions
+      // Draw 2D troop or mounted general strip scaled by vertical cell height s so 16:9 cells never stretch units
       const strip = pickStripForUnit(u);
       const bob = Math.sin(timeSec * 4 + u.idx) * 1.0;
       const figScale = FIG_SCALE[u.kind] ?? 1.18;
       if (strip?.single && strip.img) {
-        const sh = c * FIG_SCALE.gen;
+        const sh = s * FIG_SCALE.gen;
         const sw = sh * (strip.img.width / strip.img.height);
         ctx.save();
         ctx.translate(drawX, footY + bob);
         ctx.scale(facing, 1);
-        ctx.drawImage(strip.img, -sw * 0.5, -sh + c * 0.06, sw, sh);
+        ctx.drawImage(strip.img, -sw * 0.5, -sh + s * 0.06, sw, sh);
         ctx.restore();
       } else if (strip?.img && strip?.meta?.cell) {
         const [cellW, cellH] = strip.meta.cell;
@@ -693,7 +721,7 @@ export function createTactical2d({
         const sx = (fIdx % cols) * cellW;
         const sy = Math.floor(fIdx / cols) * cellH;
         const figH = strip.meta.ref ?? strip.meta.figH ?? cellH;
-        const targetH = c * figScale;
+        const targetH = s * figScale;
         const scale = targetH / figH;
         const dw = cellW * scale;
         const dh = cellH * scale;
@@ -705,10 +733,10 @@ export function createTactical2d({
         ctx.drawImage(strip.img, sx, sy, cellW, cellH, -anchorX * scale, -(cellH - restY) * scale, dw, dh);
         ctx.restore();
       } else {
-        const r = c * (u.kind === 'gen' ? 0.34 : 0.28);
+        const r = s * (u.kind === 'gen' ? 0.34 : 0.28);
         ctx.fillStyle = primary;
         ctx.beginPath();
-        ctx.arc(drawX, footY - c * 0.38, r, 0, Math.PI * 2);
+        ctx.arc(drawX, footY - s * 0.38, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = rim;
         ctx.lineWidth = 1.8;
@@ -717,16 +745,16 @@ export function createTactical2d({
           ? extractSurname(u.side === 'a' ? offA : offD, tactical.side[u.side].officerKey)
           : t(`reboot_tactical2d.unit_short_${u.kind}`);
         ctx.fillStyle = '#fff5d8';
-        ctx.font = `700 ${Math.max(10, Math.round(c * 0.32))}px "Noto Serif SC", serif`;
+        ctx.font = `700 ${Math.max(10, Math.round(s * 0.32))}px "Noto Serif SC", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(tag, drawX, footY - c * 0.37);
+        ctx.fillText(tag, drawX, footY - s * 0.37);
       }
 
       if (uv.hurtAge > 0) {
         ctx.fillStyle = `rgba(255, 86, 62, ${uv.hurtAge * 1.4})`;
         ctx.beginPath();
-        ctx.arc(drawX, footY - c * 0.42, c * 0.36, 0, Math.PI * 2);
+        ctx.arc(drawX, footY - s * 0.42, s * 0.36, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -734,10 +762,10 @@ export function createTactical2d({
       const ratio = u.kind === 'gen'
         ? clamp(u.hp / MAX_HP, 0, 1)
         : clamp(u.soldiers / Math.max(1, u.maxSoldiers || 1500), 0, 1);
-      const barW = Math.max(24, Math.round(c * 0.80));
+      const barW = Math.max(24, Math.round(Math.min(c, s * 1.15) * 0.78));
       const barH = 5;
       const bx = Math.round(drawX - barW * 0.5);
-      const by = Math.round(footY + c * 0.13);
+      const by = Math.round(footY + s * 0.14);
       ctx.fillStyle = 'rgba(10, 7, 4, 0.90)';
       ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
       ctx.fillStyle = u.kind === 'gen' ? '#f5c542' : rim;
@@ -745,7 +773,7 @@ export function createTactical2d({
 
       if (u.kind === 'gen') {
         const gSur = extractSurname(u.side === 'a' ? offA : offD, tactical.side[u.side].officerKey);
-        const fs = clamp(Math.round(c * 0.24), 10, 13);
+        const fs = clamp(Math.round(s * 0.24), 10, 13);
         ctx.font = `700 ${fs}px "Noto Serif SC", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -753,7 +781,7 @@ export function createTactical2d({
         ctx.fillText(`\u2605${gSur} ${u.hp}`, drawX + 1, by + barH + 2);
         ctx.fillStyle = '#ffe588';
         ctx.fillText(`\u2605${gSur} ${u.hp}`, drawX, by + barH + 1);
-      } else if (c >= 48) {
+      } else if (s >= 46) {
         ctx.font = '700 10px "Noto Serif SC", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -771,7 +799,7 @@ export function createTactical2d({
       p.age += dt;
       const u = clamp(p.age / p.ttl, 0, 1);
       const px = ox + (p.fx + (p.tx - p.fx) * u + 0.5) * c;
-      const py = oy + (p.fy + (p.ty - p.fy) * u + 0.42) * ch - Math.sin(u * Math.PI) * c * 0.45;
+      const py = oy + (p.fy + (p.ty - p.fy) * u + 0.42) * ch - Math.sin(u * Math.PI) * s * 0.45;
       ctx.save();
       ctx.strokeStyle = p.fire ? '#ff7c32' : '#f4ebc8';
       ctx.lineWidth = p.fire ? 2.8 : 1.8;
@@ -802,7 +830,7 @@ export function createTactical2d({
       ctx.strokeStyle = s.color;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(sx, sy, c * 0.42, -0.7, 1.3);
+      ctx.arc(sx, sy, s * 0.42, -0.7, 1.3);
       ctx.stroke();
       ctx.restore();
       if (s.age >= s.ttl) slashes.splice(i, 1);
@@ -815,7 +843,7 @@ export function createTactical2d({
       const k = clamp(b.age / b.ttl, 0, 1);
       const bx = ox + (b.x + 0.5) * c;
       const by = oy + (b.y + 0.5) * ch;
-      const rad = c * (1.2 + k * 0.9);
+      const rad = s * (1.2 + k * 0.9);
       ctx.save();
       ctx.globalAlpha = clamp(1 - k * 0.85, 0, 1);
       const burstImg = assets.fx['blast-burst'];
@@ -840,7 +868,7 @@ export function createTactical2d({
       const py = oy + (p.y + 0.25) * ch - k * 24;
       ctx.save();
       ctx.globalAlpha = k < 0.7 ? 1 : clamp((1 - k) / 0.3, 0, 1);
-      ctx.font = `700 ${Math.max(12, Math.round(c * 0.30))}px "Noto Serif SC", serif`;
+      ctx.font = `700 ${Math.max(12, Math.round(s * 0.30))}px "Noto Serif SC", serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#090604';
       ctx.fillText(p.text, px + 1, py + 1);
@@ -1365,7 +1393,7 @@ export function createTactical2d({
       formationSwitchesUsed: tactical.side[mySide].formationSwitchesUsed,
       tp: tactical.side[mySide].tp,
       morale: tactical.side[mySide].morale,
-      boardCellPx: box.cw,
+      boardCellPx: Math.min(box.cw, box.ch),
     }),
     startBattle,
     openTacticsModal,
