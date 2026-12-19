@@ -505,11 +505,11 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     await page.waitForSelector('[data-strat-result]');
     await page.keyboard.press('Escape');
 
-    // 5. Skirmish Engagement modal check
+    // 5. Skirmish Engagement -> 2D Tactical Skirmish view -> Return to War
     const adjEnemyId = await page.evaluate((xrId) => {
       const f = window.__war2d.getField();
       const xr = f.units.find((u) => u.id === xrId);
-      const foes = f.units.filter((u) => !u.gone && u.side === 'def');
+      const foes = f.units.filter((u) => !u.gone && u.side === 'def').sort((a, b) => (a.commander ? 1 : 0) - (b.commander ? 1 : 0));
       let pickedFoe = foes[0];
       for (const foe of foes) {
         const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -529,7 +529,12 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     await page.click('[data-war-cmd="attack"]');
     await page.waitForSelector('[data-modal-id="war-engage"]');
     await page.click('[data-action="war-engage-skirmish"]');
-    await page.waitForFunction(() => document.querySelectorAll('[data-modal-id="war-engage"]').length === 0);
+    await page.waitForSelector('[data-tactical2d="true"]');
+    await page.click('[data-tac-cmd="start"]');
+    await page.click('[data-tac-cmd="auto"]');
+    await page.waitForSelector('[data-action="tac-return-war"]', { timeout: 15000 });
+    await page.click('[data-action="tac-return-war"]');
+    await page.waitForSelector('[data-war2d="true"]');
     assert.ok(adjEnemyId > 0);
 
     // 6. Suspend (haou-reboot-suspend) -> Reload Page -> Resume from Title -> Retreat -> Strategy

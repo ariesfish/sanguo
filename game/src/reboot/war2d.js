@@ -839,6 +839,7 @@ export function createWar2d({
                 cityDefense: field.cityDefense ?? 0,
                 weather: field.weather ?? 'clear',
                 windDir: field.windDir ?? 'E',
+                humanSide: humanSide === 'def' ? 'd' : 'a',
                 field,
               });
               if (shell?.hasView?.('tactical')) {
@@ -867,11 +868,27 @@ export function createWar2d({
             'data-action': 'war-challenge-duel',
             disabled: (field.pool?.[humanSide] ?? 0) < ATTACK_MOBILITY_COST || attUnit.hp <= 0 || defUnit.hp <= 0,
             onclick: () => {
+              const targetTerrId = field.map.grid[defUnit.y][defUnit.x];
               const duel = createDuel(g, {
                 attackerId: attUnit.officerId,
                 defenderId: defUnit.officerId,
+                humanSide: humanSide === 'def' ? 'd' : 'a',
                 field,
               });
+              if (shell?.hasView?.('duel')) {
+                close();
+                shell.openView('duel', {
+                  duel,
+                  field,
+                  attUnitId: attUnit.id,
+                  defUnitId: defUnit.id,
+                  humanSide,
+                  terrain: TERRAIN_NAMES[targetTerrId] ?? 'plain',
+                  season: field.season ?? 'spring',
+                  weather: field.weather ?? 'clear',
+                });
+                return;
+              }
               runDuelAuto(duel);
               const res = settleDuel(g, duel, { fallbackCityId: field.cityId });
               field.pool[humanSide] = Math.max(0, (field.pool[humanSide] ?? 0) - ATTACK_MOBILITY_COST);

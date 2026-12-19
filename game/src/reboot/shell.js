@@ -436,11 +436,13 @@ export async function bootReboot({
 
   async function ensureRuntime() {
     if (runtimeCache) return runtimeCache;
-    const [campaignMod, fieldMod, uiMod, warMod] = await Promise.all([
+    const [campaignMod, fieldMod, uiMod, warMod, tacMod, duelMod] = await Promise.all([
       import('../core/reboot/campaign.js'),
       import('../core/reboot/field.js'),
       import('./ui/strategy_ui.js'),
       import('./war2d.js'),
+      import('./tactical2d.js'),
+      import('./duel2d.js'),
     ]);
     runtimeCache = {
       createRebootCampaign: campaignMod.createRebootCampaign,
@@ -448,6 +450,8 @@ export async function bootReboot({
       restoreField: fieldMod.restoreField,
       createStrategyWorkspace: uiMod.createStrategyWorkspace,
       createWar2d: warMod.createWar2d,
+      createTactical2d: tacMod.createTactical2d,
+      createDuel2d: duelMod.createDuel2d,
     };
     return runtimeCache;
   }
@@ -924,18 +928,26 @@ export async function bootReboot({
       return activeView.handle;
     }
 
-    if (name === 'war' && hasCanvas2dSupport() && params?.field) {
+    const runtimeViewFactory = (name === 'war' && params?.field)
+      ? 'createWar2d'
+      : (name === 'tactical' && params?.tactical)
+        ? 'createTactical2d'
+        : (name === 'duel' && params?.duel)
+          ? 'createDuel2d'
+          : null;
+
+    if (runtimeViewFactory && hasCanvas2dSupport()) {
       if (!runtimeCache) {
         const seq = renderSeq;
         ensureRuntime().then(() => {
-          if (destroyed || seq !== renderSeq || state.screen !== 'war') return;
+          if (destroyed || seq !== renderSeq || state.screen !== name) return;
           runtimeCache.rebindCampaignHooks(state.campaign);
-          openView('war', params);
+          openView(name, params);
         }).catch(() => {});
         renderViewPlaceholder(name);
         return null;
       }
-      const handle = runtimeCache.createWar2d({
+      const handle = runtimeCache[runtimeViewFactory]({
         stageEl: stageRoot,
         rootEl: uiRoot,
         campaign: state.campaign,
@@ -1051,7 +1063,7 @@ export async function bootReboot({
     ruleset: RULESET_ID,
     no3d: true,
     registerView,
-    hasView: (name) => views.has(name),
+    hasView: (name) => views.has(name) || ((name === 'strategy' || name === 'war' || name === 'tactical' || name === 'duel') && hasCanvas2dSupport()),
     openView,
     openTitle,
     openSetup,

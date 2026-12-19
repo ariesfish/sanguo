@@ -1,0 +1,354 @@
+/* Pure-2D 16x10 Grid Tactical Skirmish & Side-View Duel HUD (Chromium 101+ safe) */
+/* No color-mix(), no :has(), no @container, no cq* units */
+
+.rb-tac-ws,
+.rb-duel-ws {
+  --panel: rgb(18 13 9 / 0.82);
+  --panel-solid: #16100b;
+  --panel-rgb: 18 13 9;
+  --rule: #5a4428;
+  --rule-rgb: 90 68 40;
+  --ink: #f3e9d2;
+  --dim: #b9aa8c;
+  --gold: #d8b46a;
+  --gold-rgb: 216 180 106;
+  --btn: #281f14;
+  --btn-on: #5a3a1c;
+  --good: #8fd46a;
+  --warn: #f0b050;
+  --bad: #ff8a70;
+}
+
+.rb-tac-canvas,
+.rb-duel-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Tactical Top & Bottom Bars */
+.rb-tac-topbar,
+.rb-duel-topbar {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  min-height: 50px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(18 13 9 / 0.80);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.rb-tac-side-box,
+.rb-duel-side-box {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rb-tac-side-box.is-right,
+.rb-duel-side-box.is-right {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.rb-tac-side-meta,
+.rb-duel-side-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rb-tac-side-row,
+.rb-duel-side-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rb-tac-side-box.is-right .rb-tac-side-row,
+.rb-duel-side-box.is-right .rb-duel-side-row {
+  justify-content: flex-end;
+}
+
+.rb-tac-name,
+.rb-duel-name {
+  font-family: var(--brush, var(--serif));
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff2cf;
+  white-space: nowrap;
+}
+
+.rb-tac-center-meta,
+.rb-duel-center-meta {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rb-tac-bond-banner {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #ffe07d;
+  background: rgb(42 28 10 / 0.92);
+  color: #fff3cf;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.rb-tac-bottom,
+.rb-duel-bottom {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgb(18 13 9 / 0.80);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.rb-tac-setup-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rb-tac-setup-cards {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+}
+
+.rb-tac-form-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 5px 10px;
+  text-align: left;
+}
+
+.rb-tac-form-btn small {
+  font-size: 10px;
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.rb-tac-orders-group,
+.rb-tac-special-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rb-tac-scope-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border-right: 1px solid rgb(var(--rule-rgb) / 0.55);
+}
+
+.rb-tac-tactic-grid,
+.rb-tac-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.rb-tac-tactic-card,
+.rb-tac-form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--rule-rgb) / 0.72);
+  background: rgb(28 21 14 / 0.85);
+}
+
+.rb-tac-tactic-card.is-ready {
+  border-color: rgb(var(--gold-rgb) / 0.78);
+}
+
+.rb-tac-tactic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 700;
+  color: #fff2cf;
+}
+
+.rb-tac-overflow-pill {
+  border-color: #f5c542;
+  background: linear-gradient(90deg, rgb(120 76 14 / 0.86) 0%, rgb(176 118 22 / 0.90) 100%);
+  color: #fff7d6;
+}
+
+/* Duel Command Console & Log */
+.rb-duel-cmd-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rb-duel-cmd-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 6px;
+  min-height: 52px;
+}
+
+.rb-duel-cmd-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff2cf;
+}
+
+.rb-duel-cmd-sub {
+  font-size: 10px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.rb-duel-cmd-btn:disabled .rb-duel-cmd-title,
+.rb-duel-cmd-btn:disabled .rb-duel-cmd-sub {
+  opacity: 0.6;
+}
+
+.rb-duel-log-pill {
+  flex: 0 1 260px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 1px solid rgb(var(--rule-rgb) / 0.65);
+  background: rgb(26 19 13 / 0.72);
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mobile Landscape (844x390) Overrides */
+body.phone .rb-tac-topbar,
+body.phone .rb-duel-topbar {
+  top: var(--gt, 4px);
+  left: var(--g, 6px);
+  right: var(--gr, 6px);
+  min-height: 44px;
+  padding: 3px 6px;
+  gap: 6px;
+  backdrop-filter: none;
+  background: rgb(16 11 8 / 0.80);
+}
+
+body.phone .rb-tac-desktop-only,
+body.phone .rb-duel-desktop-only {
+  display: none;
+}
+
+body.phone .rb-tac-side-box .rb-avatar,
+body.phone .rb-duel-side-box .rb-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+body.phone .rb-tac-name,
+body.phone .rb-duel-name {
+  font-size: 13px;
+}
+
+body.phone .rb-tac-topbar .rb-btn,
+body.phone .rb-duel-topbar .rb-btn,
+body.phone .rb-tac-bottom .rb-btn,
+body.phone .rb-duel-bottom .rb-btn {
+  min-height: var(--hit, 44px);
+  min-width: var(--hit, 44px);
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
+body.phone .rb-tac-bottom,
+body.phone .rb-duel-bottom {
+  left: var(--g, 6px);
+  right: var(--gr, 6px);
+  bottom: var(--gb, 6px);
+  padding: 4px 6px;
+  gap: 6px;
+  backdrop-filter: none;
+  background: rgb(16 11 8 / 0.82);
+}
+
+body.phone .rb-tac-orders-group,
+body.phone .rb-tac-special-group,
+body.phone .rb-tac-scope-group {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+body.phone .rb-duel-cmd-grid {
+  gap: 4px;
+}
+
+body.phone .rb-duel-cmd-btn {
+  min-height: var(--hit, 44px);
+  min-width: var(--hit, 44px);
+  padding: 3px 4px;
+}
+
+body.phone .rb-duel-cmd-title {
+  font-size: 11px;
+}
+
+body.phone .rb-duel-cmd-sub {
+  font-size: 9px;
+}
