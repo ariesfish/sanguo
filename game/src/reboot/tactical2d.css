@@ -255,6 +255,9 @@
 .rb-duel-cmd-sub {
   font-size: 10px;
   color: var(--dim);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

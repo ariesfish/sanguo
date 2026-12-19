@@ -372,6 +372,10 @@ export function createDuel2d({
       }
       if (anim.age >= anim.duration) {
         anim.active = false;
+        if (!destroyed && !duel.over && !autoRunning) {
+          renderTopbar();
+          renderBottomBar();
+        }
       }
     }
 
@@ -651,7 +655,7 @@ export function createDuel2d({
       : (res.selfDmg > 0 ? t('reboot_tactical2d.duel_recoil_fx', { dmg: res.selfDmg }) : t('reboot_tactical2d.duel_miss_fx'));
     lastLogText = t('reboot_tactical2d.duel_log_action', { name: actorName, cmd: cmdLabel, res: outcomeText });
 
-    anim.active = true;
+    anim.active = typeof win?.requestAnimationFrame === 'function';
     anim.age = 0;
     anim.duration = 0.36;
     anim.actor = sideKey;
