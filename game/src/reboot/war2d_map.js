@@ -12,6 +12,7 @@ import {
 import { troopCap } from '../core/reboot/office.js';
 import {
   officerName,
+  officerPortraitUrl,
   relationName,
 } from './ui/dom.js';
 
@@ -687,6 +688,7 @@ export function createWar2dBoard({
   let uiState = {
     selectedUnitId: null,
     mode: 'move',
+    unitStyle: 'sprite', // 'sprite' | 'token'
     reachable: null, // { dist, prev }
     attackTargets: [],
     stratTargets: [],
@@ -698,6 +700,24 @@ export function createWar2dBoard({
   const fxPopups = [];
   const plateRects = [];
   const plateShift = new Map();
+  const faceCache = new Map();
+
+  function getUnitFaceImg(off) {
+    if (!off || proceduralOnly) return null;
+    const key = off.id ?? off.key ?? officerName(off);
+    if (!key) return null;
+    if (faceCache.has(key)) {
+      const entry = faceCache.get(key);
+      return entry && entry.naturalWidth > 0 ? entry : null;
+    }
+    const url = officerPortraitUrl(off, 'face');
+    faceCache.set(key, null);
+    if (!url) return null;
+    loadOptionalImage(url, win).then((img) => {
+      if (!destroyed && img) faceCache.set(key, img);
+    });
+    return null;
+  }
   let materials = { ready: false, sv: resolveSeasonVisual(field.season, field.weather), img: {}, atlas: null, sheet: null, sprites: {} };
   let boardCanvas = bakeFieldBoard(field, materials, { px: DEFAULT_PX, doc });
   let matKey = `${field.season}|${field.weather}`;
@@ -747,14 +767,25 @@ export function createWar2dBoard({
     const bw = boardCanvas.width * k;
     const bh = boardCanvas.height * k;
 
-    const maxPanX = Math.max(0, (bw - availW) * 0.5) + availW * 0.25;
-    const maxPanY = Math.max(0, (bh - availH) * 0.5) + availH * 0.25;
+    const maxPanX = Math.max(0, (bw - availW) * 0.5) + 18;
+    const maxPanY = Math.max(0, (bh - availH) * 0.5) + 14;
     camera.panX = clamp(camera.panX, -maxPanX, maxPanX);
     camera.panY = clamp(camera.panY, -maxPanY, maxPanY);
 
     const ox = insets.left + (availW - bw) * 0.5 + camera.panX;
     const oy = insets.top + (availH - bh) * 0.5 + camera.panY;
     box = { x: ox, y: oy, w: bw, h: bh, cw: bw / FIELD_W, ch: bh / FIELD_H };
+  }
+
+  function computeDefaultZoom() {
+    const availW = Math.max(120, viewW - insets.left - insets.right);
+    const availH = Math.max(100, viewH - insets.top - insets.bottom);
+    const k0 = Math.min(availW / boardCanvas.width, availH / boardCanvas.height);
+    const baseCell = (boardCanvas.width / FIELD_W) * k0;
+    const isPhone = viewH <= 480 || viewW <= 900;
+    const targetCell = isPhone ? 48 : 58;
+    const raw = targetCell / Math.max(8, baseCell);
+    return isPhone ? clamp(raw, 2.4, 3.8) : clamp(raw, 1.55, 2.25);
   }
 
   function fitBoard() {
@@ -776,8 +807,45 @@ export function createWar2dBoard({
     placeBoard();
   }
 
+  function focusTacticalView(targetCell = null) {
+    camera.zoom = computeDefaultZoom();
+    let cx = targetCell?.x;
+    let cy = targetCell?.y;
+    if (cx == null || cy == null) {
+      const units = getAliveUnits(field);
+      const pSide = field.playerSide ?? 'att';
+      const friendly = units.filter((u) => u.side === pSide);
+      const pool = friendly.length ? friendly : units;
+      if (pool.length) {
+        const ax = pool.reduce((s, u) => s + u.x, 0) / pool.length;
+        const ay = pool.reduce((s, u) => s + u.y, 0) / pool.length;
+        const castle = field.map?.castle;
+        if (castle) {
+          cx = ax * 0.72 + castle.x * 0.28;
+          cy = ay * 0.72 + castle.y * 0.28;
+        } else {
+          cx = ax;
+          cy = ay;
+        }
+      } else {
+        cx = FIELD_W * 0.5;
+        cy = FIELD_H * 0.5;
+      }
+    }
+    camera.panX = 0;
+    camera.panY = 0;
+    placeBoard();
+    centerOnCell(cx, cy);
+  }
+
+  function panBy(dx = 0, dy = 0) {
+    camera.panX += dx;
+    camera.panY += dy;
+    placeBoard();
+  }
+
   function setZoom(nextZoom, clientX = viewW * 0.5, clientY = viewH * 0.5) {
-    const z = clamp(Number(nextZoom) || 1, 1, 2.6);
+    const z = clamp(Number(nextZoom) || 1, 1, 4.4);
     if (z === camera.zoom) return;
     const fx = (clientX - box.x) / Math.max(1, box.w);
     const fy = (clientY - box.y) / Math.max(1, box.h);
@@ -786,6 +854,19 @@ export function createWar2dBoard({
     camera.panX += clientX - (box.x + fx * box.w);
     camera.panY += clientY - (box.y + fy * box.h);
     placeBoard();
+  }
+
+  function hitTestPlate(clientX, clientY) {
+    const rect = cv.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    for (let i = plateRects.length - 1; i >= 0; i--) {
+      const r = plateRects[i];
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+        return r.id;
+      }
+    }
+    return null;
   }
 
   function clientToCell(clientX, clientY) {
@@ -1113,13 +1194,12 @@ export function createWar2dBoard({
     }
     ctx.restore();
 
-    // Units (top to bottom) + anti-overlap nameplates
+    // Units (top to bottom) + cell-contained compact nameplates
     const units = getAliveUnits(field).slice().sort((a, b) => a.y - b.y || a.id - b.id);
     const ghostAlpha = 1 - terrainPeekAlpha * 0.78;
-    const fsPlate = Math.max(10, Math.round(c * 0.25));
-    const sfPlate = Math.round(fsPlate * 0.84);
-    const padP = Math.max(3, Math.round(fsPlate * 0.28));
-    const tall = c * 1.48;
+    const fsPlate = clamp(Math.round(c * 0.21), 9, 12);
+    const padP = 2;
+    const isTokenMode = uiState.unitStyle === 'token';
     const plates = new Map();
 
     for (const u of units) {
@@ -1129,37 +1209,33 @@ export function createWar2dBoard({
       const isSelected = sel?.id === u.id;
       const isHovered = hoveredCell && hoveredCell.x === u.x && hoveredCell.y === u.y;
       const showDetail = isSelected || isHovered;
-      const statsTxt = `${u.soldiers}`;
 
       ctx.font = `700 ${fsPlate}px "Noto Serif SC", serif`;
-      let tw = ctx.measureText(label).width;
-      if (showDetail) {
-        ctx.font = `${sfPlate}px "Noto Serif SC", serif`;
-        tw = Math.max(tw, ctx.measureText(statsTxt).width);
-      }
-      const wP = Math.max(c * 0.8, tw + padP * 2);
-      const barsH = 8;
-      const hP = fsPlate + padP * 2 + barsH + (showDetail ? sfPlate + 2 : 0);
+      const tw = ctx.measureText(label).width;
+      const wP = Math.max(c * 0.76, tw + padP * 2 + 2);
+      const barsH = 5;
+      const hP = Math.round(fsPlate + padP * 2 + barsH);
       const cx = ox + (u.x + 0.5) * c;
-      const foot = oy + (u.y + 0.78) * ch;
-      const headY = foot - c * 1.15;
+      const foot = oy + (u.y + 0.62) * ch;
+      const cellBot = oy + (u.y + 1) * ch;
+      const baseAnchorY = Math.round(cellBot - hP - 1) + 0.5;
       plates.set(u.id, {
         u,
         off,
         label,
-        statsTxt,
         showDetail,
         w: wP,
         hh: hP,
         cx,
+        foot,
         X: Math.round(cx - wP * 0.5) + 0.5,
-        Y: Math.round(headY - hP - 2) + 0.5,
+        Y: baseAnchorY,
         tx: 0,
         ty: 0,
       });
     }
 
-    // Simple plate overlap de-cluttering
+    // Only de-clutter plates if they actually collide (zoomed out or wide overlapping names)
     const placed = [];
     const plateOrder = [...units].sort((a, b) => {
       const ap = (sel?.id === a.id ? 2 : plates.get(a.id).showDetail ? 1 : 0);
@@ -1175,66 +1251,165 @@ export function createWar2dBoard({
       }
       placed.push({ x: p.cx, y: p.Y + p.ty, w: p.w, hh: p.hh });
     }
+
+    const plateDrawOrder = [...units].sort((a, b) => (sel?.id === a.id ? 1 : 0) - (sel?.id === b.id ? 1 : 0) || a.y - b.y || a.id - b.id);
     plateRects.length = 0;
-    for (const u of units) {
+    const unitThinMap = new Map();
+    const hovBox = hoveredCell ? { x: ox + hoveredCell.x * c, y: oy + hoveredCell.y * ch, w: c, h: ch } : null;
+    const rectsOverlap = (a, b) => a.x < b.x + b.w - 1 && a.x + a.w > b.x + 1 && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1;
+
+    for (const u of plateDrawOrder) {
       const p = plates.get(u.id);
       const sh = plateShift.get(u.id) ?? { x: 0, y: 0 };
       plateShift.set(u.id, sh);
       sh.x += (p.tx - sh.x) * ease;
       sh.y += (p.ty - sh.y) * ease;
       p.headX = p.cx;
-      p.headY = p.Y + p.hh;
+      p.headY = oy + (u.y + 0.56) * ch;
       p.cx += Math.round(sh.x);
       p.X += Math.round(sh.x);
       p.Y += Math.round(sh.y);
       p.up = -Math.round(sh.y);
       plateRects.push({ id: u.id, x: p.X, y: p.Y, w: p.w, h: p.hh, hp: clamp(u.hp / 100, 0, 1) });
+
+      let thin = 1;
+      if (hovBox && (u.x !== hoveredCell.x || u.y !== hoveredCell.y)) {
+        const spriteH = c * 0.60 * (u.commander ? 1.05 : 0.94);
+        const bodyRect = isTokenMode
+          ? { x: ox + (u.x + 0.5) * c - c * 0.29, y: oy + (u.y + 0.31) * ch - c * 0.29, w: c * 0.58, h: c * 0.58 }
+          : { x: ox + (u.x + 0.5) * c - c * 0.34, y: p.foot - spriteH, w: c * 0.68, h: spriteH };
+        const plateBox = { x: p.X, y: p.Y, w: p.w, h: p.hh };
+        if (rectsOverlap(bodyRect, hovBox) || rectsOverlap(plateBox, hovBox)) {
+          thin = 0.28;
+        }
+      }
+      unitThinMap.set(u.id, thin);
     }
 
-    // Draw unit bases & figures
+    // Draw unit bases & figures (cell-contained sprite or circular officer portrait token)
     for (const u of units) {
       const cx = ox + (u.x + 0.5) * c;
-      const foot = oy + (u.y + 0.78) * ch;
+      const foot = oy + (u.y + 0.62) * ch;
       const style = SIDE_STYLE[u.side] ?? SIDE_STYLE.att;
       const isSelected = sel?.id === u.id;
+      const thin = unitThinMap.get(u.id) ?? 1;
+      const p = plates.get(u.id);
+      const tokY = oy + (u.y + 0.31) * ch;
+      const tokRad = c * 0.27;
 
       ctx.save();
+      if (isTokenMode) {
+        if (isSelected) {
+          ctx.strokeStyle = `rgba(255, 240, 178, ${(0.55 + 0.45 * Math.sin(timeSec * 5)) * thin})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(cx, tokY, tokRad + 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if ((u.qimenDays ?? 0) > 0) {
+          ctx.globalAlpha = thin;
+          ctx.strokeStyle = '#c578ff';
+          ctx.lineWidth = Math.max(2, c * 0.06);
+          ctx.setLineDash([c * 0.14, c * 0.08]);
+          ctx.lineDashOffset = -timeSec * c * 0.22;
+          ctx.beginPath();
+          ctx.arc(cx, tokY, tokRad + 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if ((u.holdDays ?? 0) > 0) {
+          ctx.globalAlpha = thin;
+          ctx.strokeStyle = '#ffc860';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(cx, tokY, tokRad + 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.globalAlpha = ghostAlpha * thin;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.beginPath();
+        ctx.arc(cx + 1.5, tokY + 2, tokRad, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = style.primary;
+        ctx.beginPath();
+        ctx.arc(cx, tokY, tokRad, 0, Math.PI * 2);
+        ctx.fill();
+
+        const faceImg = getUnitFaceImg(p?.off);
+        if (faceImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, tokY, Math.max(4, tokRad - 2), 0, Math.PI * 2);
+          ctx.clip();
+          const iw = faceImg.naturalWidth || faceImg.width;
+          const ih = faceImg.naturalHeight || faceImg.height;
+          const s = Math.min(iw, ih);
+          const sx = (iw - s) * 0.5;
+          const sy = Math.max(0, (ih - s) * 0.18);
+          ctx.drawImage(faceImg, sx, sy, s, s, cx - tokRad + 1, tokY - tokRad + 1, (tokRad - 1) * 2, (tokRad - 1) * 2);
+          ctx.restore();
+        } else {
+          const glyph = [...officerName(p?.off ?? u.officerKey).trim()][0] ?? '?';
+          ctx.fillStyle = '#fff8e0';
+          ctx.font = `700 ${Math.round(c * 0.34)}px "Noto Serif SC", serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(glyph, cx, tokY + 1);
+        }
+
+        ctx.strokeStyle = isSelected ? '#ffe89c' : style.primary;
+        ctx.lineWidth = Math.max(2.2, c * 0.06);
+        ctx.beginPath();
+        ctx.arc(cx, tokY, tokRad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = style.rim;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, tokY, Math.max(3, tokRad - 1.5), Math.PI * 1.05, Math.PI * 1.95);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
       if (isSelected) {
-        ctx.strokeStyle = `rgba(255, 240, 178, ${0.55 + 0.45 * Math.sin(timeSec * 5)})`;
+        ctx.strokeStyle = `rgba(255, 240, 178, ${(0.55 + 0.45 * Math.sin(timeSec * 5)) * thin})`;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.ellipse(cx, foot + c * 0.02, c * 0.46, c * 0.18, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, foot + c * 0.02, c * 0.42, c * 0.16, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
       // Lacquered disc rim
-      ctx.globalAlpha = 1 - terrainPeekAlpha * 0.5;
+      ctx.globalAlpha = (1 - terrainPeekAlpha * 0.5) * thin;
       ctx.fillStyle = style.primary;
       ctx.beginPath();
-      ctx.ellipse(cx, foot + c * 0.02, c * 0.42, c * 0.16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, foot + c * 0.02, c * 0.38, c * 0.14, 0, 0, Math.PI * 2);
       ctx.globalAlpha *= 0.34;
       ctx.fill();
-      ctx.globalAlpha = 1 - terrainPeekAlpha * 0.3;
+      ctx.globalAlpha = (1 - terrainPeekAlpha * 0.3) * thin;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.58)';
-      ctx.lineWidth = Math.max(3, c * 0.09);
+      ctx.lineWidth = Math.max(2.5, c * 0.075);
       ctx.stroke();
       ctx.strokeStyle = style.primary;
-      ctx.lineWidth = Math.max(2, c * 0.06);
+      ctx.lineWidth = Math.max(1.8, c * 0.05);
       ctx.stroke();
       ctx.strokeStyle = style.rim;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(cx, foot + c * 0.02, c * 0.42, c * 0.16, 0, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.ellipse(cx, foot + c * 0.02, c * 0.38, c * 0.14, 0, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
 
-      // Qimen dashed array ring / Hold / Taunt status rings
+      // Qimen dashed array ring / Hold status rings
       if ((u.qimenDays ?? 0) > 0) {
         ctx.strokeStyle = '#c578ff';
-        ctx.lineWidth = Math.max(2.2, c * 0.07);
-        ctx.setLineDash([c * 0.15, c * 0.09]);
+        ctx.lineWidth = Math.max(2.2, c * 0.065);
+        ctx.setLineDash([c * 0.14, c * 0.08]);
         ctx.lineDashOffset = -timeSec * c * 0.22;
         ctx.beginPath();
-        ctx.ellipse(cx, foot + c * 0.02, c * 0.56, c * 0.22, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, foot + c * 0.02, c * 0.50, c * 0.19, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
       } else if ((u.holdDays ?? 0) > 0) {
@@ -1242,54 +1417,55 @@ export function createWar2dBoard({
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.ellipse(cx, foot + c * 0.02, c * 0.52, c * 0.20, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, foot + c * 0.02, c * 0.46, c * 0.18, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
       }
 
-      // Figure sprite or crisp heraldic fallback badge
+      // Cell-contained sprite or crisp heraldic fallback badge
       const spImg = pickSpriteForUnit(u);
-      ctx.globalAlpha = ghostAlpha;
+      ctx.globalAlpha = ghostAlpha * thin;
       if (spImg) {
-        const sh = tall * (u.commander ? 1.12 : 0.92);
-        const sw = sh * spImg.width / spImg.height;
-        ctx.drawImage(spImg, cx - sw * 0.5, foot - sh + c * 0.04, sw, sh);
+        const shSprite = c * 0.60 * (u.commander ? 1.05 : 0.94);
+        const sw = shSprite * spImg.width / spImg.height;
+        ctx.drawImage(spImg, cx - sw * 0.5, foot - shSprite + c * 0.01, sw, shSprite);
       } else {
-        const rad = c * 0.32;
-        const tokY = foot - c * 0.44;
+        const rad = c * 0.28;
+        const badgeY = foot - c * 0.34;
         ctx.fillStyle = style.primary;
         ctx.beginPath();
-        ctx.arc(cx, tokY, rad, 0, Math.PI * 2);
+        ctx.arc(cx, badgeY, rad, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = isSelected ? '#ffe89c' : style.rim;
         ctx.lineWidth = 2;
         ctx.stroke();
-        const glyph = [...officerName(gGame?.officers?.find((x) => x.id === u.officerId) ?? u.officerKey).trim()][0] ?? '?';
+        const glyph = [...officerName(p?.off ?? u.officerKey).trim()][0] ?? '?';
         ctx.fillStyle = '#fff8e0';
-        ctx.font = `700 ${Math.round(c * 0.36)}px "Noto Serif SC", serif`;
+        ctx.font = `700 ${Math.round(c * 0.32)}px "Noto Serif SC", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(glyph, cx, tokY + 1);
+        ctx.fillText(glyph, cx, badgeY + 1);
       }
       ctx.restore();
     }
 
     // Draw unit nameplates last
     ctx.save();
-    for (const u of [...units].sort((a, b) => (sel?.id === a.id ? 1 : -1) - (sel?.id === b.id ? 1 : -1))) {
+    for (const u of plateDrawOrder) {
       const p = plates.get(u.id);
       if (!p) continue;
-      const alphaP = 1 - terrainPeekAlpha;
+      const thin = unitThinMap.get(u.id) ?? 1;
+      const alphaP = (1 - terrainPeekAlpha) * thin;
       if (alphaP < 0.04) continue;
       const style = SIDE_STYLE[u.side] ?? SIDE_STYLE.att;
       ctx.globalAlpha = alphaP;
 
-      if (p.up > 2) {
+      if (p.up > 6) {
         ctx.strokeStyle = style.rim;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(Math.round(p.cx) + 0.5, p.Y + p.hh);
-        ctx.lineTo(Math.round(p.headX) + 0.5, p.headY + 2);
+        ctx.lineTo(Math.round(p.headX) + 0.5, p.headY);
         ctx.stroke();
       }
 
@@ -1310,26 +1486,20 @@ export function createWar2dBoard({
       // Dual bars (troops vs cap/10k, HP vs 100)
       const bx = p.X + padP;
       const bwBar = p.w - padP * 2;
-      const by = p.Y + padP + fsPlate + 2;
+      const by = p.Y + padP + fsPlate + 1;
       const cap = p.off ? Math.max(1000, troopCap(gGame, p.off)) : 5000;
       const troopFrac = clamp(u.soldiers / cap, 0, 1);
       const hpFrac = clamp(u.hp / 100, 0, 1);
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(bx, by, bwBar, 3);
+      ctx.fillRect(bx, by, bwBar, 2);
       ctx.fillStyle = style.rim;
-      ctx.fillRect(bx, by, Math.max(1, bwBar * troopFrac), 3);
+      ctx.fillRect(bx, by, Math.max(1, bwBar * troopFrac), 2);
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(bx, by + 4, bwBar, 3);
+      ctx.fillRect(bx, by + 3, bwBar, 2);
       ctx.fillStyle = hpFrac <= 0.35 ? '#ff7658' : '#e8b648';
-      ctx.fillRect(bx, by + 4, Math.max(1, bwBar * hpFrac), 3);
-
-      if (p.showDetail) {
-        ctx.font = `${sfPlate}px "Noto Serif SC", serif`;
-        ctx.fillStyle = '#d8c5a0';
-        ctx.fillText(p.statsTxt, p.cx, by + 9 + sfPlate * 0.5);
-      }
+      ctx.fillRect(bx, by + 3, Math.max(1, bwBar * hpFrac), 2);
     }
     ctx.restore();
 
@@ -1464,7 +1634,9 @@ export function createWar2dBoard({
         }
       }
     }
-    const cell = clientToCell(ev.clientX, ev.clientY);
+    const hitId = hitTestPlate(ev.clientX, ev.clientY);
+    const hitU = hitId != null ? getAliveUnits(field).find((u) => u.id === hitId) : null;
+    const cell = hitU ? { x: hitU.x, y: hitU.y } : clientToCell(ev.clientX, ev.clientY);
     if (cell?.x !== hoveredCell?.x || cell?.y !== hoveredCell?.y) {
       hoveredCell = cell;
       callbacks.onHoverCell?.(cell);
@@ -1477,8 +1649,10 @@ export function createWar2dBoard({
     if (pointers.size < 2) pinchStart = null;
     if (pointers.size === 0) dragStart = null;
     if (wasTap) {
-      const cell = clientToCell(ev.clientX, ev.clientY);
-      hoveredCell = cell;
+      const hitUnitId = hitTestPlate(ev.clientX, ev.clientY);
+      const hitU = hitUnitId != null ? getAliveUnits(field).find((u) => u.id === hitUnitId) : null;
+      const cell = hitU ? { x: hitU.x, y: hitU.y, hitUnitId } : clientToCell(ev.clientX, ev.clientY);
+      hoveredCell = cell ? { x: cell.x, y: cell.y } : null;
       if (cell) callbacks.onClickCell?.(cell, ev);
     }
   }
@@ -1497,6 +1671,7 @@ export function createWar2dBoard({
   win?.addEventListener?.('resize', updateMetrics);
 
   updateMetrics();
+  focusTacticalView();
   drawFrame(0.016);
   if (typeof win?.requestAnimationFrame === 'function') {
     rafId = win.requestAnimationFrame(frameLoop);
@@ -1518,11 +1693,14 @@ export function createWar2dBoard({
       cv.setAttribute('aria-label', t('reboot_war2d.aria_board'));
     },
     fitBoard,
+    focusTacticalView,
     centerOnCell,
+    panBy,
     setZoom,
+    hitTestPlate,
     clientToCell,
     cellToClient,
-    getLayout: () => ({ box: { ...box }, plateRects: [...plateRects], viewW, viewH }),
+    getLayout: () => ({ box: { ...box }, cellPx: box.cw, plateRects: [...plateRects], viewW, viewH }),
     getCamera: () => ({ ...camera }),
     setHoveredCell(cell) {
       hoveredCell = cell ? { x: cell.x, y: cell.y } : null;

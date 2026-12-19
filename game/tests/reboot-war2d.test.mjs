@@ -242,9 +242,13 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
       let nonZero = 0;
       for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 24) nonZero++;
       const f = window.__war2d.getField();
+      const layout = window.__war2d.board.getLayout();
+      const state = window.__war2d.getState();
       return {
         nonZero,
         cityKey: f.cityKey,
+        cellPx: layout.cellPx,
+        rosterOpen: state.rosterOpen,
         day: document.querySelector('[data-war-day]')?.getAttribute('data-war-day'),
         weather: document.querySelector('[data-war-weather]')?.getAttribute('data-war-weather'),
         mp: document.querySelector('[data-war-mp]')?.getAttribute('data-war-mp'),
@@ -255,6 +259,16 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     assert.equal(siegeInit.cityKey, 'yan_zhou');
     assert.equal(siegeInit.day, '1');
     assert.equal(siegeInit.selectedKey, 'dong_zhuo');
+    assert.ok(siegeInit.cellPx >= 50, `desktop defaults to zoomed tactical cells >= 50px (got ${siegeInit.cellPx})`);
+    assert.equal(siegeInit.rosterOpen, true, 'desktop opens Battle Roster drawer by default');
+
+    // Verify Overview (1.0x) <-> Focus tactical zoom toggle
+    await page.click('[data-war-cmd="fit"]');
+    const overviewPx = await page.evaluate(() => window.__war2d.board.getLayout().cellPx);
+    assert.ok(overviewPx < 40, `overview zoom shrinks cell size < 40px (got ${overviewPx})`);
+    await page.click('[data-war-cmd="focus"]');
+    const refocusedPx = await page.evaluate(() => window.__war2d.board.getLayout().cellPx);
+    assert.ok(refocusedPx >= 50, `focus zoom restores tactical cells >= 50px (got ${refocusedPx})`);
 
     // 2. Canvas Hover + Click Movement + 2-Tile Synergy Highlight Lines
     const liRuId = await page.evaluate(() => window.__war2d.getField().units.find((u) => u.officerKey === 'li_ru' && u.side === 'att').id);
@@ -295,6 +309,48 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     const shotSiege = join(EVIDENCE_DIR, 'desktop-city-siege.png');
     await page.screenshot({ path: shotSiege });
     assert.ok(statSync(shotSiege).size > 15000);
+
+    // 2b. Verify zero vertical overlap between adjacent Dong Zhuo (y) & Li Ru (y+1) plates + direct plate hit-test
+    const plateCheck = await page.evaluate(() => {
+      const f = window.__war2d.getField();
+      const dz = f.units.find((u) => u.officerKey === 'dong_zhuo');
+      const lr = f.units.find((u) => u.officerKey === 'li_ru');
+      const rects = window.__war2d.board.getLayout().plateRects;
+      const dzR = rects.find((r) => r.id === dz.id);
+      const lrR = rects.find((r) => r.id === lr.id);
+      return { dzId: dz.id, lrId: lr.id, dzR, lrR };
+    });
+    assert.ok(plateCheck.dzR && plateCheck.lrR, 'adjacent units both emit plateRects');
+    assert.ok(
+      plateCheck.dzR.y + plateCheck.dzR.h <= plateCheck.lrR.y,
+      `vertically adjacent plates do not overlap (${JSON.stringify(plateCheck)})`,
+    );
+    await page.mouse.click(plateCheck.dzR.x + plateCheck.dzR.w * 0.5, plateCheck.dzR.y + plateCheck.dzR.h * 0.5);
+    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'dong_zhuo', 'direct nameplate click selects Dong Zhuo');
+    await page.mouse.click(plateCheck.lrR.x + plateCheck.lrR.w * 0.5, plateCheck.lrR.y + plateCheck.lrR.h * 0.5);
+    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'li_ru', 'direct nameplate click selects Li Ru');
+
+    // 2c. Test Token (portrait medallion) mode + Battle Roster drawer tabs/selection/collapse
+    await page.click('[data-action="war-unit-style"]');
+    assert.equal(await page.evaluate(() => window.__war2d.getState().unitStyle), 'token');
+    await page.waitForTimeout(250);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const shotTokens = join(EVIDENCE_DIR, 'desktop-city-siege-tokens.png');
+    await page.screenshot({ path: shotTokens });
+    assert.ok(statSync(shotTokens).size > 15000);
+    await page.click('[data-action="war-unit-style"]');
+    assert.equal(await page.evaluate(() => window.__war2d.getState().unitStyle), 'sprite');
+
+    await page.click('[data-roster-tab="def"]');
+    const enemyRows = await page.locator('[data-war-roster-unit][data-side="def"]').count();
+    assert.ok(enemyRows > 0, 'roster enemy tab lists defending units');
+    await page.click('[data-roster-tab="att"]');
+    await page.click(`[data-war-roster-unit="${plateCheck.dzId}"]`);
+    assert.equal(await page.getAttribute('[data-war-selected-key]', 'data-war-selected-key'), 'dong_zhuo', 'clicking roster row selects and focuses unit');
+    await page.click('[data-action="war-roster-collapse"]');
+    assert.equal(await page.evaluate(() => window.__war2d.getState().rosterOpen), false);
+    await page.click('[data-action="war-roster-collapse"]');
+    assert.equal(await page.evaluate(() => window.__war2d.getState().rosterOpen), true);
 
     // 3. Test All 3 Battlefield Villages (Clinic, Rice Shop, Standard-Only Weapon Shop + Artifact Lock)
     const villagesInfo = await page.evaluate(() => {
@@ -535,6 +591,7 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
     const phoneMetrics = await page.evaluate(() => {
       const top = document.querySelector('[data-war-topbar="true"]');
       const bot = document.querySelector('[data-war-bottom="true"]');
+      const roster = document.querySelector('[data-war-roster="true"]');
       const tr = top.getBoundingClientRect();
       const br = bot.getBoundingClientRect();
       const smallBtns = [...document.querySelectorAll('[data-war-topbar] button:not([style*="none"]), [data-war-actions] button')]
@@ -544,17 +601,44 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
       return {
         topBackdrop: getComputedStyle(top).backdropFilter,
         botBackdrop: getComputedStyle(bot).backdropFilter,
+        rosterHidden: Boolean(roster?.hidden),
+        rosterOpen: window.__war2d.getState().rosterOpen,
+        cellPx: window.__war2d.board.getLayout().cellPx,
         topRight: Math.round(tr.right),
         botRight: Math.round(br.right),
+        scrollWidth: document.documentElement.scrollWidth,
         centerHeight: Math.round(br.top - tr.bottom),
         smallBtns,
       };
     });
     assert.equal(phoneMetrics.topBackdrop, 'none', 'mobile war2d topbar disables backdrop-filter');
     assert.equal(phoneMetrics.botBackdrop, 'none', 'mobile war2d bottom HUD disables backdrop-filter');
-    assert.ok(phoneMetrics.topRight <= 844 && phoneMetrics.botRight <= 844, `mobile war2d HUD fits 844px (${JSON.stringify(phoneMetrics)})`);
+    assert.equal(phoneMetrics.rosterOpen, false, 'mobile war2d collapses roster drawer by default');
+    assert.equal(phoneMetrics.rosterHidden, true, 'collapsed roster on phone takes 0px');
+    assert.ok(phoneMetrics.cellPx >= 42, `mobile tactical cells >= 42px (got ${phoneMetrics.cellPx})`);
+    assert.ok(phoneMetrics.topRight <= 844 && phoneMetrics.botRight <= 844 && phoneMetrics.scrollWidth <= 844, `mobile war2d HUD fits 844px (${JSON.stringify(phoneMetrics)})`);
     assert.ok(phoneMetrics.centerHeight >= 220, `mobile war2d central canvas >= 220px tall (got ${phoneMetrics.centerHeight})`);
     assert.deepEqual(phoneMetrics.smallBtns, [], `all visible mobile war2d buttons >= 44x44 (bad: ${JSON.stringify(phoneMetrics.smallBtns)})`);
+
+    // Open Roster drawer on mobile, check >= 44x44 touch targets & backdrop-filter: none, then close
+    await page.click('[data-action="war-toggle-roster"]');
+    const phoneRosterMetrics = await page.evaluate(() => {
+      const r = document.querySelector('[data-war-roster="true"]');
+      const btns = [...r.querySelectorAll('button')]
+        .filter((b) => b.offsetParent !== null)
+        .map((b) => ({ t: b.textContent.trim(), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) }))
+        .filter((b) => b.w < 44 || b.h < 44);
+      return {
+        open: window.__war2d.getState().rosterOpen,
+        backdrop: getComputedStyle(r).backdropFilter,
+        smallBtns: btns,
+      };
+    });
+    assert.equal(phoneRosterMetrics.open, true);
+    assert.equal(phoneRosterMetrics.backdrop, 'none', 'mobile roster disables backdrop-filter');
+    assert.deepEqual(phoneRosterMetrics.smallBtns, [], `mobile roster buttons >= 44x44 (bad: ${JSON.stringify(phoneRosterMetrics.smallBtns)})`);
+    await page.click('[data-action="war-toggle-roster"]');
+    assert.equal(await page.evaluate(() => window.__war2d.getState().rosterOpen), false);
 
     const shotMobile = join(EVIDENCE_DIR, 'mobile-landscape-war2d.png');
     await page.screenshot({ path: shotMobile });

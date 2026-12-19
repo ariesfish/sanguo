@@ -182,9 +182,11 @@ export function createWar2d({
   rootEl.appendChild(wsRoot);
 
   const topbar = h(doc, 'header', { class: 'rb-surface rb-war-topbar', 'data-war-topbar': 'true' });
+  const rosterDrawer = h(doc, 'aside', { class: 'rb-surface rb-war-roster', 'data-war-roster': 'true' });
   const bottomBar = h(doc, 'footer', { class: 'rb-surface rb-war-bottom', 'data-war-bottom': 'true' });
   const logBox = h(doc, 'aside', { class: 'rb-surface rb-war-log', 'data-war-log': 'true' });
   wsRoot.appendChild(topbar);
+  wsRoot.appendChild(rosterDrawer);
   wsRoot.appendChild(bottomBar);
   wsRoot.appendChild(logBox);
 
@@ -198,9 +200,13 @@ export function createWar2d({
 
   let selectedUnitId = pickDefaultUnit()?.id ?? null;
   let mode = 'move';
+  let unitStyle = 'sprite'; // 'sprite' | 'token'
   let hoveredCell = null;
   let terrainPeek = false;
-  let logOpen = !(doc?.body?.classList?.contains?.('phone'));
+  const initIsPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
+  let logOpen = !initIsPhone;
+  let rosterOpen = !initIsPhone;
+  let rosterTab = humanSide;
   let settlementReport = null;
   const battleLog = [];
 
@@ -285,6 +291,7 @@ export function createWar2d({
     board.syncState({
       selectedUnitId: sel?.id ?? null,
       mode,
+      unitStyle,
       reachable,
       attackTargets,
       stratTargets: [],
@@ -296,9 +303,10 @@ export function createWar2d({
 
   function syncInsets() {
     const isPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
+    const left = isPhone ? 6 : (rosterOpen ? 236 : 62);
     board.setInsets(isPhone
-      ? { top: 50, bottom: 82, left: 6, right: 6 }
-      : { top: 58, bottom: 112, left: 10, right: 10 });
+      ? { top: 50, bottom: 82, left, right: 6 }
+      : { top: 60, bottom: 114, left, right: 10 });
   }
 
   function checkAndTriggerVictoryUi() {
@@ -364,6 +372,21 @@ export function createWar2d({
 
     topbar.appendChild(h(doc, 'div', { class: 'rb-war-top-right' },
       h(doc, 'button', {
+        class: `rb-btn is-sm${rosterOpen ? ' is-active' : ''}`,
+        type: 'button',
+        'data-action': 'war-toggle-roster',
+        onclick: () => { rosterOpen = !rosterOpen; refreshAll(); },
+      }, t('reboot_war2d.btn_roster')),
+      h(doc, 'button', {
+        class: `rb-btn is-sm${unitStyle === 'token' ? ' is-active' : ''}`,
+        type: 'button',
+        'data-action': 'war-unit-style',
+        onclick: () => {
+          unitStyle = unitStyle === 'token' ? 'sprite' : 'token';
+          refreshAll();
+        },
+      }, t(unitStyle === 'token' ? 'reboot_war2d.btn_style_token' : 'reboot_war2d.btn_style_sprite')),
+      h(doc, 'button', {
         class: `rb-btn is-sm${terrainPeek ? ' is-active' : ''} rb-war-desktop-only`,
         type: 'button',
         'data-action': 'war-terrain-peek',
@@ -397,6 +420,103 @@ export function createWar2d({
         onclick: runEndTurn,
       }, t('reboot_war2d.btn_end_turn')),
     ));
+  }
+
+  function renderRosterDrawer() {
+    clearNode(rosterDrawer);
+    const isPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
+    rosterDrawer.className = `rb-surface rb-war-roster${rosterOpen ? '' : ' is-collapsed'}`;
+    if (!rosterOpen && isPhone) {
+      rosterDrawer.hidden = true;
+      rosterDrawer.setAttribute('hidden', '');
+      return;
+    }
+    rosterDrawer.hidden = false;
+    rosterDrawer.removeAttribute('hidden');
+
+    rosterDrawer.appendChild(h(doc, 'div', { class: 'rb-war-roster-head' },
+      h(doc, 'span', { class: 'rb-war-roster-title' }, t('reboot_war2d.roster_title')),
+      h(doc, 'button', {
+        class: 'rb-btn is-sm',
+        type: 'button',
+        'data-action': 'war-roster-collapse',
+        style: isPhone ? undefined : { minHeight: '26px', padding: '1px 7px', fontSize: '12px' },
+        onclick: () => { rosterOpen = !rosterOpen; refreshAll(); },
+      }, rosterOpen ? '\u2039' : '\u203A'),
+    ));
+    if (!rosterOpen) return;
+
+    const allies = getAliveUnits(field, humanSide);
+    const enemies = getAliveUnits(field, enemySide);
+
+    rosterDrawer.appendChild(h(doc, 'div', { class: 'rb-war-roster-tabs' },
+      h(doc, 'button', {
+        class: `rb-btn is-sm rb-war-roster-tab${rosterTab === humanSide ? ' is-active' : ''}`,
+        type: 'button',
+        'data-roster-tab': humanSide,
+        onclick: () => { rosterTab = humanSide; renderRosterDrawer(); },
+      }, t('reboot_war2d.roster_tab_ally', { n: allies.length })),
+      h(doc, 'button', {
+        class: `rb-btn is-sm rb-war-roster-tab${rosterTab === enemySide ? ' is-active' : ''}`,
+        type: 'button',
+        'data-roster-tab': enemySide,
+        onclick: () => { rosterTab = enemySide; renderRosterDrawer(); },
+      }, t('reboot_war2d.roster_tab_enemy', { n: enemies.length })),
+    ));
+
+    const list = (rosterTab === humanSide ? allies : enemies)
+      .slice()
+      .sort((a, b) => (b.commander ? 1 : 0) - (a.commander ? 1 : 0) || b.soldiers - a.soldiers || a.id - b.id);
+    const sel = getSelectedUnit();
+    const adjSet = new Set(sel && sel.side === humanSide ? getAdjacentEnemies(sel).map((e) => e.id) : []);
+
+    const rows = list.map((u) => {
+      const off = getOfficerById(g, u.officerId);
+      const cap = off ? Math.max(1000, troopCap(g, off)) : 5000;
+      const pct = clamp(Math.round((u.soldiers / cap) * 100), 0, 100);
+      const onVil = Boolean(getVillageAt(field, u.x, u.y));
+      const isSel = sel?.id === u.id;
+      const isAdj = adjSet.has(u.id);
+      const tags = [];
+      if (u.commander) tags.push('\u2605');
+      if (onVil) tags.push(t('reboot_war2d.roster_village_tag'));
+      if (isAdj) tags.push(t('reboot_war2d.roster_adj_tag'));
+
+      return h(doc, 'button', {
+        class: `rb-war-roster-row${isSel ? ' is-selected' : ''}${u.acted ? ' is-acted' : ''}`,
+        type: 'button',
+        'data-war-roster-unit': String(u.id),
+        'data-side': u.side,
+        onclick: () => {
+          if (u.side !== humanSide && sel && adjSet.has(u.id) && field.turn === humanSide && !field.over) {
+            board.centerOnCell(u.x, u.y);
+            openEngageModal(sel, u);
+            return;
+          }
+          selectUnit(u.id, true);
+          if (isPhone) {
+            rosterOpen = false;
+            refreshAll();
+          }
+        },
+      },
+      off ? officerAvatar(doc, g, off, { variant: 'face', size: 'sm' }) : null,
+      h(doc, 'div', { class: 'rb-war-roster-meta' },
+        h(doc, 'div', { class: 'rb-war-roster-name' },
+          h(doc, 'span', {}, officerName(off ?? u.officerKey)),
+          tags.length ? h(doc, 'span', { class: 'rb-war-roster-tag' }, tags.join(' ')) : null,
+        ),
+        h(doc, 'div', { class: 'rb-war-roster-sub' },
+          h(doc, 'span', {}, `${formatNum(u.soldiers)} · HP ${u.hp}`),
+          h(doc, 'span', {}, `(${u.x},${u.y})`),
+        ),
+        h(doc, 'div', { class: 'rb-war-roster-bar' },
+          h(doc, 'div', { class: 'rb-war-roster-bar-fill', style: { width: `${pct}%` } }),
+        ),
+      ));
+    });
+
+    rosterDrawer.appendChild(h(doc, 'div', { class: 'rb-war-roster-list' }, ...rows));
   }
 
   function renderLog() {
@@ -610,9 +730,30 @@ export function createWar2d({
       h(doc, 'button', {
         class: 'rb-btn is-sm rb-war-desktop-only',
         type: 'button',
+        'data-war-cmd': 'zoom-out',
+        onclick: () => board.setZoom(board.getCamera().zoom / 1.25),
+      }, '-'),
+      h(doc, 'button', {
+        class: 'rb-btn is-sm rb-war-desktop-only',
+        type: 'button',
+        'data-war-cmd': 'zoom-in',
+        onclick: () => board.setZoom(board.getCamera().zoom * 1.25),
+      }, '+'),
+      h(doc, 'button', {
+        class: 'rb-btn is-sm',
+        type: 'button',
+        'data-war-cmd': 'focus',
+        onclick: () => {
+          const s = getSelectedUnit();
+          board.focusTacticalView(s ? { x: s.x, y: s.y } : null);
+        },
+      }, t('reboot_war2d.btn_zoom_focus')),
+      h(doc, 'button', {
+        class: 'rb-btn is-sm',
+        type: 'button',
         'data-war-cmd': 'fit',
         onclick: () => board.fitBoard(),
-      }, t('reboot_war2d.btn_zoom_fit')),
+      }, t('reboot_war2d.btn_zoom_overview')),
     );
 
     bottomBar.appendChild(unitCard);
@@ -624,6 +765,7 @@ export function createWar2d({
     syncInsets();
     syncBoardState();
     renderTopbar();
+    renderRosterDrawer();
     renderBottomHud();
     renderLog();
     board.renderNow();
@@ -645,7 +787,7 @@ export function createWar2d({
     if (!mine.length) return;
     const idx = mine.findIndex((u) => u.id === selectedUnitId);
     const next = mine[(idx + 1) % mine.length];
-    selectUnit(next.id, false);
+    selectUnit(next.id, board.getCamera().zoom > 1.15);
   }
 
   function openEngageModal(attUnit, defUnit) {
@@ -1475,7 +1617,8 @@ export function createWar2d({
       openSettlementModal();
       return;
     }
-    const clickedUnit = getUnitAt(field, cell.x, cell.y);
+    const clickedUnit = (cell.hitUnitId != null ? findFieldUnit(field, cell.hitUnitId) : null)
+      ?? getUnitAt(field, cell.x, cell.y);
     const sel = getSelectedUnit();
 
     if (clickedUnit && clickedUnit.side === humanSide) {
@@ -1544,13 +1687,25 @@ export function createWar2d({
   });
 
   const onKeyDown = (ev) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
     if (ev.key === 't' || ev.key === 'T') {
       if (!terrainPeek) {
         terrainPeek = true;
         syncBoardState();
         renderTopbar();
       }
+      return;
     }
+    if (ev.key === 'r' || ev.key === 'R') {
+      const s = getSelectedUnit();
+      board.focusTacticalView(s ? { x: s.x, y: s.y } : null);
+      return;
+    }
+    const panStep = 64;
+    if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { board.panBy(panStep, 0); return; }
+    if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { board.panBy(-panStep, 0); return; }
+    if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W') { board.panBy(0, panStep); return; }
+    if (ev.key === 'ArrowDown' || ev.key === 's' || ev.key === 'S') { board.panBy(0, -panStep); }
   };
   const onKeyUp = (ev) => {
     if (ev.key === 't' || ev.key === 'T') {
@@ -1564,8 +1719,13 @@ export function createWar2d({
   let wasPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
   const onResize = () => {
     const isNowPhone = Boolean(doc?.body?.classList?.contains?.('phone'));
-    if (isNowPhone && !wasPhone) logOpen = false;
-    wasPhone = isNowPhone;
+    if (isNowPhone !== wasPhone) {
+      logOpen = !isNowPhone;
+      rosterOpen = !isNowPhone;
+      wasPhone = isNowPhone;
+      syncInsets();
+      board.focusTacticalView();
+    }
     refreshAll();
   };
 
@@ -1573,6 +1733,8 @@ export function createWar2d({
   win?.addEventListener?.('keyup', onKeyUp);
   win?.addEventListener?.('resize', onResize);
 
+  syncInsets();
+  board.focusTacticalView();
   refreshAll();
   checkAndTriggerVictoryUi();
 
@@ -1589,8 +1751,18 @@ export function createWar2d({
       isPass: field.isPass,
       selectedUnitId,
       mode,
+      unitStyle,
+      rosterOpen,
       over: field.over,
     }),
+    setUnitStyle: (next) => {
+      unitStyle = next === 'token' ? 'token' : 'sprite';
+      refreshAll();
+    },
+    setRosterOpen: (open) => {
+      rosterOpen = Boolean(open);
+      refreshAll();
+    },
     getSynergyLinks: () => computeSynergyLinks(getSelectedUnit()).links,
     selectUnit,
     openStratagemModal: (tgtId = null) => openStratagemModal(getSelectedUnit(), tgtId),
