@@ -24,6 +24,7 @@ game/desktop/build/*.ico
 # Agent local runtime artifacts (keep .dev/ specs & drafts tracked in git)
 .agents/
 .dev/worktrees/
+.dev/feature-reboot/evidence/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
