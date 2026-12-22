@@ -1200,3 +1200,129 @@ test('Batch 1 regression: pass gate strength, formation RPS coords, tactical art
   duel.side.d.weaponClass = 'blade'; // sword > blade (+3pp hit)
   assert.equal(previewDuelCommand(duel, 'a', 'attack').p - pNorm.p, 3);
 });
+
+test('Batch 2 regression: duel feint focus, tactical split atk/def & morale defMult, command-span Option A, siege defense gradient + BFS, gen HP & blast scaling', () => {
+  const g = createRebootCampaign(DATA, { seed: 2401 });
+  const a = resetOfficerPlain(g, 'yan_liang', { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+  const d = resetOfficerPlain(g, 'wen_chou', { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+
+  // 1. Duel feint focus: grantsFocus, +10pp hit on attack/desperate, persists across snapshot, consumed on execution.
+  const duel = createDuel(g, { attackerId: a.id, defenderId: d.id, seed: 7401 });
+  duel.side.a.weaponClass = 'sword';
+  duel.side.d.weaponClass = 'sword';
+  const pFeint = previewDuelCommand(duel, 'a', 'feint');
+  const pAtkBefore = previewDuelCommand(duel, 'a', 'attack');
+  const pDespBefore = previewDuelCommand(duel, 'a', 'desperate');
+  assert.equal(pFeint.grantsFocus, true);
+  assert.equal(pAtkBefore.focused, false);
+
+  const fRes = executeDuelCommand(duel, 'a', 'feint', { rng: { next: () => 0.05, int: () => 0, d100: () => 5 } });
+  assert.equal(fRes.ok, true);
+  assert.equal(fRes.hit, true);
+  assert.equal(duel.side.a.focus, 1);
+
+  const restored = restoreDuel(snapshotDuel(duel), g);
+  assert.equal(restored.side.a.focus, 1, 'focus persists across snapshotDuel/restoreDuel');
+  const pAtkFocused = previewDuelCommand(restored, 'a', 'attack');
+  const pDespFocused = previewDuelCommand(restored, 'a', 'desperate');
+  assert.equal(pAtkFocused.focused, true);
+  assert.equal(pAtkFocused.focusBonus, 10);
+  assert.equal(pAtkFocused.p - pAtkBefore.p, 10);
+  assert.equal(pDespFocused.p - pDespBefore.p, 10);
+
+  executeDuelCommand(restored, 'a', 'attack', { rng: { next: () => 0.2, int: () => 0, d100: () => 20 } });
+  assert.equal(restored.side.a.focus, 0, 'attack consumes focus');
+
+  // High-WAR dominance (148 vs 50) clearly wins >=80% across 60 duels.
+  resetOfficerPlain(g, a, { war: 148, lead: 148, int: 90, cha: 90, luck: 90 });
+  resetOfficerPlain(g, d, { war: 50, lead: 50, int: 80, cha: 80, luck: 90 });
+  let domWins = 0;
+  for (let i = 0; i < 60; i++) {
+    const dd = createDuel(g, { attackerId: a.id, defenderId: d.id, seed: 7420 + i });
+    if (runDuelAuto(dd).over.winner === 'a') domWins++;
+  }
+  assert.ok(domWins >= 48, `148 vs 50 duel dominance should be >=80% (got ${domWins}/60)`);
+
+  // 2. Tactical split atkRating/defRating: high-lead defender takes less melee damage than high-war defender with same stat sum.
+  resetOfficerPlain(g, a, { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+  resetOfficerPlain(g, d, { war: 60, lead: 140, int: 90, cha: 90, luck: 90 });
+  a.soldiers = 5000; d.soldiers = 5000; a.level = 10; d.level = 10;
+  const tacHighLead = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, formationA: 'wedge', formationD: 'wedge', seed: 7450 });
+  tacHighLead.side.a.morale = 70; tacHighLead.side.d.morale = 70;
+  const dmgVsHighLead = computeSquadAttackDamage(
+    tacHighLead,
+    getLiveTacticalUnits(tacHighLead, 'a').find((u) => u.kind === 'inf'),
+    getLiveTacticalUnits(tacHighLead, 'd').find((u) => u.kind === 'inf'),
+  ).expected;
+
+  resetOfficerPlain(g, d, { war: 140, lead: 60, int: 90, cha: 90, luck: 90 });
+  const tacLowLead = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, formationA: 'wedge', formationD: 'wedge', seed: 7450 });
+  tacLowLead.side.a.morale = 70; tacLowLead.side.d.morale = 70;
+  const dmgVsLowLead = computeSquadAttackDamage(
+    tacLowLead,
+    getLiveTacticalUnits(tacLowLead, 'a').find((u) => u.kind === 'inf'),
+    getLiveTacticalUnits(tacLowLead, 'd').find((u) => u.kind === 'inf'),
+  ).expected;
+  assert.ok(dmgVsHighLead < dmgVsLowLead, `high-lead defender (${dmgVsHighLead}) should take less melee damage than low-lead (${dmgVsLowLead})`);
+
+  // 3. Morale defense toughness: morale=90 takes less incoming damage than morale=30 and morale=15.
+  tacHighLead.side.d.morale = 90;
+  const dmgMor90 = computeSquadAttackDamage(tacHighLead, getLiveTacticalUnits(tacHighLead, 'a').find((u) => u.kind === 'inf'), getLiveTacticalUnits(tacHighLead, 'd').find((u) => u.kind === 'inf')).expected;
+  tacHighLead.side.d.morale = 30;
+  const dmgMor30 = computeSquadAttackDamage(tacHighLead, getLiveTacticalUnits(tacHighLead, 'a').find((u) => u.kind === 'inf'), getLiveTacticalUnits(tacHighLead, 'd').find((u) => u.kind === 'inf')).expected;
+  tacHighLead.side.d.morale = 15;
+  const dmgMor15 = computeSquadAttackDamage(tacHighLead, getLiveTacticalUnits(tacHighLead, 'a').find((u) => u.kind === 'inf'), getLiveTacticalUnits(tacHighLead, 'd').find((u) => u.kind === 'inf')).expected;
+  assert.ok(dmgMor90 < dmgMor30 && dmgMor30 < dmgMor15, `morale defMult monotonicity: 90(${dmgMor90}) < 30(${dmgMor30}) < 15(${dmgMor15})`);
+
+  // 4. Option A elite 5k (140 Lv16) vs scrub 10k (80 Lv6): elite wins meaningfully and inflicts heavy enemy losses.
+  resetOfficerPlain(g, a, { war: 140, lead: 140, int: 110, cha: 100, luck: 90 });
+  resetOfficerPlain(g, d, { war: 80, lead: 80, int: 70, cha: 70, luck: 90 });
+  a.level = 16; d.level = 6; a.soldiers = 5000; d.soldiers = 10000;
+  let eliteWins = 0;
+  let enemyLossSum = 0;
+  for (let i = 0; i < 50; i++) {
+    const s = runTacticalAuto(createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, formationA: 'wedge', formationD: 'wedge', seed: 7500 + i * 19 }));
+    if (s.winner === 'a') eliteWins++;
+    enemyLossSum += (10000 - s.d.soldiers) / 10000;
+  }
+  const avgEnemyLossPct = (enemyLossSum / 50) * 100;
+  assert.ok(eliteWins >= 10 && eliteWins <= 38, `Elite 5k vs Scrub 10k win count ${eliteWins}/50 should be competitive (~20-76%)`);
+  assert.ok(avgEnemyLossPct >= 52, `Elite 5k should inflict >=52% enemy losses on Scrub 10k (got ${avgEnemyLossPct.toFixed(1)}%)`);
+
+  // 5. Siege city.defense gradient (def=0 vs def=999) + BFS gate pathing (10k vs 5k Regular Castle).
+  resetOfficerPlain(g, a, { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+  resetOfficerPlain(g, d, { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+  a.level = 10; d.level = 10; a.soldiers = 10000; d.soldiers = 5000;
+  let defLoss0 = 0;
+  let defLoss999 = 0;
+  for (let i = 0; i < 20; i++) {
+    const s0 = runTacticalAuto(createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, cityDefense: 0, formationA: 'wedge', formationD: 'castle_defense', seed: 7600 + i }));
+    const s9 = runTacticalAuto(createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, cityDefense: 999, formationA: 'wedge', formationD: 'castle_defense', seed: 7600 + i }));
+    defLoss0 += (5000 - s0.d.soldiers) / 5000;
+    defLoss999 += (5000 - s9.d.soldiers) / 5000;
+  }
+  const diffPp = ((defLoss0 - defLoss999) / 20) * 100;
+  assert.ok(diffPp >= 8, `city.defense 0 vs 999 should create >=8pp defender loss spread (got ${diffPp.toFixed(1)}pp)`);
+
+  // 6. General HP damage scales with attacking squad size (1500-man > 100-man) and blast caps at 55% on 100-man squads.
+  a.soldiers = 15000; d.soldiers = 1000;
+  const tacScale = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, formationA: 'wedge', formationD: 'wedge', seed: 7700 });
+  const bigSq = getLiveTacticalUnits(tacScale, 'a').find((u) => u.kind === 'inf');
+  const smallSq = getLiveTacticalUnits(tacScale, 'd').find((u) => u.kind === 'inf');
+  const genD = getTacticalGeneral(tacScale, 'd');
+  const genA = getTacticalGeneral(tacScale, 'a');
+  const hpFromBig = computeSquadAttackDamage(tacScale, bigSq, genD).expected;
+  const hpFromSmall = computeSquadAttackDamage(tacScale, smallSq, genA).expected;
+  assert.ok(hpFromBig > hpFromSmall, `1500-man squad (${hpFromBig}) deals more general HP dmg than 100-man squad (${hpFromSmall})`);
+
+  // Place small 100-man squad directly in front of attacker general and cast blast.
+  smallSq.x = genA.x + 2;
+  smallSq.y = genA.y;
+  smallSq.soldiers = 100;
+  smallSq.maxSoldiers = 100;
+  tacScale.side.a.tp = 20;
+  const blastRes = useTactic(tacScale, 'a', 'blast', { rng: { next: () => 0.1, int: () => 0, d100: () => 10 } });
+  assert.equal(blastRes.ok, true);
+  const sqHit = (blastRes.event?.hits ?? []).find((h) => h.unitId === smallSq.id);
+  assert.ok(sqHit && sqHit.dmg <= 55, `blast on 100-man squad capped <=55 (got ${sqHit?.dmg})`);
+});

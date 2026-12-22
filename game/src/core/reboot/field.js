@@ -126,7 +126,7 @@ export const FIELD_STRATEGIES = Object.freeze([
     element: 'fire',
     kind: 'damage',
     targetSide: 'enemy',
-    cost: 5,
+    cost: 6,
     range: 5,
     subStat: 'lead',
     minInt: 0,
@@ -136,7 +136,7 @@ export const FIELD_STRATEGIES = Object.freeze([
     aoe: false,
     repeatScope: 'unit',
     fixedBase: 150,
-    ratio: 0.11,
+    ratio: 0.095,
     moraleHit: -10,
     forbidTargetTerrains: Object.freeze([TERRAIN.river]),
     preferTerrains: Object.freeze([TERRAIN.forest]),
@@ -322,7 +322,7 @@ export const FIELD_STRATEGIES = Object.freeze([
     aoe: false,
     repeatScope: 'unit',
     fixedBase: 260,
-    ratio: 0.16,
+    ratio: 0.18,
     hpDamage: Object.freeze([12, 20]),
     moraleHit: -12,
     forbidTargetTerrains: Object.freeze([TERRAIN.castle]),
@@ -401,7 +401,7 @@ export const FIELD_STRATEGIES = Object.freeze([
     element: 'archery',
     kind: 'damage',
     targetSide: 'enemy',
-    cost: 8,
+    cost: 7,
     range: 3,
     subStat: 'war',
     minInt: 75,
@@ -835,19 +835,22 @@ export function computeInitialMorale(g, officer, { commander = null, supplyRatio
 export function moraleModifiers(morale, { effLead = 80, moraleSteady = false } = {}) {
   const m = Math.round(clamp(finiteOr(morale, 70), MORALE_MIN, MORALE_MAX));
   if (m >= 80) {
-    return { tier: 'high', morale: m, dmgPct: 10, dmgMult: 1.1, hitMod: 5, wavering: false, routRisk: 0 };
+    const smoothDmgMult = +(1.10 + (m - 80) * 0.0005).toFixed(4);
+    return { tier: 'high', morale: m, dmgPct: 10, dmgMult: 1.1, smoothDmgMult, defMult: 0.95, hitMod: 5, wavering: false, routRisk: 0 };
   }
   if (m >= 40) {
-    return { tier: 'steady', morale: m, dmgPct: 0, dmgMult: 1.0, hitMod: 0, wavering: false, routRisk: 0 };
+    const smoothDmgMult = +(0.94 + (m - 40) * 0.004).toFixed(4);
+    return { tier: 'steady', morale: m, dmgPct: 0, dmgMult: 1.0, smoothDmgMult, defMult: 1.0, hitMod: 0, wavering: false, routRisk: 0 };
   }
   if (m >= 20) {
-    return { tier: 'low', morale: m, dmgPct: -15, dmgMult: 0.85, hitMod: -10, wavering: false, routRisk: 0 };
+    const smoothDmgMult = +(0.80 + (m - 20) * 0.003).toFixed(4);
+    return { tier: 'low', morale: m, dmgPct: -15, dmgMult: 0.85, smoothDmgMult, defMult: 1.08, hitMod: -10, wavering: false, routRisk: 0 };
   }
   const lead = Math.max(0, finiteOr(effLead, 80));
   const leadScale = clamp(1 - (lead - 50) / 140, 0.2, 1.15);
   const rawRisk = (25 + (20 - m) * 2) * leadScale * (moraleSteady ? 0.5 : 1);
   const routRisk = Math.round(clamp(rawRisk, 5, 80));
-  return { tier: 'wavering', morale: m, dmgPct: -30, dmgMult: 0.7, hitMod: -15, wavering: true, routRisk };
+  return { tier: 'wavering', morale: m, dmgPct: -30, dmgMult: 0.7, smoothDmgMult: 0.7, defMult: 1.18, hitMod: -15, wavering: true, routRisk };
 }
 
 function findRelationBetween(relations, idA, idB) {
@@ -1201,7 +1204,11 @@ function triggerAmbushIfAny(field, mover) {
   const moverOff = findOfficer(g, mover.officerId);
   const intDiff = effStat(g, casterOff, 'int') - effStat(g, moverOff, 'int');
   const intMult = clamp(1 + intDiff / 180, 0.7, 1.5);
-  const rawDmg = Math.round((strat.fixedBase + mover.soldiers * strat.ratio) * intMult);
+  const effectiveFixed = Math.min(strat.fixedBase, Math.max(50, Math.round(mover.soldiers * 0.12)));
+  const crowdMult = mover.soldiers > 8000 ? (mover.soldiers >= 12000 ? 1.15 : 1.12) : 1.0;
+  const moverLead = moverOff ? effStat(g, moverOff, 'lead') : 70;
+  const leadDisciplineMult = 1 - Math.min(0.12, Math.max(0, moverLead - 100) * 0.002);
+  const rawDmg = Math.round((effectiveFixed + mover.soldiers * strat.ratio) * intMult * crowdMult * leadDisciplineMult);
   const loss = Math.min(mover.soldiers, Math.max(0, rawDmg));
   mover.soldiers = Math.max(0, mover.soldiers - loss);
   const moraleDelta = applyMoraleDelta(field, mover, strat.moraleHit);
@@ -1405,7 +1412,8 @@ function computeQimenTickDamage(field, caster, target) {
   const itemElemMult = 1 + itemElemPct / 100;
   const targetEffects = targetOff ? getOfficerEffects(g, targetOff).mods : null;
   const itemDefMult = clamp(1 - (targetEffects?.dmgReducePct ?? 0) / 100, 0.5, 1.0);
-  const baseRaw = qimenStrat.fixedBase + Math.round(target.soldiers * qimenStrat.ratio);
+  const effectiveFixed = Math.min(qimenStrat.fixedBase, Math.max(50, Math.round(target.soldiers * 0.12)));
+  const baseRaw = effectiveFixed + Math.round(target.soldiers * qimenStrat.ratio);
   return Math.max(1, Math.round(baseRaw * intMult * itemElemMult * itemDefMult));
 }
 
@@ -1439,6 +1447,7 @@ function computeStrategyDamageEstimate(field, strat, caster, target, mods, { isS
   const intMult = clamp(1 + intDiff / 180, 0.65, 1.55);
 
   let terrainDmgMult = clamp(1 - terrMod.defPct / 100, 0.5, 1.35);
+  if (strat.id === 'fire_attack' && targetTerr === TERRAIN.castle) terrainDmgMult *= 0.80;
   if (strat.element === 'water' && targetTerr === TERRAIN.river) terrainDmgMult *= 1.25;
   if (strat.element === 'fire' && targetTerr === TERRAIN.forest) terrainDmgMult *= 1.1;
   if (strat.id === 'rockfall' && (field.map.grid[caster.y][caster.x] === TERRAIN.mountain
@@ -1475,13 +1484,29 @@ function computeStrategyDamageEstimate(field, strat, caster, target, mods, { isS
   const splashMult = isSplash ? (strat.splashFactor ?? 0.75) : 1.0;
   const critMult = isCrit ? 1.25 : 1.0;
 
-  const baseRaw = strat.fixedBase + Math.round(target.soldiers * strat.ratio);
+  // Large formations (>8,000 troops) are more exposed to fire, water, and ambush stratagems,
+  // while high-leadership commanders (>100 lead) mitigate stratagem damage via tighter discipline.
+  const crowdEligible = strat.element === 'fire' || strat.element === 'water' || strat.element === 'ambush';
+  const crowdMult = crowdEligible && target.soldiers > 8000
+    ? (target.soldiers >= 12000 ? 1.15 : 1.12)
+    : 1.0;
+  const targetLead = targetOff ? effStat(g, targetOff, 'lead') : 70;
+  const disciplineEligible = crowdEligible || strat.element === 'stone' || strat.element === 'archery';
+  const leadDisciplineMult = disciplineEligible
+    ? (1 - Math.min(0.12, Math.max(0, targetLead - 100) * 0.002))
+    : 1.0;
+
+  const effectiveFixed = Math.min(strat.fixedBase, Math.max(50, Math.round(target.soldiers * 0.12)));
+  const baseRaw = effectiveFixed + Math.round(target.soldiers * strat.ratio);
   const totalMult = intMult * terrainDmgMult * mods.weatherDmgMult * mods.moraleDmgMult
-    * healthDmgMult * bondMult * itemElemMult * itemDefMult * splashMult * critMult;
+    * healthDmgMult * bondMult * itemElemMult * itemDefMult * splashMult * critMult
+    * crowdMult * leadDisciplineMult;
   const expected = Math.max(1, Math.round(baseRaw * totalMult));
   return {
-    fixedBase: strat.fixedBase,
+    fixedBase: effectiveFixed,
     ratio: strat.ratio,
+    crowdDmgPct: Math.round((crowdMult - 1) * 100),
+    leadDisciplinePct: Math.round((1 - leadDisciplineMult) * 100),
     min: Math.max(1, Math.round(expected * 0.9)),
     expected,
     max: Math.max(1, Math.round(expected * 1.1)),
@@ -1500,6 +1525,7 @@ export function previewStrategy(field, { casterId, strategyId, targetId = null }
   if (!caster) return fail('missing_caster');
   if (caster.gone) return fail('unit_gone');
   if (caster.side !== field.turn) return fail('wrong_turn');
+  if ((caster.qimenDays ?? 0) > 0) return fail('unit_trapped_qimen');
 
   const g = getGame(field);
   const casterOff = findOfficer(g, caster.officerId);
@@ -1611,8 +1637,9 @@ export function previewStrategy(field, { casterId, strategyId, targetId = null }
   }
 
   const repeatKey = getRepeatKey(strat, caster, target);
-  const priorUses = field.repeatCounts?.[repeatKey] ?? 0;
+  const priorUses = strat.targetSide === 'enemy' ? (field.repeatCounts?.[repeatKey] ?? 0) : 0;
   const repeatMod = repeatPenalty(priorUses);
+  const holdHitMod = (caster.holdDays ?? 0) > 0 ? -15 : 0;
 
   const atkMain = casterInt;
   const atkSub = effStat(g, casterOff, strat.subStat);
@@ -1627,7 +1654,8 @@ export function previewStrategy(field, { casterId, strategyId, targetId = null }
     + itemHitBonus
     - itemStratResist
     + tauntHitBonus
-    + loyaltyMod;
+    + loyaltyMod
+    + holdHitMod;
 
   const checkParams = {
     atkMain,
@@ -1667,6 +1695,7 @@ export function previewStrategy(field, { casterId, strategyId, targetId = null }
     itemElemPct,
     tauntHitBonus,
     loyaltyMod,
+    holdHitMod,
     effCooldown,
   };
 
@@ -1710,22 +1739,27 @@ export function castStrategy(field, { casterId, strategyId, targetId = null, rng
     const casterOff = findOfficer(g, caster.officerId);
     const targetOff = target ? findOfficer(g, target.officerId) : null;
 
-    // Mobility, repeat counter, and per-battle use counter commit on cast attempt (hit or miss).
+    // Mobility, enemy repeat counter, and per-battle use counter commit on cast attempt (hit or miss).
     field.pool[caster.side] = Math.max(0, field.pool[caster.side] - strat.cost);
-    const repeatKey = getRepeatKey(strat, caster, target);
-    field.repeatCounts[repeatKey] = (field.repeatCounts[repeatKey] ?? 0) + 1;
+    if (strat.targetSide === 'enemy') {
+      const repeatKey = getRepeatKey(strat, caster, target);
+      field.repeatCounts[repeatKey] = (field.repeatCounts[repeatKey] ?? 0) + 1;
+    }
     caster.uses[strat.id] = (caster.uses[strat.id] ?? 0) + 1;
 
     const check = resolveCheck(preview.checkParams, activeRng);
 
     if (!check.success) {
-      // Failure backlash: mobility spent, morale -8 (-12 on rival clash), and high-risk self-damage + 1-day lockout.
-      const moraleLoss = preview.modifiers.isRival ? -(8 + 4) : -8;
+      // Failure backlash: mobility spent, morale -8 (-12 on rival clash, -5 on self-setup),
+      // and high-risk enemy-targeted self-damage + 1-day lockout.
+      const moraleLoss = strat.targetSide === 'self'
+        ? -5
+        : (preview.modifiers.isRival ? -(8 + 4) : -8);
       const moraleDelta = applyMoraleDelta(field, caster, moraleLoss);
       let selfTroopLoss = 0;
       let lockoutApplied = false;
 
-      if (strat.highRisk) {
+      if (strat.highRisk && strat.targetSide !== 'self') {
         const pct = check.fumble ? 0.05 : (0.03 + activeRng.int(3) * 0.01);
         selfTroopLoss = Math.min(caster.soldiers, Math.max(1, Math.round(caster.soldiers * pct)));
         caster.soldiers = Math.max(0, caster.soldiers - selfTroopLoss);
@@ -1866,7 +1900,8 @@ export function castStrategy(field, { casterId, strategyId, targetId = null, rng
     } else if (strat.kind === 'hold' || strat.kind === 'aoe_hold') {
       for (const u of affectedUnits) {
         const extraRiver = strat.id === 'chain_link' && field.map.grid[u.y][u.x] === TERRAIN.river ? 1 : 0;
-        const days = (strat.holdDays ?? 2) + extraRiver;
+        const extraCrowd = strat.id === 'chain_link' && u.soldiers > 8000 ? 1 : 0;
+        const days = (strat.holdDays ?? 2) + extraRiver + extraCrowd;
         u.holdDays = Math.max(u.holdDays ?? 0, days);
         u.holdBy = strat.id;
         const mDelta = applyMoraleDelta(field, u, strat.moraleHit ?? -8);
@@ -1895,8 +1930,9 @@ export function castStrategy(field, { casterId, strategyId, targetId = null, rng
     } else if (strat.kind === 'supply') {
       const foeSide = target.side;
       const chest = field.chests[foeSide];
+      const cappedBase = Math.min(strat.riceBurnBase ?? 150, Math.round(chest.rice * 0.10));
       const rawBurn = Math.round(
-        (chest.rice * (strat.riceBurnRatio ?? 0.12) + (strat.riceBurnBase ?? 150)) * preview.modifiers.weatherDmgMult,
+        (chest.rice * (strat.riceBurnRatio ?? 0.12) + cappedBase) * preview.modifiers.weatherDmgMult,
       );
       const burned = Math.min(chest.rice, Math.max(0, rawBurn));
       chest.rice = Math.max(0, chest.rice - burned);

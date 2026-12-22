@@ -198,7 +198,15 @@ function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx, { sideArmyAt
   const mMod = moraleModifiers(unit.morale, { effLead, moraleSteady: mods.moraleSteady });
   const hMod = healthCombatModifiers(o);
 
-  const statPower = effLead * 0.65 + effWar * 0.35;
+  const atkRating = effLead * 0.50 + effWar * 0.50;
+  const defRating = effLead * 0.80 + effWar * 0.20;
+  const optTroops = Math.max(5000, (effLead - 45) * 150);
+  const initTroops = Math.max(1, finiteOr(unit.aiInitSoldiers ?? field.aiInitSoldiers?.[unit.id], unit.soldiers));
+  const overRatio = Math.max(0, (initTroops - optTroops) / optTroops);
+  const spanAtkMult = 1 - Math.min(0.35, overRatio * 0.39);
+  const spanDefMult = 1 + Math.min(0.40, overRatio * 0.44);
+  const defDensity = clamp(Math.pow(Math.max(500, initTroops) / 5000, 0.22), 0.65, 1.28);
+
   const cavShare = (comp.cav ?? 2) / 10;
   const arcShare = (comp.arc ?? 3) / 10;
   const compMult = 1 + cavShare * 0.06 + (unit.side === 'def' ? arcShare * 0.08 : arcShare * 0.03);
@@ -222,17 +230,22 @@ function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx, { sideArmyAt
     + relCtx.bondAtkPct
     + (relCtx.hasRival ? RIVAL_CLASH.atkPct : 0);
 
-  const rawPower = unit.soldiers > 0
-    ? Math.max(1, unit.soldiers * compMult * mMod.dmgMult * hMod.dmgMult * (1 + baseAtkPct / 100))
+  const effTroops = unit.soldiers <= 0
+    ? 0
+    : unit.soldiers <= 5000
+      ? 5000 * Math.pow(unit.soldiers / 5000, 0.85)
+      : 5000 * Math.pow(unit.soldiers / 5000, 0.30);
+  const rawPower = effTroops > 0
+    ? Math.max(1, effTroops * compMult * (mMod.smoothDmgMult ?? mMod.dmgMult) * hMod.dmgMult * spanAtkMult * (1 + baseAtkPct / 100))
     : 0;
   const basePower = rawPower;
   const baseMitPct = relCtx.bondDefPct + (mods.dmgReducePct ?? 0) + (mods.physDmgReducePct ?? 0);
   const effSiegeDefPct = Math.max(mods.siegeDefPct ?? 0, citySiegeDefPct);
   const wallDefPct = unit.side === 'def'
-    ? Math.round((terrMod.defPct ?? 0) * (field.isPass ? 0.96 : 0.93)) + effSiegeDefPct
+    ? Math.round(16 + (effCityDefense / 999) * 28 + (field.isPass ? 8 : 0)) + effSiegeDefPct
     : 0;
   const wallAtkPct = unit.side === 'def'
-    ? Math.round(((field.isPass ? 90 : 72) + (effCityDefense / 999) * 25) * wallWear)
+    ? Math.round(((field.isPass ? 94 : 46) + (effCityDefense / 999) * 66) * wallWear)
     : 0;
   const ignoreArmorPct = clamp(mods.ignoreArmorPct ?? 0, 0, 80);
 
@@ -243,7 +256,11 @@ function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx, { sideArmyAt
     effWar,
     effInt,
     effLuck,
-    statPower,
+    atkRating,
+    defRating,
+    spanDefMult,
+    defDensity,
+    terrMod,
     mods,
     basePower,
     baseMitPct,
@@ -413,7 +430,10 @@ function runAbstractStrategyPhase(g, field, side, rng) {
   const elemMult = 1 + elemPct / 100;
   const fireTakenMult = element === 'fire' ? (1 + (targetMods.fireDmgTakenPct ?? 0) / 100) : 1.0;
   const defReduce = clamp(1 - (targetMods.dmgReducePct ?? 0) / 100, 0.55, 1.0);
-  const raw = Math.round((140 + target.soldiers * 0.085) * intMult * wMod.dmgMult * elemMult * fireTakenMult * defReduce * (res.crit ? 1.25 : 1.0));
+  const crowdMult = target.soldiers > 8000 ? (target.soldiers >= 12000 ? 1.15 : 1.12) : 1.0;
+  const leadDiscMult = 1 - Math.min(0.12, Math.max(0, tLead - 100) * 0.002);
+  const effFixed = Math.min(140, Math.max(50, Math.round(target.soldiers * 0.12)));
+  const raw = Math.round((effFixed + target.soldiers * 0.085) * intMult * wMod.dmgMult * elemMult * fireTakenMult * defReduce * crowdMult * leadDiscMult * (res.crit ? 1.25 : 1.0));
   const loss = Math.min(target.soldiers, Math.max(0, raw));
   target.soldiers = Math.max(0, target.soldiers - loss);
   adjustUnitMorale(target, -8);
@@ -590,23 +610,23 @@ export function simulateAutoBattle(g, field, {
       const ap = attOrdered[i];
       const dp = defOrdered[i];
       const isWall = dp.unit.id === castleHolderId;
-      const statRelA = clamp(1 + (ap.statPower - dp.statPower) / 1300, 0.72, 1.35);
-      const statRelD = clamp(1 + (dp.statPower - ap.statPower) / 1300, 0.72, 1.35);
+      const statRelA = clamp((ap.atkRating + 1600) / (dp.defRating + 1600), 0.72, 1.38);
+      const statRelD = clamp((dp.atkRating + 1600) / (ap.defRating + 1600), 0.72, 1.38);
 
       const rivalPenalty = relAtt.hasRival ? RIVAL_CLASH.defPct : 0;
       const aRawMit = clamp(ap.baseMitPct, -15, 45);
       const aMit = aRawMit > 0 ? aRawMit * (1 - dp.ignoreArmorPct / 100) : aRawMit;
-      const aDefMult = clamp(1 - (aMit + rivalPenalty) / 100, 0.50, 1.30);
+      const aDefMult = clamp((1 - (aMit + rivalPenalty) / 100) * (ap.mMod.defMult ?? 1.0) * ap.spanDefMult, 0.45, 1.65);
 
-      const outerScale = field.isPass ? 0.70 : 0.66;
+      const outerScale = field.isPass ? 0.78 : 0.72;
       const outerWallPct = isWall ? dp.wallDefPct : Math.round(dp.wallDefPct * outerScale);
       const dRawMit = clamp(dp.baseMitPct + outerWallPct, -15, 48);
       const dMit = dRawMit > 0 ? dRawMit * (1 - ap.ignoreArmorPct / 100) : dRawMit;
-      const dDefMult = clamp((1 - (dMit + rivalPenalty) / 100) * (1 + (dp.hMod.passiveSiegePenalty ?? 0)), 0.50, 1.50);
+      const dDefMult = clamp((1 - (dMit + rivalPenalty) / 100) * (1 + (dp.hMod.passiveSiegePenalty ?? 0)) * (dp.mMod.defMult ?? 1.0) * dp.spanDefMult, 0.45, 1.65);
 
       const defWallMult = isWall ? (1 + dp.wallAtkPct / 100) : (1 + (dp.wallAtkPct / 100) * outerScale);
-      const rawAttOnDef = ap.basePower * attFlankMult * statRelA * attTempo * pairIntensity * dDefMult;
-      const rawDefOnAtt = dp.basePower * defFlankMult * statRelD * defTempo * defWallMult * pairIntensity * aDefMult;
+      const rawAttOnDef = ap.basePower * attFlankMult * statRelA * attTempo * pairIntensity * dDefMult * dp.defDensity;
+      const rawDefOnAtt = dp.basePower * defFlankMult * statRelD * defTempo * defWallMult * pairIntensity * aDefMult * ap.defDensity;
 
       if (rawAttOnDef > 0) {
         const spreadAttOnDef = rollSpread(

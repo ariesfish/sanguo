@@ -663,20 +663,22 @@ export function createWar2d({
 
     const onVillage = sel ? getVillageAt(field, sel.x, sel.y) : null;
     const adjCount = sel ? getAdjacentEnemies(sel).length : 0;
+    const isHeld = Boolean(sel && ((sel.holdDays ?? 0) > 0 || (sel.qimenDays ?? 0) > 0));
+    const isQimen = Boolean(sel && (sel.qimenDays ?? 0) > 0);
 
     const actionBar = h(doc, 'div', { class: 'rb-war-actions', 'data-war-actions': 'true' },
       h(doc, 'button', {
         class: `rb-btn is-sm${mode === 'move' ? ' is-active' : ''}`,
         type: 'button',
         'data-war-cmd': 'move',
-        disabled: !canCommand,
+        disabled: !canCommand || isHeld,
         onclick: () => { mode = 'move'; refreshAll(); },
       }, t('reboot_war2d.cmd_move')),
       h(doc, 'button', {
         class: `rb-btn is-sm is-crimson${mode === 'attack' ? ' is-active' : ''}`,
         type: 'button',
         'data-war-cmd': 'attack',
-        disabled: !canCommand || adjCount === 0 || curMp < ATTACK_MOBILITY_COST,
+        disabled: !canCommand || isHeld || adjCount === 0 || curMp < ATTACK_MOBILITY_COST,
         onclick: () => {
           const adjs = getAdjacentEnemies(sel);
           if (adjs.length === 1) {
@@ -691,7 +693,7 @@ export function createWar2d({
         class: 'rb-btn is-sm is-primary',
         type: 'button',
         'data-war-cmd': 'stratagem',
-        disabled: !canCommand,
+        disabled: !canCommand || isQimen,
         onclick: () => openStratagemModal(sel, null),
       }, t('reboot_war2d.cmd_stratagem')),
       h(doc, 'button', {
@@ -1647,6 +1649,10 @@ export function createWar2d({
 
     if (mode === 'attack' || (clickedUnit && clickedUnit.side !== humanSide && manhattanDist(sel, clickedUnit) === 1)) {
       if (clickedUnit && clickedUnit.side !== humanSide && manhattanDist(sel, clickedUnit) === 1) {
+        if ((sel.holdDays ?? 0) > 0 || (sel.qimenDays ?? 0) > 0) {
+          toast.show(formatWarError({ code: (sel.qimenDays ?? 0) > 0 ? 'unit_trapped_qimen' : 'unit_held' }), { isError: true });
+          return;
+        }
         openEngageModal(sel, clickedUnit);
         return;
       }

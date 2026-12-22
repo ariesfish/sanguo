@@ -397,11 +397,13 @@ export function chooseFieldStrategy(g, field, unitRef, {
         const count = Math.max(1, prev.affectedTargetIds?.length ?? 1);
         const multiMult = strat.aoe ? (1 + (count - 1) * 0.72) : 1;
         const qimenMult = prev.estimatedDamage.perDay ? 2.4 : 1;
-        impact = (prev.estimatedDamage.expected / Math.max(1, tgt?.soldiers ?? 2000)) * 220 * multiMult * qimenMult;
+        const crowdBias = 1 + Math.min(0.35, (tgt?.soldiers ?? 0) / 25000);
+        impact = (prev.estimatedDamage.expected / Math.max(1, tgt?.soldiers ?? 2000)) * 220 * multiMult * qimenMult * crowdBias;
         if (strat.kind === 'wound_damage') impact += 22;
       } else if (strat.kind === 'hold' || strat.kind === 'aoe_hold') {
         const count = Math.max(1, prev.affectedTargetIds?.length ?? 1);
-        impact = count * 42 * (tgt?.commander ? 1.35 : 1.0);
+        const crowdChain = strat.id === 'chain_link' && (tgt?.soldiers ?? 0) > 8000 ? 1.25 : 1.0;
+        impact = count * 42 * (tgt?.commander ? 1.35 : 1.0) * crowdChain;
         if ((tgt?.holdDays ?? 0) > 0) impact *= 0.25;
       } else if (strat.kind === 'morale_debuff') {
         impact = tgt && tgt.morale > 30 ? 34 : 12;
@@ -680,6 +682,14 @@ export function chooseSmartDuelCommand(g, duel, side, { rng = null } = {}) {
   const pAtk = previewDuelCommand(duel, side, 'attack');
   const pDesp = previewDuelCommand(duel, side, 'desperate');
 
+  // Cash in feint focus on a high-odds desperate finisher or boosted attack.
+  if ((me.focus ?? 0) > 0) {
+    if (pDesp.ok && pDesp.p >= 52 && (pDesp.damage.expected >= foe.hp || activeRng.d100() <= 40)) {
+      return 'desperate';
+    }
+    return 'attack';
+  }
+
   // Lethal finisher or desperate comeback blow.
   if (pDesp.ok && pDesp.damage.expected >= foe.hp && pDesp.p >= 55) {
     return 'desperate';
@@ -885,6 +895,7 @@ function resolveAdjacentSkirmish(g, field, attackerUnit, defenderUnit, { resolve
 }
 
 function pickBestAdjacentEnemy(g, field, unit) {
+  if ((unit.holdDays ?? 0) > 0 || (unit.qimenDays ?? 0) > 0) return null;
   const other = unit.side === 'att' ? 'def' : 'att';
   const foes = getAliveUnits(field, other).filter((e) => manhattan(unit, e) === 1);
   if (foes.length === 0) return null;

@@ -1286,7 +1286,11 @@ export function useTactic(tactical, side, tacticId, { rng = null } = {}) {
               }
             }
           } else {
-            const rawSquad = Math.max(30, Math.round((e.maxSoldiers * 0.22 + effInt * 1.4) * blastMult * targetFireMult * (e.kind === 'cav' ? 0.75 : 1)));
+            const rawBase = e.maxSoldiers * (0.20 + effInt / 700) + Math.min(e.maxSoldiers * 0.14, effInt * 0.6);
+            const rawSquad = Math.min(
+              Math.max(1, Math.round(e.maxSoldiers * 0.55)),
+              Math.max(20, Math.round(rawBase * blastMult * targetFireMult * (e.kind === 'cav' ? 0.75 : 1))),
+            );
             const dealt = Math.min(e.soldiers, rawSquad);
             e.soldiers = Math.max(0, e.soldiers - dealt);
             e.hp = e.soldiers;
@@ -1372,10 +1376,18 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
   const atkMods = atkOff ? getOfficerEffects(g, atkOff).mods : {};
   const defMods = defOff ? getOfficerEffects(g, defOff).mods : {};
 
-  // Officer power & 3-unit triangle (1.25 / 0.80)
-  const atkPower = atkLead * 0.65 + atkWar * 0.35;
-  const defPower = defLead * 0.65 + defWar * 0.35;
-  const statMult = clamp(1 + (atkPower - defPower) / 1300, 0.65, 1.45);
+  // Officer attack/defense ratings (attack blends lead+war; defense relies heavily on leadership),
+  // command-span efficiency (every officer commands up to 5,000 cleanly; above 5,000 requires high leadership
+  // so 140-lead handles 14k-15k while low-lead 10k mobs lose cohesion), and 3-unit triangle (1.25 / 0.80).
+  const atkRating = atkLead * 0.50 + atkWar * 0.50;
+  const defRating = defLead * 0.80 + defWar * 0.20;
+  const statMult = clamp((atkRating + 2000) / (defRating + 2000), 0.72, 1.38);
+  const atkOptTroops = Math.max(5000, (atkLead - 45) * 150);
+  const defOptTroops = Math.max(5000, (defLead - 45) * 150);
+  const atkOverRatio = Math.max(0, ((S.startSoldiers ?? 0) - atkOptTroops) / atkOptTroops);
+  const defOverRatio = Math.max(0, ((F.startSoldiers ?? 0) - defOptTroops) / defOptTroops);
+  const spanAtkMult = 1 - Math.min(0.35, atkOverRatio * 0.39);
+  const spanDefMult = 1 + Math.min(0.40, defOverRatio * 0.44);
   const triMult = unitTypeMatchup(atkUnit.kind, defUnit.kind);
 
   // Formation bonuses & counter ring (negated if fx.broken > 0)
@@ -1394,8 +1406,9 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
   if (S.reorganizing > 0) formAtkPct -= 8;
   if (F.reorganizing > 0) formDefPct = Math.max(0, formDefPct - 10);
 
-  // Morale & health
+  // Morale & health (attacker uses continuous morale curve; defender morale adds defense toughness)
   const mMod = moraleModifiers(S.morale, { effLead: atkLead, moraleSteady: atkMods.moraleSteady });
+  const defMMod = moraleModifiers(F.morale, { effLead: defLead, moraleSteady: defMods.moraleSteady });
   const hMod = healthCombatModifiers(atkOff);
 
   // Terrain & weather (with long_snake terrain penalty reduction)
@@ -1479,38 +1492,56 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
     + effectiveSiegeDefPct);
 
   if (defUnit.kind !== 'gen') {
-    defMitPct += Math.round(clamp(terrDefPct * 0.4, -15, 25));
+    if (defUnit.side === 'd' && tactical.isCastle) {
+      const castleFortPct = 4
+        + Math.round((clamp(finiteOr(tactical.cityDefense, 0), 0, 999) / 999) * 34)
+        + (tactical.isPass ? 8 : 0);
+      defMitPct += castleFortPct;
+    } else {
+      defMitPct += Math.round(clamp(terrDefPct * 0.5, -15, 25));
+    }
   }
   const pierce = clamp(atkMods.ignoreArmorPct ?? 0, 0, 80) / 100;
   const mitigatedDef = defMitPct > 0 ? defMitPct * (1 - pierce) : defMitPct;
   const effectiveMit = mitigatedDef - (tactical.isRival ? TACTICAL_RIVAL_DEF_PENALTY_PCT : 0);
   const defHMod = healthCombatModifiers(defOff);
   const passivePen = defUnit.side === 'd' ? (defHMod.passiveSiegePenalty ?? 0) : 0;
-  const effDefMult = clamp((1 - effectiveMit / 100) * (1 + passivePen), 0.45, 1.50);
+  const effDefFloor = defUnit.side === 'd' && tactical.isCastle ? 0.34 : 0.45;
+  const effDefMult = clamp((1 - effectiveMit / 100) * (1 + passivePen) * (defMMod.defMult ?? 1.0) * spanDefMult, effDefFloor, 1.75);
 
   const atkTotalMult = statMult
+    * spanAtkMult
     * triMult
-    * mMod.dmgMult
+    * (mMod.smoothDmgMult ?? mMod.dmgMult)
     * hMod.dmgMult
     * fireWeatherMult
     * (1 + (formAtkPct + terrAtkPct + tacticAtkPct + itemAtkPct) / 100);
 
   let baseExpected;
   if (defUnit.kind === 'gen') {
-    // General unit takes 0..100 HP damage scaled cleanly so 1,500-man squads cannot 1-shot generals.
+    // General unit takes 0..100 HP damage scaled cleanly by squad size so 100-man & 1,500-man squads differ naturally.
     const fullness = atkUnit.kind === 'gen'
       ? (atkUnit.hp / MAX_HP)
       : (atkUnit.soldiers / Math.max(100, atkUnit.maxSoldiers));
-    const genBase = atkUnit.kind === 'gen' ? 14 : (5.5 + 5.5 * fullness);
+    const sizeScale = atkUnit.kind === 'gen'
+      ? 1.0
+      : clamp(Math.sqrt(Math.max(1, atkUnit.soldiers) / 500), 0.45, 1.35);
+    const genBase = atkUnit.kind === 'gen' ? 14 : (5.5 + 5.5 * fullness) * sizeScale;
     baseExpected = genBase * (ranged ? 0.85 : 1.0) * atkTotalMult * effDefMult;
   } else {
-    // Squad target: scales linearly with attacking squad size (100..1,500/squad).
+    // Squad target: tile frontage scales up to 500/squad then saturates into depth/reserves;
+    // denser target squares (>500/squad) also expose more soldiers per incoming strike.
     const avgSideSquad = Math.max(150, Math.round(S.startSoldiers / Math.max(1, S.squadCount || 1)));
-    const effStrength = atkUnit.kind === 'gen'
+    const rawStrength = atkUnit.kind === 'gen'
       ? avgSideSquad * (0.45 + 0.55 * (atkUnit.hp / MAX_HP))
       : (0.30 * atkUnit.maxSoldiers + 0.70 * atkUnit.soldiers);
+    const clampedRaw = Math.max(1, rawStrength);
+    const effStrength = clampedRaw <= 500
+      ? 500 * Math.pow(clampedRaw / 500, 0.78)
+      : 500 * Math.pow(clampedRaw / 500, 0.27);
+    const defDensity = clamp(Math.pow(Math.max(50, defUnit.maxSoldiers || defUnit.soldiers) / 500, 0.22), 0.65, 1.28);
     const rangedScale = atkUnit.kind === 'arc' ? (ranged ? 0.90 : 0.75) : 1.0;
-    baseExpected = effStrength * 0.24 * rangedScale * atkTotalMult * effDefMult;
+    baseExpected = effStrength * 0.148 * defDensity * rangedScale * atkTotalMult * effDefMult;
   }
 
   const expected = Math.max(1, Math.round(baseExpected));
@@ -1716,7 +1747,9 @@ function executeSquadAttack(tactical, atkUnit, defUnit, ranged, rng) {
     const atkOff = findOfficer(g, atkUnit.officerId);
     const shockBonus = (!ranged && atkOff && (getOfficerEffects(g, atkOff).mods.shockPct ?? 0) > 0) ? 4 : 0;
     const swing = tactical.isRival ? TACTICAL_RIVAL_MORALE_SWING : 8;
-    adjustSideMorale(tactical, atkUnit.side, swing);
+    const killerAvg = Math.max(100, Math.round(S.startSoldiers / Math.max(1, S.squadCount || 1)));
+    const gainSwing = Math.max(2, Math.round(swing * clamp((defUnit.maxSoldiers || 500) / killerAvg, 0.45, 1.60)));
+    adjustSideMorale(tactical, atkUnit.side, gainSwing);
     adjustSideMorale(tactical, defUnit.side, -(swing + shockBonus));
   }
   if (defUnit.dead && defUnit.kind === 'gen') {
@@ -1770,6 +1803,65 @@ function pursueGeneralOnExit(tactical, side, rng) {
   return S.pursuit;
 }
 
+function findBfsFirstStep(tactical, u, tx, ty) {
+  const S = tactical.side[u.side];
+  const grid = tactical.map?.grid;
+  if (!grid) return null;
+  const allowed = PASSABLE_BY_ARMY[S.army] ?? PASSABLE_BY_ARMY.plain;
+
+  const occ = new Int8Array(TACTICAL_W * TACTICAL_H);
+  for (const other of getLiveTacticalUnits(tactical)) {
+    if (other.id === u.id) continue;
+    occ[other.y * TACTICAL_W + other.x] = other.side === u.side ? 1 : 2;
+  }
+
+  const visited = new Uint8Array(TACTICAL_W * TACTICAL_H);
+  visited[u.y * TACTICAL_W + u.x] = 1;
+  const queue = [];
+
+  for (let d = 0; d < DIRS4.length; d++) {
+    const [sx, sy] = DIRS4[d];
+    const nx = u.x + sx;
+    const ny = u.y + sy;
+    if (!inBounds(nx, ny)) continue;
+    const idx = ny * TACTICAL_W + nx;
+    if (!allowed.has(grid[ny][nx]) || occ[idx] !== 0) continue;
+    visited[idx] = 1;
+    queue.push([nx, ny, sx, sy, 1]);
+  }
+  if (!queue.length) return null;
+
+  let head = 0;
+  let bestStep = null;
+  let bestDist = Math.abs(u.x - tx) + Math.abs(u.y - ty);
+  let bestSteps = Infinity;
+
+  while (head < queue.length) {
+    const [cx, cy, fx, fy, dist] = queue[head++];
+    const mDist = Math.abs(cx - tx) + Math.abs(cy - ty);
+    if (mDist === 0) return [fx, fy];
+    if (mDist < bestDist || (mDist === bestDist && dist < bestSteps)) {
+      bestDist = mDist;
+      bestSteps = dist;
+      bestStep = [fx, fy];
+    }
+    for (let d = 0; d < DIRS4.length; d++) {
+      const [dx, dy] = DIRS4[d];
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (!inBounds(nx, ny)) continue;
+      const idx = ny * TACTICAL_W + nx;
+      if (visited[idx]) continue;
+      if (!allowed.has(grid[ny][nx])) continue;
+      // Allow reaching the goal cell even if enemy-occupied, and allow routing through allies beyond step 1.
+      if (occ[idx] === 2 && (nx !== tx || ny !== ty)) continue;
+      visited[idx] = 1;
+      queue.push([nx, ny, fx, fy, dist + 1]);
+    }
+  }
+  return bestStep;
+}
+
 function moveTacticalUnit(tactical, u, tx, ty, retreat, rng) {
   const S = tactical.side[u.side];
   const dx = tx - u.x;
@@ -1802,6 +1894,34 @@ function moveTacticalUnit(tactical, u, tx, ty, retreat, rng) {
       u.y = ny;
       u.face = [sx, sy];
       return pushEvent(tactical, { type: 'move', unitId: u.id, side: u.side, from, to: [nx, ny] });
+    }
+  }
+
+  // Fallback BFS around castle walls, rivers, and mountains when terrain blocks greedy stepping.
+  if (!retreat) {
+    const allowed = PASSABLE_BY_ARMY[S.army] ?? PASSABLE_BY_ARMY.plain;
+    const greedyTerrainBlocked = (horizFirst ? [h, v] : [v, h]).some(([sx, sy]) => {
+      if (!sx && !sy) return false;
+      const nx = u.x + sx;
+      const ny = u.y + sy;
+      if (!inBounds(nx, ny)) return true;
+      const tile = tactical.map?.grid?.[ny]?.[nx] ?? TACTICAL_TILE.passable;
+      return !allowed.has(tile);
+    });
+    if (tactical.isCastle || greedyTerrainBlocked) {
+      const bfsStep = findBfsFirstStep(tactical, u, tx, ty);
+      if (bfsStep) {
+        const [sx, sy] = bfsStep;
+        const nx = u.x + sx;
+        const ny = u.y + sy;
+        if (isTacticalTilePassable(tactical, S.army, nx, ny)) {
+          const from = [u.x, u.y];
+          u.x = nx;
+          u.y = ny;
+          u.face = [sx, sy];
+          return pushEvent(tactical, { type: 'move', unitId: u.id, side: u.side, from, to: [nx, ny] });
+        }
+      }
     }
   }
   return pushEvent(tactical, { type: 'idle', unitId: u.id, side: u.side });

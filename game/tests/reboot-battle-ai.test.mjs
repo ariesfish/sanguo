@@ -797,3 +797,52 @@ test('Batch 1 regression: field_ai severe_ill & mountain & wall anchor, autobatt
     assert.notEqual(fD.units[1].fate, 'captured');
   }
 });
+
+test('Batch 2 regression: held and qimen units never initiate adjacent skirmishes or qimen casts in stepFieldAiTurn', () => {
+  const g = createRebootCampaign(DATA, { seed: 2350 });
+  const att = prepOfficer(g, g.officers[0], { faction: 0, city: 0, soldiers: 5000, stats: { lead: 110, war: 110, int: 110 } });
+  const def = prepOfficer(g, g.officers[1], { faction: 1, city: 27, soldiers: 5000, stats: { lead: 100, war: 100, int: 90 } });
+  g.cities[0].faction = 0;
+  g.cities[27].faction = 1;
+
+  const field = createFieldBattle(g, {
+    cityId: 27,
+    fromCityId: 0,
+    attackerFaction: 0,
+    defenderFaction: 1,
+    attackerIds: [att.id],
+    defenderIds: [def.id],
+    attChest: { gold: 500, rice: 40000 },
+    defChest: { gold: 500, rice: 40000 },
+    seed: 2351,
+  });
+  const attUnit = field.units.find((u) => u.officerId === att.id);
+  const defUnit = field.units.find((u) => u.officerId === def.id);
+  attUnit.x = 10; attUnit.y = 9;
+  defUnit.x = 11; defUnit.y = 9;
+  field.map.grid[9][10] = TERRAIN.plain;
+  field.map.grid[9][11] = TERRAIN.plain;
+
+  // Held attacker cannot initiate adjacent skirmish.
+  attUnit.holdDays = 2;
+  field.turn = 'att';
+  field.pool.att = 30;
+  let skirmishCalls = 0;
+  stepFieldAiTurn(g, field, {
+    resolveSkirmish: () => { skirmishCalls++; return { ok: true, summary: {}, settled: {} }; },
+    rng: createRng(2352),
+  });
+  assert.equal(skirmishCalls, 0, 'held unit must not initiate adjacent melee skirmish');
+
+  // Qimen-trapped attacker initiates neither skirmish nor strategy.
+  attUnit.holdDays = 0;
+  attUnit.qimenDays = 2;
+  field.turn = 'att';
+  field.pool.att = 30;
+  const qRes = stepFieldAiTurn(g, field, {
+    resolveSkirmish: () => { skirmishCalls++; return { ok: true, summary: {}, settled: {} }; },
+    rng: createRng(2353),
+  });
+  assert.equal(skirmishCalls, 0, 'qimen-trapped unit must not initiate adjacent skirmish');
+  assert.equal((qRes.actions ?? []).some((a) => a.type === 'strategy'), false, 'qimen-trapped unit must not cast strategy');
+});

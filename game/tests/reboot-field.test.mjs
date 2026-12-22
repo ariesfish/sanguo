@@ -2301,3 +2301,136 @@ test('Batch 1 regression: blazing_fire river forbid, castle defender spawn, jiao
   assert.equal(passCity.faction, NONE, 'empty pass reverts to unowned NONE on natural death of sole garrison');
   assert.ok(Array.isArray(janRep.deaths) && janRep.deaths.some((d) => d.officerId === sole.id));
 });
+
+test('Batch 2 regression: large-army strategy vulnerability, lead discipline, capped fixedBase/supply_raid, qimen/hold rules, self-cast repeat hygiene', () => {
+  const g = createRebootCampaign(DATA, { playerFactionId: 2, seed: 2301 });
+  const cao = byKey(g.officers, 'cao_cao');
+  const zhou = byKey(g.officers, 'zhou_yu') ?? byKey(g.officers, 'zhuge_liang');
+  const hua = byKey(g.officers, 'hua_xiong');
+  const fan = byKey(g.officers, 'fan_chou');
+  for (const o of [cao, zhou, hua, fan]) {
+    o.status = 'serving';
+    o.hp = 100;
+    o.health = 'healthy';
+    o.stdWeapon = null;
+    o.stdArmor = null;
+    o.artifacts = { weapon: null, armor: null, mount: null, book: null, relic: null };
+  }
+  cao.base.int = 120; cao.base.lead = 120; cao.base.war = 100; cao.soldiers = 3000;
+  zhou.base.int = 125; zhou.base.lead = 110; zhou.base.war = 90; zhou.soldiers = 3000;
+  hua.base.int = 75; hua.base.lead = 85; hua.base.war = 110; hua.soldiers = 3000;
+  fan.base.int = 75; fan.base.lead = 140; fan.base.war = 110; fan.soldiers = 3000;
+  if (fan.qual) fan.qual.lead = 150;
+
+  // 1. Re-tiered strategy definitions.
+  assert.equal(FIELD_STRATEGY_BY_ID.fire_attack.cost, 6);
+  assert.equal(FIELD_STRATEGY_BY_ID.fire_attack.ratio, 0.095);
+  assert.equal(FIELD_STRATEGY_BY_ID.repeating_xbow.cost, 7);
+  assert.equal(FIELD_STRATEGY_BY_ID.rockfall.ratio, 0.18);
+
+  const huLao = byKey(g.cities, 'hu_lao_guan');
+  const yanZhou = byKey(g.cities, 'yan_zhou');
+  const field = createFieldBattle(g, {
+    cityId: huLao.id,
+    fromCityId: yanZhou.id,
+    attackerFaction: 2,
+    defenderFaction: 0,
+    attackerIds: [cao.id, zhou.id],
+    defenderIds: [hua.id, fan.id],
+    attChest: { gold: 500, rice: 20000 },
+    defChest: { gold: 500, rice: 300 },
+    weatherOverride: 'clear',
+    windDirOverride: 'N',
+    seed: 2302,
+  });
+
+  const uCao = findFieldUnit(field, cao.id);
+  const uZhou = findFieldUnit(field, zhou.id);
+  const uHua = findFieldUnit(field, hua.id);
+  const uFan = findFieldUnit(field, fan.id);
+  for (let y = 7; y <= 11; y++) for (let x = 7; x <= 14; x++) field.map.grid[y][x] = TERRAIN.plain;
+  uCao.x = 9; uCao.y = 9; uCao.morale = 75;
+  uZhou.x = 7; uZhou.y = 11; uZhou.morale = 75;
+  uHua.x = 11; uHua.y = 9; uHua.morale = 75;
+  uFan.x = 11; uFan.y = 10; uFan.morale = 75;
+  field.pool.att = 100;
+
+  // 2. Capped fixedBase on 1,000-troop target prevents small-army overkill.
+  uHua.soldiers = 1000;
+  const pRock1k = previewStrategy(field, { casterId: cao.id, strategyId: 'rockfall', targetId: hua.id });
+  assert.equal(pRock1k.ok, true);
+  assert.ok(pRock1k.estimatedDamage.fixedBase <= 120, `rockfall fixedBase on 1k capped <=120 (got ${pRock1k.estimatedDamage.fixedBase})`);
+  const pBlaze1k = previewStrategy(field, { casterId: cao.id, strategyId: 'blazing_fire', targetId: hua.id });
+  assert.equal(pBlaze1k.ok, true);
+  assert.ok(pBlaze1k.estimatedDamage.fixedBase <= 120);
+
+  // 3. Large-army (>8,000) vulnerability on fire/water/ambush strategies and chain_link extra hold day.
+  uHua.soldiers = 8000;
+  const pFire8k = previewStrategy(field, { casterId: cao.id, strategyId: 'blazing_fire', targetId: hua.id });
+  uHua.soldiers = 9000;
+  const pFire9k = previewStrategy(field, { casterId: cao.id, strategyId: 'blazing_fire', targetId: hua.id });
+  uHua.soldiers = 12000;
+  const pFire12k = previewStrategy(field, { casterId: cao.id, strategyId: 'blazing_fire', targetId: hua.id });
+  assert.equal(pFire8k.estimatedDamage.crowdDmgPct, 0);
+  assert.equal(pFire9k.estimatedDamage.crowdDmgPct, 12);
+  assert.equal(pFire12k.estimatedDamage.crowdDmgPct, 15);
+  assert.ok((pFire12k.estimatedDamage.expected / 12000) > (pFire8k.estimatedDamage.expected / 8000) * 1.06);
+
+  // chain_link holds >8,000 army for 3 days on plain vs 2 days for 5,000 army.
+  uHua.soldiers = 9000;
+  uFan.soldiers = 5000;
+  const chainRes = castStrategy(field, { casterId: cao.id, strategyId: 'chain_link', targetId: hua.id, rng: fixedD100Rng(10) });
+  assert.equal(chainRes.ok, true);
+  assert.equal(chainRes.hit, true);
+  assert.equal(uHua.holdDays, 3, 'chain_link holds >8000 army for +1 extra day on plain');
+  assert.equal(uFan.holdDays, 2, 'chain_link holds 5000 army for base 2 days on plain');
+  uHua.holdDays = 0; uFan.holdDays = 0;
+
+  // 4. High-leadership strategy discipline reduces incoming strategy damage (>100 lead).
+  uHua.soldiers = 6000; // lead = 85
+  uFan.soldiers = 6000; // lead = 140, same int = 75
+  const pLowLead = previewStrategy(field, { casterId: cao.id, strategyId: 'flood_surge', targetId: hua.id });
+  const pHighLead = previewStrategy(field, { casterId: cao.id, strategyId: 'flood_surge', targetId: fan.id });
+  assert.equal(pLowLead.estimatedDamage.leadDisciplinePct, 0);
+  assert.ok(pHighLead.estimatedDamage.leadDisciplinePct >= 8);
+  assert.ok(pHighLead.estimatedDamage.expected < pLowLead.estimatedDamage.expected, 'high-lead target takes less strategy damage');
+
+  // 5. Capped supply_raid fixed burn on small rice chest (300 rice -> <=66 burned, not 186).
+  field.chests.def.rice = 300;
+  const raidRes = castStrategy(field, { casterId: cao.id, strategyId: 'supply_raid', targetId: hua.id, rng: fixedD100Rng(10) });
+  assert.equal(raidRes.ok, true);
+  assert.equal(raidRes.hit, true);
+  assert.ok(raidRes.effects[0].riceBurned <= 70, `supply_raid on 300 rice should cap fixedBase (burned ${raidRes.effects[0].riceBurned})`);
+
+  // 6. qimenDays blocks strategy casting; holdDays applies -15 hit penalty.
+  const basePrev = previewStrategy(field, { casterId: zhou.id, strategyId: 'fire_attack', targetId: hua.id });
+  assert.equal(basePrev.ok, true);
+  uZhou.qimenDays = 2;
+  const qBlocked = previewStrategy(field, { casterId: zhou.id, strategyId: 'fire_attack', targetId: hua.id });
+  assert.equal(qBlocked.ok, false);
+  assert.equal(qBlocked.code, 'unit_trapped_qimen');
+  uZhou.qimenDays = 0;
+  uZhou.holdDays = 2;
+  const heldPrev = previewStrategy(field, { casterId: zhou.id, strategyId: 'fire_attack', targetId: hua.id });
+  assert.equal(heldPrev.ok, true);
+  assert.equal(heldPrev.modifiers.holdHitMod, -15);
+  assert.equal(heldPrev.breakdown.mod, basePrev.breakdown.mod - 15);
+  uZhou.holdDays = 0;
+
+  // 7. rally & ambush_ten_sides skip enemy repeat penalty and self-cast troop backlash.
+  uZhou.morale = 50;
+  const r1 = castStrategy(field, { casterId: zhou.id, strategyId: 'rally', targetId: zhou.id, rng: fixedD100Rng(10) });
+  const r2 = castStrategy(field, { casterId: zhou.id, strategyId: 'rally', targetId: zhou.id, rng: fixedD100Rng(10) });
+  assert.equal(r1.priorUses, 0);
+  assert.equal(r2.priorUses, 0, 'ally rally never accumulates enemy repeat penalty');
+  assert.equal(r2.repeatMod, 0);
+
+  field.map.grid[uZhou.y][uZhou.x] = TERRAIN.forest;
+  const zhouSoldiersBefore = uZhou.soldiers;
+  const ambFail = castStrategy(field, { casterId: zhou.id, strategyId: 'ambush_ten_sides', rng: fixedD100Rng(99) });
+  assert.equal(ambFail.ok, true);
+  assert.equal(ambFail.hit, false);
+  assert.equal(ambFail.backlash.selfTroopLoss, 0, 'ambush_ten_sides failure inflicts no self troop loss');
+  assert.equal(ambFail.backlash.lockoutDays, 0, 'ambush_ten_sides failure applies no lockout');
+  assert.equal(uZhou.soldiers, zhouSoldiersBefore);
+});

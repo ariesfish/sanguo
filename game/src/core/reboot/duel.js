@@ -83,9 +83,9 @@ const DUEL_HEALTH_STATUS = Object.freeze({
 });
 
 const COMBAT_CMD_CONFIG = Object.freeze({
-  feint: Object.freeze({ base: 30, scale: 22, dmgMult: 0.48 }),
+  feint: Object.freeze({ base: 30, scale: 22, dmgMult: 0.55 }),
   attack: Object.freeze({ base: 14, scale: 18, dmgMult: 1.0 }),
-  desperate: Object.freeze({ base: -10, scale: 14, dmgMult: 2.1 }),
+  desperate: Object.freeze({ base: -8, scale: 14, dmgMult: 2.1 }),
 });
 
 const finiteOr = (v, fallback = 0) => {
@@ -207,6 +207,7 @@ function sideSnapshotForOfficer(g, officer, sideKey, hpOverride) {
     weaponClass: getOfficerWeaponClass(g, officer),
     initBase: computeDuelInitBase(g, officer, startHp),
     curse: 0,
+    focus: 0,
     tauntedUsed: false,
     priorUses: {},
     heavyHitTaken: false,
@@ -476,12 +477,13 @@ export function previewDuelCommand(duel, side, command) {
   const cfg = COMBAT_CMD_CONFIG[command];
   const matchup = getWeaponMatchup(me.weaponClass, foe.weaponClass);
   const curseHitMod = me.curse > 0 ? -15 : 0;
+  const focusHitMod = (command === 'attack' || command === 'desperate') && (me.focus ?? 0) > 0 ? 10 : 0;
   const checkParams = {
     atkMain: atkWar,
     atkSub: atkLead,
     defMain: defWar,
     defSub: defLead,
-    base: cfg.base + matchup.hitMod + atkStatus.hitMod + curseHitMod,
+    base: cfg.base + matchup.hitMod + atkStatus.hitMod + curseHitMod + focusHitMod,
     mod: 0,
     scale: cfg.scale,
     atkLuck,
@@ -492,7 +494,9 @@ export function previewDuelCommand(duel, side, command) {
   const itemCritBonus = Math.min(3, Math.max(0, Math.round((atkMods.duelCritPct ?? 0) + (atkMods.critBonusPct ?? 0))));
   const effectiveCritRate = Math.min(8, chk.critRate + itemCritBonus);
 
-  const baseDmg = Math.max(6, 15 + atkWar * 0.015 + (atkWar - defWar) * 0.01);
+  const warDiff = atkWar - defWar;
+  const excessDiff = Math.sign(warDiff) * Math.min(35, Math.max(0, Math.abs(warDiff) - 60));
+  const baseDmg = Math.max(5, 14.95 + atkWar * 0.015 + warDiff * 0.0095 + excessDiff * 0.018);
   const offenseMult = cfg.dmgMult
     * matchup.dmgMult
     * atkStatus.dmgMult
@@ -518,13 +522,16 @@ export function previewDuelCommand(duel, side, command) {
     critRate: effectiveCritRate,
     weaponMatchup: matchup,
     cursed: me.curse > 0,
+    focused: focusHitMod > 0,
+    focusBonus: focusHitMod,
+    grantsFocus: command === 'feint',
     damage: {
       min: minDmg,
       expected,
       max: maxDmg,
       critMax: Math.max(maxDmg, Math.round(maxDmg * 1.35)),
     },
-    recoil: command === 'desperate' ? { min: 10, max: 20 } : null,
+    recoil: command === 'desperate' ? { min: 8, max: 15 } : null,
     checkParams,
   };
 }
@@ -557,8 +564,8 @@ export function nextDuelActor(duel, { rng = null } = {}) {
     duel.round = Math.floor(duel.actionCount / 2) + 1;
     withDuelRng(duel, rng, (activeRng) => {
       duel.init = {
-        a: duel.side.a.initBase + activeRng.int(16),
-        d: duel.side.d.initBase + activeRng.int(16),
+        a: duel.side.a.initBase + ((duel.side.a.focus ?? 0) > 0 ? 6 : 0) + activeRng.int(16),
+        d: duel.side.d.initBase + ((duel.side.d.focus ?? 0) > 0 ? 6 : 0) + activeRng.int(16),
       };
       duel.order = duel.init.a >= duel.init.d ? ['a', 'd'] : ['d', 'a'];
     });
@@ -744,6 +751,12 @@ export function executeDuelCommand(duel, side, command, { rng = null } = {}) {
       const itemCritBonus = Math.max(0, (preview.critRate ?? 0) - (check.critRate ?? 0));
       crit = hit && (itemCritBonus > 0 ? activeRng.d100() <= preview.critRate : Boolean(check.crit));
 
+      if (command === 'attack' || command === 'desperate') {
+        me.focus = 0;
+      } else if (command === 'feint' && hit) {
+        me.focus = 1;
+      }
+
       if (hit) {
         const rolled = rollSpread(activeRng, preview.damage.min, preview.damage.max, {
           atkLuck: preview.checkParams.atkLuck,
@@ -837,6 +850,15 @@ export function chooseDuelAiCommand(duel, side, { rng = null } = {}) {
   const foeOff = findOfficer(g, foe.officerId);
 
   return withDuelRng(duel, rng, (activeRng) => {
+    // Consume feint focus aggressively with desperate finisher or boosted attack.
+    if ((me.focus ?? 0) > 0) {
+      const pDesp = previewDuelCommand(duel, side, 'desperate');
+      if (pDesp.ok && pDesp.p >= 50 && (foe.hp <= pDesp.damage.expected * 1.15 || activeRng.d100() <= 35)) {
+        return 'desperate';
+      }
+      return 'attack';
+    }
+
     // Consider desperate blow when significantly behind in HP.
     if (me.hp < 45 && me.hp + 25 < foe.hp && activeRng.d100() <= 55) {
       return 'desperate';
