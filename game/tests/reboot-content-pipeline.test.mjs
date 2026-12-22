@@ -77,8 +77,8 @@ test('scale, contiguous factions, 237/237 legacy officers, 32/32 legacy equip, a
   assert.equal(mappedLegacy.size, 32);
   for (let id = 0; id < 32; id++) assert.equal(mappedLegacy.has(id), true, `missing legacy equip ${id}`);
 
-  // 124 relations & scenario rules
-  assert.equal(relations.length, 124);
+  // 132 relations & scenario rules
+  assert.equal(relations.length, 132);
   assert.equal(scenario.id, '189_coalition');
   assert.equal(scenario.rules.totalOfficers, 300);
   assert.equal(scenario.rules.talentFailureThreshold, 36);

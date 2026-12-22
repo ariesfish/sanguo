@@ -1914,7 +1914,7 @@
    "luck": "D"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 4000,
+  "initSoldiers": 5000,
   "initTroopCap": 5000,
   "initFaction": 8,
   "initCity": 19
@@ -2138,7 +2138,7 @@
    "luck": "C"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 4000,
+  "initSoldiers": 3000,
   "initTroopCap": 5000,
   "initFaction": 5,
   "initCity": 40
@@ -2266,7 +2266,7 @@
    "luck": "C"
   },
   "initOfficeRank": 0,
-  "initSoldiers": 3000,
+  "initSoldiers": 2000,
   "initTroopCap": 4000,
   "initFaction": 5,
   "initCity": 40
@@ -4666,7 +4666,7 @@
    "luck": "C"
   },
   "initOfficeRank": 0,
-  "initSoldiers": 2000,
+  "initSoldiers": 3000,
   "initTroopCap": 3000,
   "initFaction": 11,
   "initCity": 38
@@ -4826,7 +4826,7 @@
    "luck": "D"
   },
   "initOfficeRank": 0,
-  "initSoldiers": 2000,
+  "initSoldiers": 1000,
   "initTroopCap": 3000,
   "initFaction": 5,
   "initCity": 40
@@ -6458,7 +6458,7 @@
    "luck": "D"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 4000,
+  "initSoldiers": 3000,
   "initTroopCap": 5000,
   "initFaction": 5,
   "initCity": 42
@@ -7066,7 +7066,7 @@
    "luck": "D"
   },
   "initOfficeRank": 3,
-  "initSoldiers": 4000,
+  "initSoldiers": 3000,
   "initTroopCap": 6000,
   "initFaction": 5,
   "initCity": 40
@@ -7738,7 +7738,7 @@
    "luck": "D"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 3000,
+  "initSoldiers": 4000,
   "initTroopCap": 4000,
   "initFaction": 8,
   "initCity": 19
@@ -7770,7 +7770,7 @@
    "luck": "D"
   },
   "initOfficeRank": 0,
-  "initSoldiers": 2000,
+  "initSoldiers": 3000,
   "initTroopCap": 3000,
   "initFaction": 8,
   "initCity": 16
@@ -7802,7 +7802,7 @@
    "luck": "D"
   },
   "initOfficeRank": 0,
-  "initSoldiers": 2000,
+  "initSoldiers": 3000,
   "initTroopCap": 3000,
   "initFaction": 8,
   "initCity": 19
@@ -8058,7 +8058,7 @@
    "luck": "D"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 3000,
+  "initSoldiers": 4000,
   "initTroopCap": 4000,
   "initFaction": 10,
   "initCity": 17
@@ -8090,7 +8090,7 @@
    "luck": "D"
   },
   "initOfficeRank": 0,
-  "initSoldiers": 3000,
+  "initSoldiers": 4000,
   "initTroopCap": 4000,
   "initFaction": 10,
   "initCity": 17
@@ -8186,7 +8186,7 @@
    "luck": "C"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 4000,
+  "initSoldiers": 5000,
   "initTroopCap": 5000,
   "initFaction": 10,
   "initCity": 18
@@ -8282,7 +8282,7 @@
    "luck": "C"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 3000,
+  "initSoldiers": 4000,
   "initTroopCap": 4000,
   "initFaction": 11,
   "initCity": 38
@@ -8314,7 +8314,7 @@
    "luck": "D"
   },
   "initOfficeRank": 1,
-  "initSoldiers": 3000,
+  "initSoldiers": 4000,
   "initTroopCap": 4000,
   "initFaction": 11,
   "initCity": 38

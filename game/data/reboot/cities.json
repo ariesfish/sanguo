@@ -403,9 +403,9 @@
    "order": 520,
    "defense": 380,
    "pop": 28000,
-   "manpower": 8000,
-   "gold": 2200,
-   "rice": 4600
+   "manpower": 9500,
+   "gold": 2600,
+   "rice": 5400
   },
   "roads": [
    9,
@@ -533,11 +533,11 @@
    "agriculture": 380,
    "flood": 300,
    "order": 420,
-   "defense": 380,
+   "defense": 420,
    "pop": 34000,
-   "manpower": 8000,
-   "gold": 2600,
-   "rice": 5000
+   "manpower": 9500,
+   "gold": 3000,
+   "rice": 5800
   },
   "roads": [
    15,
@@ -598,11 +598,11 @@
    "agriculture": 300,
    "flood": 280,
    "order": 440,
-   "defense": 360,
+   "defense": 420,
    "pop": 24000,
-   "manpower": 6000,
-   "gold": 1800,
-   "rice": 3800
+   "manpower": 7500,
+   "gold": 2200,
+   "rice": 4600
   },
   "roads": [
    13,
@@ -631,11 +631,11 @@
    "agriculture": 440,
    "flood": 340,
    "order": 440,
-   "defense": 480,
+   "defense": 500,
    "pop": 42000,
-   "manpower": 10500,
-   "gold": 3600,
-   "rice": 6600
+   "manpower": 12500,
+   "gold": 4200,
+   "rice": 7600
   },
   "roads": [
    16,
@@ -1251,11 +1251,11 @@
    "agriculture": 420,
    "flood": 340,
    "order": 500,
-   "defense": 560,
+   "defense": 620,
    "pop": 36000,
-   "manpower": 9500,
-   "gold": 2800,
-   "rice": 6000
+   "manpower": 11500,
+   "gold": 3200,
+   "rice": 7000
   },
   "roads": [
    29,

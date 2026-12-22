@@ -1114,5 +1114,77 @@
   "bKey": "meng_huo",
   "type": "rival",
   "loyaltyMod": -10
+ },
+ {
+  "id": 124,
+  "a": 153,
+  "b": 154,
+  "aKey": "zhang_fei",
+  "bKey": "zhang_bao",
+  "type": "sworn",
+  "loyaltyMod": 15
+ },
+ {
+  "id": 125,
+  "a": 144,
+  "b": 38,
+  "aKey": "zhao_yun",
+  "bKey": "guan_yu",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 126,
+  "a": 144,
+  "b": 153,
+  "aKey": "zhao_yun",
+  "bKey": "zhang_fei",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 127,
+  "a": 144,
+  "b": 109,
+  "aKey": "zhao_yun",
+  "bKey": "zhuge_liang",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 128,
+  "a": 144,
+  "b": 237,
+  "aKey": "zhao_yun",
+  "bKey": "gongsun_zan",
+  "type": "comrade",
+  "loyaltyMod": 8
+ },
+ {
+  "id": 129,
+  "a": 144,
+  "b": 149,
+  "aKey": "zhao_yun",
+  "bKey": "zhang_he",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 130,
+  "a": 153,
+  "b": 149,
+  "aKey": "zhang_fei",
+  "bKey": "zhang_he",
+  "type": "rival",
+  "loyaltyMod": -10
+ },
+ {
+  "id": 131,
+  "a": 93,
+  "b": 141,
+  "aKey": "zhou_yu",
+  "bKey": "taishi_ci",
+  "type": "comrade",
+  "loyaltyMod": 8
  }
 ]

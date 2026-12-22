@@ -644,7 +644,7 @@
    "faction": 8,
    "city": 19,
    "officeRank": 1,
-   "soldiers": 4000,
+   "soldiers": 5000,
    "troopCap": 5000
   },
   {
@@ -671,7 +671,7 @@
    "faction": 5,
    "city": 40,
    "officeRank": 1,
-   "soldiers": 4000,
+   "soldiers": 3000,
    "troopCap": 5000
   },
   {
@@ -689,7 +689,7 @@
    "faction": 5,
    "city": 40,
    "officeRank": 0,
-   "soldiers": 3000,
+   "soldiers": 2000,
    "troopCap": 4000
   },
   {
@@ -824,7 +824,7 @@
    "faction": 11,
    "city": 38,
    "officeRank": 0,
-   "soldiers": 2000,
+   "soldiers": 3000,
    "troopCap": 3000
   },
   {
@@ -851,7 +851,7 @@
    "faction": 5,
    "city": 40,
    "officeRank": 0,
-   "soldiers": 2000,
+   "soldiers": 1000,
    "troopCap": 3000
   },
   {
@@ -977,7 +977,7 @@
    "faction": 5,
    "city": 42,
    "officeRank": 1,
-   "soldiers": 4000,
+   "soldiers": 3000,
    "troopCap": 5000
   },
   {
@@ -1031,7 +1031,7 @@
    "faction": 5,
    "city": 40,
    "officeRank": 3,
-   "soldiers": 4000,
+   "soldiers": 3000,
    "troopCap": 6000
   },
   {
@@ -1085,7 +1085,7 @@
    "faction": 8,
    "city": 19,
    "officeRank": 1,
-   "soldiers": 3000,
+   "soldiers": 4000,
    "troopCap": 4000
   },
   {
@@ -1094,7 +1094,7 @@
    "faction": 8,
    "city": 16,
    "officeRank": 0,
-   "soldiers": 2000,
+   "soldiers": 3000,
    "troopCap": 3000
   },
   {
@@ -1103,7 +1103,7 @@
    "faction": 8,
    "city": 19,
    "officeRank": 0,
-   "soldiers": 2000,
+   "soldiers": 3000,
    "troopCap": 3000
   },
   {
@@ -1166,7 +1166,7 @@
    "faction": 10,
    "city": 17,
    "officeRank": 1,
-   "soldiers": 3000,
+   "soldiers": 4000,
    "troopCap": 4000
   },
   {
@@ -1175,7 +1175,7 @@
    "faction": 10,
    "city": 17,
    "officeRank": 0,
-   "soldiers": 3000,
+   "soldiers": 4000,
    "troopCap": 4000
   },
   {
@@ -1193,7 +1193,7 @@
    "faction": 10,
    "city": 18,
    "officeRank": 1,
-   "soldiers": 4000,
+   "soldiers": 5000,
    "troopCap": 5000
   },
   {
@@ -1202,7 +1202,7 @@
    "faction": 11,
    "city": 38,
    "officeRank": 1,
-   "soldiers": 3000,
+   "soldiers": 4000,
    "troopCap": 4000
   },
   {
@@ -1211,7 +1211,7 @@
    "faction": 11,
    "city": 38,
    "officeRank": 1,
-   "soldiers": 3000,
+   "soldiers": 4000,
    "troopCap": 4000
   },
   {

@@ -1326,3 +1326,61 @@ test('Batch 2 regression: duel feint focus, tactical split atk/def & morale defM
   const sqHit = (blastRes.event?.hits ?? []).find((h) => h.unitId === smallSq.id);
   assert.ok(sqHit && sqHit.dmg <= 55, `blast on 100-man squad capped <=55 (got ${sqHit?.dmg})`);
 });
+
+test('Batch 4 regression: tactical strategy_counter XP on resisted tactic and art_twin_swords bondAssistPct boost', () => {
+  const g = createRebootCampaign(DATA, { seed: 7801 });
+  const a = resetOfficerPlain(g, 'liu_bei', { lead: 100, war: 100, int: 90, cha: 135 });
+  const d = resetOfficerPlain(g, 'cao_cao', { lead: 110, war: 100, int: 130, cha: 130 });
+  const guan = resetOfficerPlain(g, 'guan_yu', { lead: 115, war: 140, int: 115 });
+  a.soldiers = 4000;
+  d.soldiers = 4000;
+  a.level = 10;
+  d.level = 10;
+
+  // 1. Contested tactical miss queues strategy_counter for defender.
+  const tacMiss = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, seed: 7802 });
+  tacMiss.side.a.tp = 20;
+  const bindMiss = useTactic(tacMiss, 'a', 'bind', { rng: fixedD100Rng(99, 0.99) });
+  assert.equal(bindMiss.ok, true);
+  assert.equal(bindMiss.hit, false);
+  assert.ok(
+    tacMiss.side.d.pendingXpActions.includes('strategy_counter'),
+    'resisted contested tactic queues strategy_counter XP for defender',
+  );
+
+  // 2. art_twin_swords (bondAssistPct: 5) enhances tactical bondAura and bond_support attack damage.
+  const allySpec = [{ officerId: guan.id, type: 'sworn', distance: 1 }];
+  const tacPlain = createTacticalBattle(g, {
+    attackerId: a.id, defenderId: d.id, offFieldAlliesA: allySpec, seed: 7803,
+  });
+  tacPlain.side.a.fx.bond_support = 2;
+  const sqAPlain = getLiveTacticalUnits(tacPlain, 'a').find((u) => u.kind === 'inf');
+  const sqDPlain = getLiveTacticalUnits(tacPlain, 'd').find((u) => u.kind === 'inf');
+  const plainExpected = computeSquadAttackDamage(tacPlain, sqAPlain, sqDPlain).expected;
+
+  const twinRec = Object.values(g.artifacts).find((r) => r.key === 'art_twin_swords');
+  assert.ok(twinRec);
+  twinRec.holderType = 'officer';
+  twinRec.holderId = a.id;
+  twinRec.discovered = true;
+  a.artifacts.weapon = twinRec.id;
+  const tacTwin = createTacticalBattle(g, {
+    attackerId: a.id, defenderId: d.id, offFieldAlliesA: allySpec, seed: 7803,
+  });
+  assert.ok(
+    tacTwin.side.a.bondAura.defBonusPct > tacPlain.side.a.bondAura.defBonusPct,
+    `art_twin_swords boosts bondAura defBonusPct (${tacTwin.side.a.bondAura.defBonusPct} > ${tacPlain.side.a.bondAura.defBonusPct})`,
+  );
+  assert.ok(
+    tacTwin.side.a.bondAura.moraleBonus > tacPlain.side.a.bondAura.moraleBonus,
+    `art_twin_swords boosts bondAura moraleBonus (${tacTwin.side.a.bondAura.moraleBonus} > ${tacPlain.side.a.bondAura.moraleBonus})`,
+  );
+  tacTwin.side.a.fx.bond_support = 2;
+  const sqATwin = getLiveTacticalUnits(tacTwin, 'a').find((u) => u.kind === 'inf');
+  const sqDTwin = getLiveTacticalUnits(tacTwin, 'd').find((u) => u.kind === 'inf');
+  const twinExpected = computeSquadAttackDamage(tacTwin, sqATwin, sqDTwin).expected;
+  assert.ok(
+    twinExpected > plainExpected,
+    `art_twin_swords boosts bond_support squad attack damage (${twinExpected} > ${plainExpected})`,
+  );
+});

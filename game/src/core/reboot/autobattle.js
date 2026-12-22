@@ -12,6 +12,7 @@ import {
   rollSpread,
 } from './ruleset.js';
 import {
+  awardBattleAction,
   computeCompositeLevel,
   effStat,
   healthCombatModifiers,
@@ -136,7 +137,11 @@ function computeSideRelationContext(g, field, side) {
   const rels = g?.relations ?? [];
 
   let bondBonus = 0;
+  let maxBondAssistPct = 0;
   for (let i = 0; i < allies.length; i++) {
+    const aOff = findOfficer(g, allies[i].officerId);
+    const assistPct = aOff ? (getOfficerEffects(g, aOff).mods.bondAssistPct ?? 0) : 0;
+    if (assistPct > maxBondAssistPct) maxBondAssistPct = assistPct;
     for (let j = i + 1; j < allies.length; j++) {
       const r = findRelationBetween(rels, allies[i].officerId, allies[j].officerId);
       if (r && Object.hasOwn(BOND_BONUSES, r.type)) {
@@ -157,9 +162,11 @@ function computeSideRelationContext(g, field, side) {
     if (hasRival) break;
   }
 
+  const assistAtk = bondBonus > 0 ? maxBondAssistPct : 0;
+  const assistDef = bondBonus > 0 ? Math.round(maxBondAssistPct * 0.6) : 0;
   return {
-    bondAtkPct: Math.min(18, Math.round(bondBonus * 0.9)),
-    bondDefPct: Math.min(14, Math.round(bondBonus * 0.7)),
+    bondAtkPct: Math.min(22, Math.round(bondBonus * 0.9) + assistAtk),
+    bondDefPct: Math.min(18, Math.round(bondBonus * 0.7) + assistDef),
     hasRival,
   };
 }
@@ -227,6 +234,7 @@ function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx, { sideArmyAt
     + cavShare * (mods.cavalryDmgPct ?? 0)
     + arcShare * (mods.archerDmgPct ?? 0)
     + (mods.shockPct ?? 0) * 0.7
+    + (mods.breakFormationPct ?? 0) * 0.45
     + relCtx.bondAtkPct
     + (relCtx.hasRival ? RIVAL_CLASH.atkPct : 0);
 
@@ -401,13 +409,15 @@ function runAbstractStrategyPhase(g, field, side, rng) {
   const priorUses = field.repeatCounts?.[stratKey] ?? 0;
   if (priorUses >= 3) return 0;
 
+  const qimenHitBonus = casterMods.unlocksQimen ? 5 : 0;
+  const cdHitBonus = (casterMods.cooldownDelta ?? 0) < 0 ? 4 : 0;
   const chkParams = {
     atkMain: bestInt,
     atkSub: bestCaster.o ? effStat(g, bestCaster.o, 'lead') : 70,
     defMain: tInt,
     defSub: tLead,
     base: 0,
-    mod: wMod.hitMod + (casterMods.stratHitBonus ?? 0) - (targetMods.stratResist ?? 0),
+    mod: wMod.hitMod + (casterMods.stratHitBonus ?? 0) + qimenHitBonus + cdHitBonus - (targetMods.stratResist ?? 0),
     priorUses,
     atkLuck: bestCaster.o ? effStat(g, bestCaster.o, 'luck') : 90,
     defLuck: tOff ? effStat(g, tOff, 'luck') : 90,
@@ -417,17 +427,28 @@ function runAbstractStrategyPhase(g, field, side, rng) {
 
   if (!field.repeatCounts) field.repeatCounts = {};
   field.repeatCounts[stratKey] = priorUses + 1;
+  if (!field._autoStratXpCount) field._autoStratXpCount = {};
 
   const res = resolveCheck(chkParams, rng);
   if (!res.success) {
     adjustUnitMorale(bestCaster.u, -5);
+    if (tOff && (field._autoStratXpCount[tOff.id] ?? 0) < 2) {
+      awardBattleAction(tOff, 'strategy_counter');
+      field._autoStratXpCount[tOff.id] = (field._autoStratXpCount[tOff.id] ?? 0) + 1;
+    }
     return 0;
+  }
+
+  if (bestCaster.o && (field._autoStratXpCount[bestCaster.o.id] ?? 0) < 2) {
+    awardBattleAction(bestCaster.o, 'strategy_cast');
+    field._autoStratXpCount[bestCaster.o.id] = (field._autoStratXpCount[bestCaster.o.id] ?? 0) + 1;
   }
 
   const intDiff = bestInt - tInt;
   const intMult = clamp(1 + intDiff / 180, 0.70, 1.45);
   const elemPct = getElementItemBonusPct(casterMods.elementDmgByScope, element);
-  const elemMult = 1 + elemPct / 100;
+  const bookDmgMult = 1 + (casterMods.unlocksQimen ? 0.08 : 0) + ((casterMods.cooldownDelta ?? 0) < 0 ? 0.05 : 0);
+  const elemMult = (1 + elemPct / 100) * bookDmgMult;
   const fireTakenMult = element === 'fire' ? (1 + (targetMods.fireDmgTakenPct ?? 0) / 100) : 1.0;
   const defReduce = clamp(1 - (targetMods.dmgReducePct ?? 0) / 100, 0.55, 1.0);
   const crowdMult = target.soldiers > 8000 ? (target.soldiers >= 12000 ? 1.15 : 1.12) : 1.0;
@@ -575,14 +596,23 @@ export function simulateAutoBattle(g, field, {
       u.hp = Math.max(0, u.hp - Math.min(u.hp, baseHpLoss + spike));
 
       adjustUnitMorale(u, -Math.round(pctLost * (hasRival ? 24 : 18)));
+      if (!field._autoClashXpAwarded) field._autoClashXpAwarded = new Set();
       if (u.hp <= 0) {
         u.gone = true;
         u.fate = 'dead';
+        const noDeath = Boolean(g?.options?.noBattleDeath ?? g?.options?.noWarDeath);
+        if (attackerProf.officer && !noDeath) {
+          awardBattleAction(attackerProf.officer, 'kill_general');
+        }
         return 1;
       }
       if (u.soldiers <= 0) {
         u.gone = true;
         const off = targetProf.officer;
+        if (attackerProf.officer && !field._autoClashXpAwarded.has(attackerProf.officer.id)) {
+          awardBattleAction(attackerProf.officer, 'skirmish_win');
+          field._autoClashXpAwarded.add(attackerProf.officer.id);
+        }
         const noDeath = Boolean(g?.options?.noBattleDeath ?? g?.options?.noWarDeath);
         const capturable = off && !targetProf.mods.guaranteedRetreat && canBeCaptured(off, {
           isRuler: isFactionRuler(g, off) || Boolean(off.isRuler),
@@ -628,6 +658,8 @@ export function simulateAutoBattle(g, field, {
       const rawAttOnDef = ap.basePower * attFlankMult * statRelA * attTempo * pairIntensity * dDefMult * dp.defDensity;
       const rawDefOnAtt = dp.basePower * defFlankMult * statRelD * defTempo * defWallMult * pairIntensity * aDefMult * ap.defDensity;
 
+      let dmgAttOnDef = 0;
+      let dmgDefOnAtt = 0;
       if (rawAttOnDef > 0) {
         const spreadAttOnDef = rollSpread(
           activeRng,
@@ -635,6 +667,7 @@ export function simulateAutoBattle(g, field, {
           Math.max(1, Math.round(rawAttOnDef * 1.38)),
           { atkLuck: ap.effLuck, defLuck: dp.effLuck },
         );
+        dmgAttOnDef = spreadAttOnDef;
         defElims += applyPairStrike(dp, ap, spreadAttOnDef, relAtt.hasRival, isWall);
       }
       if (rawDefOnAtt > 0) {
@@ -644,7 +677,16 @@ export function simulateAutoBattle(g, field, {
           Math.max(1, Math.round(rawDefOnAtt * 1.38)),
           { atkLuck: dp.effLuck, defLuck: ap.effLuck },
         );
+        dmgDefOnAtt = spreadDefOnAtt;
         attElims += applyPairStrike(ap, dp, spreadDefOnAtt, relDef.hasRival, false);
+      }
+      if (!field._autoClashXpAwarded) field._autoClashXpAwarded = new Set();
+      if (r === 1 && (dmgAttOnDef > 0 || dmgDefOnAtt > 0)) {
+        const clashWinner = dmgAttOnDef >= dmgDefOnAtt ? ap.officer : dp.officer;
+        if (clashWinner && !field._autoClashXpAwarded.has(clashWinner.id)) {
+          awardBattleAction(clashWinner, 'skirmish_win');
+          field._autoClashXpAwarded.add(clashWinner.id);
+        }
       }
     }
 

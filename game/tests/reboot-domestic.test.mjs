@@ -1848,3 +1848,30 @@ test('Batch 3 regression: tightened entice/ally curves, enticeResistance, post-d
   assert.equal(pivRes.executed, true);
   assert.equal(pivRes.actions[0].item, 'commerce', 'rice-surplus gold-tight city pivots domestic point to commerce');
 });
+
+test('Batch 4 regression: art_jiaowei_qin chaAura boosts ally/entice diplomacy (+4) without leaking into alienate', () => {
+  const g = createRebootCampaign(DATA, { playerFactionId: 4, seed: 4101 });
+  const liuBei = byKey(g.officers, 'liu_bei');
+  const guanYu = byKey(g.officers, 'guan_yu');
+  const lvBu = byKey(g.officers, 'lv_bu');
+  lvBu.loyalty = 65;
+
+  const baseAlly = previewAlly(g, { factionId: 4, targetFactionId: 2, envoyId: liuBei.id });
+  const baseEntice = previewEntice(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+  const baseAlienate = previewAlienate(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+
+  const qin = byKey(g.items, 'art_jiaowei_qin');
+  const qinRec = g.artifacts[qin.id];
+  qinRec.holderType = 'city';
+  qinRec.holderId = guanYu.city;
+  qinRec.discovered = true;
+  assert.equal(equipArtifact(g, { officerId: guanYu.id, artifactId: qin.id, cityId: guanYu.city }).ok, true);
+
+  const auraAlly = previewAlly(g, { factionId: 4, targetFactionId: 2, envoyId: liuBei.id });
+  const auraEntice = previewEntice(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+  const auraAlienate = previewAlienate(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+
+  assert.equal(auraAlly.params.mod - baseAlly.params.mod, 4, 'same-city chaAura adds +4 mod to previewAlly');
+  assert.equal(auraEntice.params.mod - baseEntice.params.mod, 4, 'same-city chaAura adds +4 mod to previewEntice');
+  assert.equal(auraAlienate.params.mod, baseAlienate.params.mod, 'chaAura does not leak into INT-based previewAlienate');
+});

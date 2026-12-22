@@ -819,3 +819,36 @@ test('14. Batch 3 regression: AI rice arbitrage, core loyalty rewards, high-INT 
   assert.equal(brkAct.reason, 'deadlock');
   assert.equal(areAllied(gBrk, caoB.id, brkAct.targetFactionId), false);
 });
+
+test('15. Batch 4 regression: AI court office weights favor grand strategists and high-merit ministers on open mid/low slots', () => {
+  const g = createRebootCampaign(DATA, { seed: 1501 });
+  const cao = g.factions.find((f) => f.key === 'cao_cao');
+  // Unlock 3-city ranks (rank 1 x2, rank 2 x2, rank 3 x1 = 5 total slots)
+  const extraCity = g.cities.find((c) => c.faction === NONE && !c.isPass && c.tier !== 'pass');
+  extraCity.faction = cao.id;
+  const caoOffs = g.officers.filter((o) => o.faction === cao.id && o.status === 'serving');
+  for (const o of caoOffs) {
+    o.officeRank = 0;
+    o.officeChangedThisMonth = false;
+    o.merit = 0;
+  }
+  assert.ok(caoOffs.length >= 6);
+
+  // Pick a non-ruler officer and turn into a high-merit senior minister (pol=120, int=125, lead=78, war=60, merit=900)
+  // vs a plain average officer (lead=80, war=75, int=65, pol=65, merit=0) in the same city.
+  const subs = caoOffs.filter((o) => !o.isRuler);
+  const minister = subs[subs.length - 1];
+  const plain = subs[subs.length - 2];
+  minister.city = plain.city;
+  minister.base.lead = 78; minister.base.war = 60; minister.base.int = 125; minister.base.pol = 120;
+  minister.qual.int = 'A'; minister.qual.pol = 'A';
+  minister.merit = 900;
+  plain.base.lead = 80; plain.base.war = 75; plain.base.int = 65; plain.base.pol = 65;
+  plain.merit = 0;
+
+  runFactionCourtManagement(g, cao.id, { difficulty: 2 });
+  assert.ok(
+    minister.officeRank > plain.officeRank,
+    `high-merit senior minister (rank ${minister.officeRank}) should outrank plain low-merit officer (rank ${plain.officeRank}) on open mid/low slots`,
+  );
+});

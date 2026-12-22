@@ -100,8 +100,8 @@ const TRACK_STEP_CONFIG = Object.freeze({
   lead: Object.freeze({ base: 50, step: 6 }),
   pol: Object.freeze({ base: 50, step: 6 }),
   cha: Object.freeze({ base: 65, step: 15 }),
-  int: Object.freeze({ base: 75, step: 25 }),
-  war: Object.freeze({ base: 90, step: 40 }),
+  int: Object.freeze({ base: 65, step: 20 }),
+  war: Object.freeze({ base: 75, step: 30 }),
 });
 
 const DOMESTIC_XP_TABLE = Object.freeze({
@@ -109,14 +109,14 @@ const DOMESTIC_XP_TABLE = Object.freeze({
   flood: Object.freeze([Object.freeze(['pol', 30])]),
   order: Object.freeze([Object.freeze(['pol', 28])]),
   defense: Object.freeze([Object.freeze(['pol', 30])]),
-  governor_month: Object.freeze([Object.freeze(['pol', 20])]),
+  governor_month: Object.freeze([Object.freeze(['pol', 14])]),
   recruit: Object.freeze([Object.freeze(['cha', 26])]),
   diplomacy: Object.freeze([Object.freeze(['cha', 34])]),
 });
 
 const BATTLE_XP_TABLE = Object.freeze({
   campaign: Object.freeze([Object.freeze(['lead', 50])]),
-  skirmish_win: Object.freeze([Object.freeze(['lead', 62]), Object.freeze(['cha', 8])]),
+  skirmish_win: Object.freeze([Object.freeze(['war', 18]), Object.freeze(['lead', 60]), Object.freeze(['cha', 8])]),
   siege_capture: Object.freeze([Object.freeze(['lead', 75]), Object.freeze(['cha', 12])]),
   duel: Object.freeze([Object.freeze(['war', 35])]),
   kill_general: Object.freeze([Object.freeze(['war', 50])]),

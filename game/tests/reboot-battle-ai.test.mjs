@@ -43,6 +43,7 @@ import {
   resolveAutoBattleField,
   runAutoBattle,
 } from '../src/core/reboot/autobattle.js';
+import { settleFieldBattle } from '../src/core/reboot/warcore.js';
 import {
   PARITY_MATCHUPS,
   runParityMatchup,
@@ -845,4 +846,63 @@ test('Batch 2 regression: held and qimen units never initiate adjacent skirmishe
   });
   assert.equal(skirmishCalls, 0, 'qimen-trapped unit must not initiate adjacent skirmish');
   assert.equal((qRes.actions ?? []).some((a) => a.type === 'strategy'), false, 'qimen-trapped unit must not cast strategy');
+});
+
+test('Batch 4 regression: autoBattle awards strategy/skirmish war & int XP, defender victory XP, and wires twin swords & qimen', () => {
+  const g = createRebootCampaign(DATA, { seed: 2401 });
+  const stratAtt = prepOfficer(g, g.officers[0], { faction: 0, city: 1, soldiers: 6000, stats: { lead: 105, war: 95, int: 138 } });
+  const defOff = prepOfficer(g, g.officers[1], { faction: 1, city: 0, soldiers: 6000, stats: { lead: 100, war: 95, int: 75 } });
+  stratAtt.xp = { lead: 0, pol: 0, cha: 0, int: 0, war: 0 };
+  defOff.xp = { lead: 0, pol: 0, cha: 0, int: 0, war: 0 };
+  stratAtt.battleXp = 0;
+  defOff.battleXp = 0;
+  giveArtifact(g, stratAtt, 'art_bingfa_24');
+  giveArtifact(g, stratAtt, 'art_twin_swords');
+  g.cities[0].faction = 1;
+  g.cities[1].faction = 0;
+
+  const field = createFieldBattle(g, {
+    cityId: 0,
+    fromCityId: 1,
+    attackerFaction: 0,
+    defenderFaction: 1,
+    attackerIds: [stratAtt.id],
+    defenderIds: [defOff.id],
+    attChest: { gold: 500, rice: 40000 },
+    defChest: { gold: 500, rice: 40000 },
+    weatherOverride: 'clear',
+    seed: 2402,
+  });
+  const sim = simulateAutoBattle(g, field, { maxRounds: 4, rng: createRng(2402) });
+  assert.equal(sim.ok, true);
+  assert.ok(
+    (stratAtt.xp.int > 0 || defOff.xp.int > 0),
+    `autoBattle strategy phase awards int XP (att=${stratAtt.xp.int}, def=${defOff.xp.int})`,
+  );
+  assert.ok(
+    (stratAtt.xp.war > 0 || defOff.xp.war > 0),
+    `autoBattle frontline clash awards war XP (att=${stratAtt.xp.war}, def=${defOff.xp.war})`,
+  );
+
+  // Defender holding a city receives skirmish_win war/lead XP in settleFieldBattle.
+  const holdDef = prepOfficer(g, g.officers[2], { faction: 1, city: 0, soldiers: 8000, stats: { lead: 110, war: 105, int: 90 } });
+  const weakAtt = prepOfficer(g, g.officers[3], { faction: 0, city: 1, soldiers: 1000, stats: { lead: 60, war: 60, int: 60 } });
+  holdDef.xp = { lead: 0, pol: 0, cha: 0, int: 0, war: 0 };
+  holdDef.battleXp = 0;
+  const fHold = createFieldBattle(g, {
+    cityId: 0,
+    fromCityId: 1,
+    attackerFaction: 0,
+    defenderFaction: 1,
+    attackerIds: [weakAtt.id],
+    defenderIds: [holdDef.id],
+    attChest: { gold: 500, rice: 20000 },
+    defChest: { gold: 500, rice: 40000 },
+    seed: 2403,
+  });
+  fHold.over = { winner: 'def', loser: 'att', reason: 'retreat' };
+  const stRes = settleFieldBattle(g, fHold, { winner: 'def', rng: createRng(2403) });
+  assert.equal(stRes.ok, true);
+  assert.ok(holdDef.xp.war >= 18, `winning defender earns war XP from skirmish_win (got ${holdDef.xp.war})`);
+  assert.ok(holdDef.xp.lead >= 100, `winning defender earns campaign + skirmish_win lead XP (got ${holdDef.xp.lead})`);
 });

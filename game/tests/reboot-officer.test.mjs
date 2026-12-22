@@ -788,3 +788,19 @@ test('Batch 1 regression: officer merit accrual bypasses qualCap and clamps at M
   const plainCap = computeLoyaltyCap({ factions: [{ id: 0, ruler: 1 }], officers: [capped] }, capped);
   assert.equal(Object.hasOwn(plainCap, 'itemBonus'), false);
 });
+
+test('Batch 4 regression: skirmish_win awards war XP before lead, smoother war/int steps, and moderated governor_month', () => {
+  assert.equal(xpStepCost('war', 0), 75);
+  assert.equal(xpStepCost('int', 0), 65);
+
+  const gov = createOfficerState({ id: 201, key: 'gov_test', base: { pol: 80, lead: 80, war: 80, int: 80, cha: 80, luck: 90 } });
+  const govXp = awardDomesticAction(gov, 'governor_month');
+  assert.equal(govXp.gainedXp, 14, 'governor_month awards moderated 14 pol XP');
+
+  // Even after campaign (50 XP), skirmish_win still awards full 18 war XP before hitting PER_BATTLE_XP_CAP=120.
+  const vanguard = createOfficerState({ id: 202, key: 'van_test', base: { pol: 70, lead: 90, war: 90, int: 70, cha: 70, luck: 90 } });
+  awardBattleAction(vanguard, 'campaign');
+  awardBattleAction(vanguard, 'skirmish_win');
+  assert.equal(vanguard.xp.war, 18, 'skirmish_win war XP is never starved by PER_BATTLE_XP_CAP after campaign');
+  assert.equal(vanguard.battleXp, 120);
+});

@@ -872,11 +872,14 @@ export function settleFieldBattle(g, field, { winner = null, captureDecisions = 
       woundedReports.push({ officerId: o.id, ...wRes });
     }
 
-    // Award campaign XP (and siege capture bonus for winning attackers).
+    // Award campaign XP (plus siege_capture for winning attackers and skirmish_win for winning defenders).
     const xp1 = awardBattleAction(o, 'campaign');
     let totalXp = xp1.gainedXp ?? 0;
     if (winSide === 'att' && u.side === 'att' && u.fate !== 'captured') {
       const xp2 = awardBattleAction(o, 'siege_capture');
+      totalXp += xp2.gainedXp ?? 0;
+    } else if (winSide === 'def' && u.side === 'def' && u.fate !== 'captured') {
+      const xp2 = awardBattleAction(o, 'skirmish_win');
       totalXp += xp2.gainedXp ?? 0;
     }
     if (totalXp > 0) xpReports.push({ officerId: o.id, gainedXp: totalXp, level: o.level });

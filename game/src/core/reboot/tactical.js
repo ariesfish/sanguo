@@ -654,10 +654,11 @@ function buildSideState(g, officer, sideKey, {
   );
 
   const bondAllies = resolveOffFieldBonds(g, field, officer.id, enemyOfficer?.id, explicitAllies);
+  const bondAssistPct = Math.max(0, finiteOr(mods.bondAssistPct, 0));
   const bondAura = bondAllies.length > 0
     ? {
-      moraleBonus: Math.min(8, 4 + bondAllies.length),
-      defBonusPct: Math.min(10, 5 + (bondAllies.length - 1) * 2),
+      moraleBonus: Math.min(12, 4 + bondAllies.length + Math.round(bondAssistPct * 0.5)),
+      defBonusPct: Math.min(14, 5 + (bondAllies.length - 1) * 2 + Math.round(bondAssistPct * 0.5)),
       moraleRegen: 1,
     }
     : { moraleBonus: 0, defBonusPct: 0, moraleRegen: 0 };
@@ -1217,6 +1218,7 @@ export function useTactic(tactical, side, tacticId, { rng = null } = {}) {
     };
 
     if (!hit) {
+      if (def.contested) queueSideXp(tactical, foeSide, 'strategy_counter');
       pushEvent(tactical, ev);
       return { ok: true, hit: false, tacticId, check, tpLeft: S.tp, event: ev };
     }
@@ -1470,7 +1472,7 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
   }
   if ((S.fx.volley ?? 0) > 0 && atkUnit.kind === 'arc' && ranged) tacticAtkPct += 25;
   if (fire) tacticAtkPct += 18;
-  if ((S.fx.bond_support ?? 0) > 0) tacticAtkPct += 15;
+  if ((S.fx.bond_support ?? 0) > 0) tacticAtkPct += 15 + (atkMods.bondAssistPct ?? 0);
   if (tactical.isRival) tacticAtkPct += TACTICAL_RIVAL_ATK_PCT;
 
   let itemAtkPct = Math.max(atkMods.armyAtkPct ?? 0, S.sideArmyAtkPct ?? 0);

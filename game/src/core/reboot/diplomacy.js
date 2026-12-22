@@ -25,6 +25,7 @@ import {
 } from './items.js';
 import {
   countFormalCities,
+  getCityGarrisonOfficers,
   releaseOffice,
   canEnterCityGarrison,
   MANPOWER_MAX,
@@ -223,8 +224,9 @@ function matchesDiploScope(scope, actionKind) {
   return false;
 }
 
-// Aggregates envoy scoped diplomatic item bonuses plus faction-wide imperial aura without double-counting.
-function computeDiploBonuses(g, envoy, factionId, actionKind) {
+// Aggregates envoy scoped diplomatic item bonuses, same-city chaAura (for ally/entice),
+// plus faction-wide imperial aura without double-counting.
+function computeDiploBonuses(g, envoy, factionId, actionKind, envoyCity = null) {
   const { effects } = getOfficerEffects(g, envoy);
   let itemBonus = 0;
   for (const e of effects) {
@@ -235,10 +237,18 @@ function computeDiploBonuses(g, envoy, factionId, actionKind) {
     }
   }
   const factionAuraBonus = finiteOr(getFactionAuraEffects(g, factionId)?.diploHitBonus, 0);
+  let chaAuraBonus = 0;
+  if (envoyCity && (actionKind === 'ally' || actionKind === 'entice')) {
+    const hasChaAura = getCityGarrisonOfficers(g, envoyCity).some(
+      (mate) => getOfficerEffects(g, mate).mods.chaAura === true,
+    );
+    if (hasChaAura) chaAuraBonus = 4;
+  }
   return {
     itemBonus: Math.round(itemBonus),
     factionAuraBonus: Math.round(factionAuraBonus),
-    total: Math.round(itemBonus + factionAuraBonus),
+    chaAuraBonus,
+    total: Math.round(itemBonus + factionAuraBonus + chaAuraBonus),
   };
 }
 
@@ -382,7 +392,7 @@ export function previewAlly(
     ),
   );
 
-  const diploBonuses = computeDiploBonuses(g, envoy, fac.id, 'ally');
+  const diploBonuses = computeDiploBonuses(g, envoy, fac.id, 'ally', envoyCity);
   const breachPenalty = Math.max(0, Math.round(finiteOr(g?.diplomacy?.breachPenalty?.[fac.id], 0)));
   const [pairLo, pairHi] = canonicalPair(fac.id, targetFac.id);
   const pairBreachPenalty = Math.max(0, Math.round(finiteOr(g?.diplomacy?.pairBreachPenalty?.[`${pairLo}:${pairHi}`], 0)));
@@ -770,7 +780,7 @@ export function previewEntice(g, { factionId, envoyId, targetOfficerId } = {}) {
 
   const resKey = `${fac.id}:${target.id}`;
   const priorUses = Math.max(0, Math.floor(finiteOr(g?.diplomacy?.enticeResistance?.[resKey], 0)));
-  const diploBonuses = computeDiploBonuses(g, envoy, fac.id, 'entice');
+  const diploBonuses = computeDiploBonuses(g, envoy, fac.id, 'entice', envoyCity);
   const mod = relationMod + diploBonuses.total;
 
   const params = {

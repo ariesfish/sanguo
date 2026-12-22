@@ -432,7 +432,21 @@ function scoreOfficerMilitary(g, officer, info) {
   const intel = effStat(g, officer, 'int');
   const frontBonus = isFrontlineCity(info) ? 20 : 0;
   const deployBonus = canDeploy(officer) ? 10 : -35;
-  return lead * 1.0 + war * 0.3 + intel * 0.2 + frontBonus + deployBonus;
+  const grandStrategistBonus = (lead >= 95 && intel >= 115) ? 14 : 0;
+  return lead * 1.0 + war * 0.3 + intel * 0.25 + frontBonus + deployBonus + grandStrategistBonus;
+}
+
+function scoreOfficerForOffice(g, officer, info, rank = 5) {
+  const base = scoreOfficerMilitary(g, officer, info);
+  const merit = Math.max(0, finiteOr(officer.merit, 0));
+  const pol = effStat(g, officer, 'pol');
+  const intel = effStat(g, officer, 'int');
+  // High-merit senior ministers/strategists receive priority on mid/low office slots for loyalty protection
+  // without displacing top frontline generals from grand/cavalry ranks (rank >= 6).
+  const ministerBonus = (rank <= 5 && merit >= 400 && (pol >= 100 || intel >= 110))
+    ? Math.min(24, 12 + Math.floor((merit - 400) / 50))
+    : 0;
+  return base + ministerBonus;
 }
 
 function scoreArtifactIntrinsicValue(item) {
@@ -544,12 +558,13 @@ function runCourtOffices(g, factionId, profile, analysis) {
   }
 
   if (rankedFreeSlots.length > 0) {
-    const sortedCandidates = [...eligible]
-      .filter((o) => !o.officeChangedThisMonth)
-      .sort((a, b) => (scoreMap.get(b.id) - scoreMap.get(a.id)) || (a.id - b.id));
-
     for (const rank of rankedFreeSlots) {
-      const target = sortedCandidates.find((o) => finiteOr(o.officeRank, 0) < rank && !o.officeChangedThisMonth);
+      const target = [...eligible]
+        .filter((o) => finiteOr(o.officeRank, 0) < rank && !o.officeChangedThisMonth)
+        .sort((a, b) => (
+          scoreOfficerForOffice(g, b, analysis.cityInfo.get(b.city), rank)
+          - scoreOfficerForOffice(g, a, analysis.cityInfo.get(a.city), rank)
+        ) || (a.id - b.id))[0];
       if (!target) break;
       const res = appointOffice(g, { factionId, officerId: target.id, rank });
       if (res.ok && !res.unchanged) {
