@@ -105,16 +105,15 @@ export function openReportModal({
             const targetId = a.result?.officerId ?? a.result?.targetOfficerId;
             const targetName = officerName(getOfficerById(curG, targetId));
             detail = ` · ${a.result?.recruited
-              ? t('reboot_ui.recruit_ok', { name: targetName, loyalty: a.result?.loyalty ?? 70 })
+              ? t('reboot_ui.recruit_ok_hidden', { name: targetName })
               : t('reboot_ui.recruit_fail', { name: targetName })}`;
           } else if (a.action === 'search') {
             const found = a.result?.found;
             if (found === 'artifact') {
               detail = ` · ${t('reboot_ui.search_artifact', { item: itemName(a.result.artifactKey), city: cityLabel })}`;
             } else if (found === 'officer_joined') {
-              detail = ` · ${t('reboot_ui.search_officer_joined', {
+              detail = ` · ${t('reboot_ui.search_officer_joined_hidden', {
                 name: officerName(getOfficerById(curG, a.result.officerId)),
-                loyalty: a.result?.loyalty ?? 70,
               })}`;
             } else if (found === 'officer_discovered') {
               detail = ` · ${t('reboot_ui.search_officer_discovered', {

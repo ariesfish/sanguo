@@ -10,7 +10,6 @@ import {
   MAX_LEVEL,
   CLINIC_COST,
   MONTHLY_DOMESTIC_XP_CAP,
-  REWARD_DIMINISHING_MULTIPLIERS,
   effStat,
   canDeploy,
   computeLoyaltyCap,
@@ -61,7 +60,7 @@ import {
   officerAvatar,
   formatCoreError,
 } from './dom.js';
-import { renderStatBarsList } from './stat_bar.js';
+import { renderStatShowcase } from './stat_bar.js';
 
 export function openOfficerDetailModal({
   doc,
@@ -138,10 +137,8 @@ export function openOfficerDetailModal({
         const soldiers = Math.round(Number(officer.soldiers ?? 0));
         const troopPct = capInfo.cap > 0 ? clamp((soldiers / capInfo.cap) * 100, 0, 100) : 0;
         const loyInfo = computeLoyaltyCap(g, officer);
-        const loyalty = Math.round(Number(officer.loyalty ?? 75));
-        const loyPct = clamp((loyalty / 100) * 100, 0, 100);
-        const rewardIdx = Math.min(Math.max(0, Math.floor(officer.rewardsThisMonth ?? 0)), REWARD_DIMINISHING_MULTIPLIERS.length - 1);
-        const rewardEffPct = Math.round(REWARD_DIMINISHING_MULTIPLIERS[rewardIdx] * 100);
+        const lv = computeCompositeLevel(officer);
+        const merit = Math.max(0, Math.round(Number(officer.merit ?? 0)));
         const needsClinic = hp < MAX_HP || health !== 'healthy';
 
         const actSoldier = (delta, targetSoldiers = null) => {
@@ -177,17 +174,15 @@ export function openOfficerDetailModal({
             toast.show(formatCoreError(res), { isError: true });
             return;
           }
-          toast.show(t('reboot_ui.reward_ok', {
+          toast.show(t('reboot_ui.reward_ok_hidden', {
             name: officerName(officer),
-            applied: res.applied,
-            loyalty: res.loyalty,
           }));
           onMutate?.();
           rerender();
         };
 
         body = [
-          renderStatBarsList(doc, g, officer),
+          renderStatShowcase(doc, g, officer),
           h(doc, 'div', { class: 'rb-grid-2' },
             h(doc, 'div', { class: 'rb-card' },
               h(doc, 'div', { class: 'rb-card-head' },
@@ -238,33 +233,25 @@ export function openOfficerDetailModal({
                 }, t('reboot_ui.troops_disband')),
               ) : null,
             ),
-            h(doc, 'div', { class: 'rb-card' },
+            h(doc, 'div', { class: 'rb-card', 'data-officer-status-card': 'true' },
               h(doc, 'div', { class: 'rb-card-head' },
-                h(doc, 'span', {}, t('reboot_ui.loyalty_section')),
+                h(doc, 'span', {}, t('reboot_ui.status_section')),
                 h(doc, 'span', { class: `rb-pill ${hTone}` }, `${healthLabel(health)} · ${t('reboot_ui.hp_label', { hp })}`),
               ),
               h(doc, 'div', { class: 'rb-bar-meter' },
                 h(doc, 'div', { class: `rb-bar-fill ${hTone === 'is-bad' ? 'is-bad' : ''}`, style: { width: `${hp}%` } }),
               ),
-              h(doc, 'div', { class: 'rb-form-row' },
-                h(doc, 'span', {}, t('reboot_ui.loyalty_cur_cap', { cur: loyalty, cap: loyInfo.cap })),
-                !loyInfo.isRuler ? h(doc, 'span', { class: 'rb-pill' }, t('reboot_ui.loyalty_reward_eff', { pct: rewardEffPct })) : null,
+              h(doc, 'div', { class: 'rb-row-wrap' },
+                h(doc, 'span', { class: 'rb-pill is-gold' }, t('reboot_ui.growth_level', { lv })),
+                h(doc, 'span', { class: 'rb-pill' }, t('reboot_ui.status_merit', { n: formatNum(merit) })),
               ),
-              h(doc, 'div', { class: 'rb-bar-meter' },
-                h(doc, 'div', { class: 'rb-bar-fill is-gold', style: { width: `${loyPct.toFixed(1)}%` } }),
-              ),
-              !loyInfo.isRuler ? h(doc, 'div', { class: 'rb-row-wrap' },
-                h(doc, 'span', { class: 'rb-pill' }, t('reboot_ui.loyalty_ruler', { n: loyInfo.rulerChaBonus })),
-                h(doc, 'span', { class: 'rb-pill' }, t('reboot_ui.loyalty_office', { n: loyInfo.officeBonus })),
-                h(doc, 'span', { class: 'rb-pill' }, t('reboot_ui.loyalty_merit', { n: loyInfo.meritBonus })),
-                h(doc, 'span', { class: 'rb-pill' }, t('reboot_ui.loyalty_relation', { n: formatSigned(loyInfo.relationBonus) })),
-              ) : null,
+              !loyInfo.isRuler ? h(doc, 'div', { class: 'rb-note' }, t('reboot_ui.status_hidden_loyalty_hint')) : null,
               isPlayerStationed ? h(doc, 'div', { class: 'rb-row-wrap' },
                 !loyInfo.isRuler ? h(doc, 'button', {
                   class: 'rb-btn is-sm is-primary',
                   type: 'button',
                   'data-action': 'reward-officer',
-                  disabled: loyalty >= loyInfo.cap || (city?.gold ?? 0) < REWARD_GOLD_COST,
+                  disabled: (city?.gold ?? 0) < REWARD_GOLD_COST,
                   onclick: doReward,
                 }, t('reboot_ui.loyalty_reward_btn', { cost: REWARD_GOLD_COST })) : null,
                 city?.facilities?.clinic ? h(doc, 'button', {
@@ -476,8 +463,6 @@ export function openOfficerDetailModal({
                 h(doc, 'span', {}, partner ? officerName(partner) : String(partnerId))),
                 h(doc, 'div', { class: 'rb-row-wrap' },
                   h(doc, 'span', { class: 'rb-pill is-gold' }, relationName(rel.type)),
-                  h(doc, 'span', { class: `rb-pill ${Number(rel.loyaltyMod ?? 0) >= 0 ? 'is-good' : 'is-bad'}` },
-                    `${t('reboot_ui.loyalty_relation', { n: formatSigned(rel.loyaltyMod ?? 0) })}`),
                 ),
               ),
               has(battleKey) ? h(doc, 'div', { class: 'rb-note' }, t('reboot_ui.rel_battle_aura', { text: t(battleKey) })) : null,

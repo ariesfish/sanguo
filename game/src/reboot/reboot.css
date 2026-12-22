@@ -852,18 +852,179 @@ body.season-turning .rb-map-controls {
   flex-shrink: 0;
 }
 
+.rb-stats-showcase {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.rb-radar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--rule-rgb, 90 68 40) / 0.78);
+  background: radial-gradient(circle at 50% 46%, rgba(44, 31, 17, 0.72) 0%, rgba(12, 9, 6, 0.92) 78%);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+}
+
+.rb-radar-svg {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.rb-radar-ring {
+  fill: none;
+  stroke: rgb(var(--rule-rgb, 102 76 41) / 0.55);
+  stroke-width: 1;
+}
+
+.rb-radar-ring.is-outer {
+  fill: rgba(10, 7, 4, 0.58);
+  stroke: rgba(216, 180, 106, 0.62);
+  stroke-width: 1.25;
+}
+
+.rb-radar-ring.is-over150 {
+  fill: none;
+  stroke: rgb(var(--rb-art-gold-rgb) / 0.48);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.rb-radar-spoke {
+  stroke: rgb(var(--rule-rgb, 102 76 41) / 0.48);
+  stroke-width: 1;
+}
+
+.rb-radar-spoke.is-over150 {
+  stroke: rgb(var(--rb-art-gold-rgb) / 0.58);
+}
+
+.rb-radar-scale {
+  fill: rgba(185, 170, 140, 0.62);
+  font-size: 8.5px;
+  font-family: var(--serif, serif);
+}
+
+.rb-radar-poly-qual {
+  fill: none;
+  stroke: rgba(243, 233, 210, 0.42);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+}
+
+.rb-radar-poly-eff {
+  fill: rgb(var(--rb-art-gold-rgb) / 0.24);
+  stroke: var(--rb-art-gold);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.rb-radar-poly-base {
+  fill: rgba(110, 168, 122, 0.34);
+  stroke: #88cf96;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.rb-radar-dot {
+  fill: #9ae0a8;
+  stroke: #120c07;
+  stroke-width: 1.2;
+}
+
+.rb-radar-dot.is-boosted {
+  fill: var(--rb-art-gold);
+}
+
+.rb-radar-dot.is-over150 {
+  fill: var(--rb-art-glow);
+  stroke: #402604;
+  stroke-width: 1.4;
+}
+
+.rb-radar-dot-halo {
+  fill: rgb(var(--rb-art-gold-rgb) / 0.32);
+  stroke: rgb(var(--rb-art-gold-rgb) / 0.72);
+  stroke-width: 1;
+}
+
+.rb-radar-label {
+  fill: var(--ink, #f3e9d2);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--serif, serif);
+}
+
+.rb-radar-val {
+  fill: var(--dim, #b9aa8c);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--serif, serif);
+}
+
+.rb-radar-val.is-gold {
+  fill: var(--rb-art-glow);
+}
+
+.rb-radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--dim, #b9aa8c);
+}
+
+.rb-radar-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rb-radar-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.rb-radar-swatch.is-base {
+  background: rgba(110, 168, 122, 0.65);
+  border: 1px solid #88cf96;
+}
+
+.rb-radar-swatch.is-art {
+  background: rgb(var(--rb-art-gold-rgb) / 0.45);
+  border: 1px solid var(--rb-art-gold);
+}
+
+.rb-radar-swatch.is-qual {
+  background: transparent;
+  border: 1px dashed rgba(243, 233, 210, 0.65);
+}
+
 .rb-stat-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 5px;
 }
 
 .rb-stat-row {
   display: grid;
-  grid-template-columns: 28px 54px 1fr 112px;
+  grid-template-columns: 52px 1fr 112px;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
+  padding: 5px 10px;
   border-radius: 5px;
   border: 1px solid rgb(var(--rule-rgb, 90 68 40) / 0.55);
   background: rgba(12, 9, 6, 0.72);
@@ -1643,6 +1804,7 @@ body.season-turning .rb-map-controls {
     border-radius: 0;
   }
 
+  .rb-stats-showcase,
   .rb-grid-2,
   .rb-policy-grid,
   .rb-diff-grid {
@@ -1659,8 +1821,8 @@ body.season-turning .rb-map-controls {
   }
 
   .rb-stat-row {
-    grid-template-columns: 26px 44px 1fr 96px;
-    gap: 5px;
+    grid-template-columns: 44px 1fr 96px;
+    gap: 6px;
   }
 
   .rb-stat-formula {
@@ -1939,6 +2101,10 @@ body.phone .rb-modal-body {
   padding: 8px 12px;
 }
 
+body.phone .rb-stats-showcase {
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+
 body.phone .rb-grid-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -1953,7 +2119,7 @@ body.phone .rb-locks-grid {
 }
 
 body.phone .rb-stat-row {
-  grid-template-columns: 28px 48px 1fr 104px;
+  grid-template-columns: 48px 1fr 104px;
   gap: 6px;
 }
 
@@ -2010,6 +2176,7 @@ body.phone .rb-input {
 }
 
 @media (max-width: 600px) {
+  body.phone .rb-stats-showcase,
   body.phone .rb-grid-2,
   body.phone .rb-policy-grid,
   body.phone .rb-diff-grid {

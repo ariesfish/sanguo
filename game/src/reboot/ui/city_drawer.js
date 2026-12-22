@@ -362,9 +362,8 @@ export function createCityDrawer({
                 return;
               }
               if (res.found === 'officer_joined') {
-                toast.show(t('reboot_ui.search_officer_joined', {
+                toast.show(t('reboot_ui.search_officer_joined_hidden', {
                   name: officerName(getOfficerById(g, res.officerId)),
-                  loyalty: res.loyalty,
                 }));
               } else if (res.found === 'officer_discovered') {
                 toast.show(t('reboot_ui.search_officer_discovered', {

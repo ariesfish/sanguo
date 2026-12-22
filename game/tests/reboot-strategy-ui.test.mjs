@@ -15,7 +15,7 @@ import { readModules } from '../tools/static_check.mjs';
 import { setLocale } from '../src/core/i18n.js';
 import { STAT_META, effStat } from '../src/core/reboot/officer.js';
 import { createRebootCampaign } from '../src/core/reboot/campaign.js';
-import { renderStatBarsList } from '../src/reboot/ui/stat_bar.js';
+import { renderStatBarsList, renderStatShowcase } from '../src/reboot/ui/stat_bar.js';
 import * as bakeTool from '../tools/bake_reboot_flat.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -205,6 +205,22 @@ test('STAT_META renders all 6 stats and highlights Lu Bu (148 + 26 = 174) >150 g
 
   const leadRow = rows.find((r) => r.getAttribute('data-stat-key') === 'lead');
   assert.equal(leadRow.getAttribute('data-over-150'), 'false');
+
+  // Hexagonal 6-stat radar showcase renders 6 vertices matching STAT_META and marks Lu Bu's war >150 vertex
+  const showcase = renderStatShowcase(doc, g, lvBu);
+  const radar = showcase.findAll((n) => n.getAttribute('data-stat-radar') === 'true');
+  assert.equal(radar.length, 1, 'renderStatShowcase includes SVG hexagonal radar');
+  const vertices = showcase.findAll((n) => n.getAttribute('data-radar-vertex') != null);
+  assert.deepEqual(
+    vertices.map((v) => v.getAttribute('data-radar-vertex')),
+    STAT_META.map((m) => m.key),
+    'hexagonal radar renders all 6 STAT_META vertices in order',
+  );
+  const warVertex = vertices.find((v) => v.getAttribute('data-radar-vertex') === 'war');
+  assert.equal(warVertex.getAttribute('data-over-150'), 'true', 'Lu Bu war radar vertex flags >150 breakthrough');
+  // Hidden qualification contract: no qual badges, qual ticks, or qualCap radar polygons
+  assert.equal(showcase.findAll((n) => (n.className ?? '').includes('rb-qual-')).length, 0, 'qual badges and ticks stay hidden');
+  assert.equal(showcase.findAll((n) => (n.getAttribute?.('class') ?? '').includes('rb-radar-poly-qual')).length, 0, 'qualCap radar polygon stays hidden');
 });
 
 test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overflow + Delegation + Vault + Diplomacy + Monthly Report + mobile/desktop evidence', async () => {
@@ -529,19 +545,37 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
     await page.click('[data-officer-row][data-officer-key="lv_bu"]');
     await page.waitForSelector('[data-officer-modal][data-officer-key="lv_bu"]');
 
-    // 3. Officer Detail 4 Tabs & >150 Overflow Gold Rail (Lu Bu 174 = 148 + 26)
+    // 3. Officer Detail 4 Tabs, 6-Axis Hexagonal Radar, Hidden Loyalty & Hidden Qualifications & >150 Overflow Gold Rail (Lu Bu 174 = 148 + 26)
     const lvBuStats = await page.evaluate(() => {
       const war = document.querySelector('[data-stat-key="war"]');
       const statKeys = [...document.querySelectorAll('[data-stat-key]')].map((el) => el.getAttribute('data-stat-key'));
+      const radarKeys = [...document.querySelectorAll('[data-radar-vertex]')].map((el) => el.getAttribute('data-radar-vertex'));
+      const warVertexOver = document.querySelector('[data-radar-vertex="war"]')?.getAttribute('data-over-150');
+      const statusCard = document.querySelector('[data-officer-status-card="true"]');
+      const modalText = document.querySelector('[data-officer-modal]')?.closest('.rb-modal')?.textContent ?? '';
+      const radarVals = [...document.querySelectorAll('.rb-radar-val')].map((el) => el.textContent ?? '');
+      const qualElems = document.querySelectorAll('.rb-qual-badge, .rb-qual-tick, .rb-radar-poly-qual').length;
       const formula = war?.querySelector('[data-stat-formula]')?.textContent;
       return {
         statKeys,
+        radarKeys,
+        warVertexOver,
+        hasStatusCard: Boolean(statusCard),
+        hasLoyaltyNumbers: /Loyalty\s+\d+\s*\/\s*Cap/i.test(modalText) || /\d+\s*\/\s*\d+/.test(statusCard?.querySelector('.rb-form-row')?.textContent ?? ''),
+        qualElems,
+        radarVals,
         over150: war?.getAttribute('data-over-150'),
         hasOverClass: war?.classList.contains('is-over150'),
         formula,
       };
     });
     assert.deepEqual(lvBuStats.statKeys, STAT_META.map((m) => m.key));
+    assert.deepEqual(lvBuStats.radarKeys, STAT_META.map((m) => m.key));
+    assert.equal(lvBuStats.warVertexOver, 'true');
+    assert.equal(lvBuStats.hasStatusCard, true);
+    assert.equal(lvBuStats.hasLoyaltyNumbers, false, 'Officer modal hides numeric loyalty & loyalty cap');
+    assert.equal(lvBuStats.qualElems, 0, 'Officer modal hides qualification badges, ticks, and radar cap polygon');
+    assert.ok(lvBuStats.radarVals.every((v) => /^\d+$/.test(v.trim())), `Radar values show clean numbers without qual letters (${lvBuStats.radarVals.join(', ')})`);
     assert.equal(lvBuStats.over150, 'true');
     assert.equal(lvBuStats.hasOverClass, true);
     assert.equal(lvBuStats.formula, '148(+26)=174');
@@ -697,6 +731,13 @@ test('real Chromium E2E (#15): full strategy panels + Officer >150 + Court overf
 
     await page.click('[data-modal-tab="alienate"]');
     await page.waitForSelector('[data-preview-check-card="true"]');
+    const alienateTargets = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-diplo-target-officer] option')].map((o) => o.textContent ?? ''));
+    assert.ok(alienateTargets.length > 0);
+    assert.ok(
+      alienateTargets.every((txt) => !/\(\s*(LOY|\S)\s+\d+\s*\)/.test(txt)),
+      `Diplomacy target list must hide numeric loyalty (got: ${alienateTargets.slice(0, 3).join(', ')})`,
+    );
     const shotDiplo = join(EVIDENCE_DIR, 'desktop-diplomacy-preview.png');
     await page.screenshot({ path: shotDiplo });
     assert.ok(statSync(shotDiplo).size > 10000);

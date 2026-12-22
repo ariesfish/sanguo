@@ -306,7 +306,7 @@ export function openDiplomacyModal({
             }, ...enemyOfficers.map((o) => h(doc, 'option', {
               value: String(o.id),
               selected: o.id === targetOfficerId,
-            }, `${officerName(o)} · ${factionName(getFactionById(g, o.faction))} (${t('reboot_ui.loyalty_short')} ${o.loyalty ?? 75})`))),
+            }, `${officerName(o)} · ${factionName(getFactionById(g, o.faction))}`))),
           ),
         );
 
@@ -328,10 +328,8 @@ export function openDiplomacyModal({
             }
             if (isAlienate) {
               toast.show(res.succeeded
-                ? t('reboot_ui.diplo_alienate_ok', {
+                ? t('reboot_ui.diplo_alienate_ok_hidden', {
                   name: officerName(targetOff),
-                  delta: formatSigned(res.loyaltyDelta),
-                  loyalty: res.loyalty,
                 })
                 : t('reboot_ui.diplo_alienate_fail', { name: officerName(targetOff) }), { isError: !res.succeeded });
             } else {
@@ -398,7 +396,7 @@ export function openDiplomacyModal({
               return;
             }
             toast.show(res.recruited
-              ? t('reboot_ui.recruit_ok', { name: officerName(targetOff), loyalty: res.loyalty })
+              ? t('reboot_ui.recruit_ok_hidden', { name: officerName(targetOff) })
               : t('reboot_ui.recruit_fail', { name: officerName(targetOff) }), { isError: !res.recruited });
             onMutate?.();
             rerender();
