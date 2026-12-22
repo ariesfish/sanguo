@@ -27,6 +27,7 @@ import {
 } from './officer.js';
 import {
   getOfficerEffects,
+  getCityAuraEffects,
   lootBattleArtifacts,
   validateArtifactInvariants,
 } from './items.js';
@@ -50,6 +51,7 @@ import {
   terrainModifiers,
   weatherModifiers,
   computeInitialMorale,
+  getAliveUnits,
   getFieldBondSynergy,
   findFieldUnit,
 } from './field.js';
@@ -110,7 +112,7 @@ export const FORMATIONS = Object.freeze([
     arcDmgPct: 0,
     dmgReducePct: 0,
     terrainPenaltyReduce: 0.5,
-    coords: Object.freeze([[1, 5], [2, 1], [2, 2], [2, 3], [3, 4], [3, 5], [3, 6], [4, 7], [4, 8], [5, 9], [3, 9]]),
+    coords: Object.freeze([[1, 5], [4, 4], [4, 6], [3, 3], [3, 7], [2, 5], [2, 3], [2, 7], [3, 5], [5, 3], [5, 7]]),
   }),
   Object.freeze({
     id: 'wild_geese',
@@ -146,7 +148,7 @@ export const FORMATIONS = Object.freeze([
     arcDmgPct: 0,
     dmgReducePct: 12,
     terrainPenaltyReduce: 0,
-    coords: Object.freeze([[1, 5], [2, 4], [2, 6], [3, 3], [3, 5], [3, 7], [4, 4], [4, 6], [5, 3], [5, 5], [5, 7]]),
+    coords: Object.freeze([[1, 5], [3, 4], [3, 6], [4, 4], [4, 6], [2, 5], [2, 3], [2, 7], [3, 5], [5, 4], [5, 6]]),
   }),
   Object.freeze({
     id: 'castle_defense',
@@ -473,12 +475,39 @@ function findSpawnCell(tactical, army, preferred, fallbackList, takenKeys) {
   return [px, py];
 }
 
+function buildPassGateCoords(tactical) {
+  const grid = tactical.map?.grid ?? [];
+  const gateRows = [];
+  for (let y = 0; y < TACTICAL_H; y++) {
+    if (grid[y]?.[9] === TACTICAL_TILE.passable) gateRows.push(y);
+  }
+  const rows = gateRows.length ? gateRows : [4, 5];
+  const r0 = rows[0];
+  const rLast = rows[rows.length - 1];
+  const rMid = rows[Math.floor(rows.length / 2)];
+  const above1 = Math.max(0, r0 - 1);
+  const above2 = Math.max(0, r0 - 2);
+  const above3 = Math.max(0, r0 - 3);
+  const below1 = Math.min(TACTICAL_H - 1, rLast + 1);
+  const below2 = Math.min(TACTICAL_H - 1, rLast + 2);
+  const below3 = Math.min(TACTICAL_H - 1, rLast + 3);
+  return [
+    [15, rMid],
+    [11, above1], [11, below1],
+    [11, above2], [11, below2],
+    [13, r0], [13, rLast],
+    [12, above1], [12, below1],
+    [11, above3], [11, below3],
+  ];
+}
+
 function deploySideUnits(tactical, sideKey, g) {
   const S = tactical.side[sideKey];
   const off = findOfficer(g, S.officerId);
   const castleDef = sideKey === 'd' && tactical.isCastle;
   const form = FORMATION_BY_ID[S.formation] ?? FORMATION_BY_ID.wedge;
   const fallbackPool = sideKey === 'a' ? tactical.map.attackerSpawn : tactical.map.defenderSpawn;
+  const passCoords = castleDef && tactical.isPass ? buildPassGateCoords(tactical) : null;
   const face = sideKey === 'a' ? [1, 0] : [-1, 0];
   const taken = new Set(
     tactical.units
@@ -487,6 +516,10 @@ function deploySideUnits(tactical, sideKey, g) {
   );
 
   const placeCoord = (idx) => {
+    if (passCoords) {
+      const coord = passCoords[idx] ?? passCoords[0];
+      return findSpawnCell(tactical, S.army, coord, fallbackPool, taken);
+    }
     const [ax, y] = form.coords[idx] ?? [1, 5];
     const x = sideKey === 'a' ? ax : TACTICAL_W - 1 - ax;
     return findSpawnCell(tactical, S.army, [x, y], fallbackPool, taken);
@@ -650,6 +683,16 @@ function buildSideState(g, officer, sideKey, {
   const tpStart = Math.round(clamp(6 + Math.floor(effInt / 12), 8, 22));
   const tpRegen = Math.round(clamp(2 + Math.floor((effInt + effLead * 0.5) / 55), 2, 6));
 
+  let sideArmyAtkPct = mods.armyAtkPct ?? 0;
+  if (field) {
+    const fSide = sideKey === 'a' ? 'att' : 'def';
+    for (const u of getAliveUnits(field, fSide)) {
+      const uOff = findOfficer(g, u.officerId);
+      const pct = uOff ? (getOfficerEffects(g, uOff).mods.armyAtkPct ?? 0) : 0;
+      if (pct > sideArmyAtkPct) sideArmyAtkPct = pct;
+    }
+  }
+
   return {
     key: sideKey,
     officerId: officer.id,
@@ -668,6 +711,7 @@ function buildSideState(g, officer, sideKey, {
     tp: tpStart,
     tpMax,
     tpRegen,
+    sideArmyAtkPct,
     cooldowns: {},
     fx: {},
     orders: { inf: 'advance', arc: 'advance', cav: 'advance', gen: 'advance' },
@@ -737,6 +781,10 @@ export function createTacticalBattle(g, {
   const relBetween = findRelationBetween(g?.relations ?? [], offA, offD);
   const isRival = Boolean(relBetween && relBetween.type === 'rival');
 
+  const citySiegeDefPct = (castleMode && field?.cityId != null)
+    ? (getCityAuraEffects(g, field.cityId).siegeDefPct ?? 0)
+    : 0;
+
   const tactical = {
     version: 1,
     terrain: terrainName,
@@ -744,6 +792,7 @@ export function createTacticalBattle(g, {
     isCastle: castleMode,
     isPass: passMode,
     cityDefense: Math.round(clamp(finiteOr(cityDefense ?? field?.cityDefense, 0), 0, 999)),
+    citySiegeDefPct,
     weather: weather ?? field?.weather ?? 'clear',
     windDir: windDir ?? field?.windDir ?? 'E',
     humanSide: humanSide === 'a' || humanSide === 'd' ? humanSide : null,
@@ -821,6 +870,7 @@ export function snapshotTactical(tactical) {
     isCastle: Boolean(tactical.isCastle),
     isPass: Boolean(tactical.isPass),
     cityDefense: tactical.cityDefense ?? 0,
+    citySiegeDefPct: tactical.citySiegeDefPct ?? 0,
     weather: tactical.weather,
     windDir: tactical.windDir,
     humanSide: tactical.humanSide ?? null,
@@ -1392,7 +1442,11 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
       castDx: defUnit.x - atkUnit.x,
       castDy: defUnit.y - atkUnit.y,
     });
-    fireWeatherMult = wMod.dmgMult * (1 + (defMods.fireDmgTakenPct ?? 0) / 100);
+    const fireElemPct = (atkMods.elementDmgByScope?.all ?? 0)
+      + (atkMods.elementDmgByScope?.wind_fire_water ?? 0)
+      + (atkMods.elementDmgByScope?.arcane_fire_water ?? 0)
+      + (atkMods.elementDmgByScope?.fire ?? 0);
+    fireWeatherMult = wMod.dmgMult * (1 + (defMods.fireDmgTakenPct ?? 0) / 100) * (1 + fireElemPct / 100);
   }
 
   // Tactics buffs, item buffs, off-field bonds & rival clash
@@ -1406,9 +1460,14 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
   if ((S.fx.bond_support ?? 0) > 0) tacticAtkPct += 15;
   if (tactical.isRival) tacticAtkPct += TACTICAL_RIVAL_ATK_PCT;
 
-  let itemAtkPct = atkMods.armyAtkPct ?? 0;
+  let itemAtkPct = Math.max(atkMods.armyAtkPct ?? 0, S.sideArmyAtkPct ?? 0);
   if (atkUnit.kind === 'cav') itemAtkPct += atkMods.cavalryDmgPct ?? 0;
   if (atkUnit.kind === 'arc') itemAtkPct += atkMods.archerDmgPct ?? 0;
+  if (!ranged && (atkMods.shockPct ?? 0) > 0) itemAtkPct += atkMods.shockPct;
+
+  const effectiveSiegeDefPct = defUnit.side === 'd' && tactical.isCastle
+    ? Math.max(defMods.siegeDefPct ?? 0, tactical.citySiegeDefPct ?? 0)
+    : 0;
 
   let defMitPct = Math.min(45,
     formDefPct
@@ -1417,7 +1476,7 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
     + (F.bondAura?.defBonusPct ?? 0)
     + (defMods.dmgReducePct ?? 0)
     + (defMods.physDmgReducePct ?? 0)
-    + (defUnit.side === 'd' && tactical.isCastle ? (defMods.siegeDefPct ?? 0) : 0));
+    + effectiveSiegeDefPct);
 
   if (defUnit.kind !== 'gen') {
     defMitPct += Math.round(clamp(terrDefPct * 0.4, -15, 25));
@@ -1425,7 +1484,9 @@ export function computeSquadAttackDamage(tactical, atkUnit, defUnit, {
   const pierce = clamp(atkMods.ignoreArmorPct ?? 0, 0, 80) / 100;
   const mitigatedDef = defMitPct > 0 ? defMitPct * (1 - pierce) : defMitPct;
   const effectiveMit = mitigatedDef - (tactical.isRival ? TACTICAL_RIVAL_DEF_PENALTY_PCT : 0);
-  const effDefMult = clamp(1 - effectiveMit / 100, 0.45, 1.35);
+  const defHMod = healthCombatModifiers(defOff);
+  const passivePen = defUnit.side === 'd' ? (defHMod.passiveSiegePenalty ?? 0) : 0;
+  const effDefMult = clamp((1 - effectiveMit / 100) * (1 + passivePen), 0.45, 1.50);
 
   const atkTotalMult = statMult
     * triMult
@@ -1651,9 +1712,12 @@ function executeSquadAttack(tactical, atkUnit, defUnit, ranged, rng) {
   });
 
   if (defUnit.dead && defUnit.kind !== 'gen') {
+    const g = tactical._g ?? null;
+    const atkOff = findOfficer(g, atkUnit.officerId);
+    const shockBonus = (!ranged && atkOff && (getOfficerEffects(g, atkOff).mods.shockPct ?? 0) > 0) ? 4 : 0;
     const swing = tactical.isRival ? TACTICAL_RIVAL_MORALE_SWING : 8;
     adjustSideMorale(tactical, atkUnit.side, swing);
-    adjustSideMorale(tactical, defUnit.side, -swing);
+    adjustSideMorale(tactical, defUnit.side, -(swing + shockBonus));
   }
   if (defUnit.dead && defUnit.kind === 'gen') {
     if (!genSpared) queueSideXp(tactical, atkUnit.side, 'kill_general');

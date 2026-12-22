@@ -483,6 +483,17 @@ function settleFactionSurvival(g, factionId, { conquerorCityId = null } = {}) {
     }
   }
 
+  // Relocate capital if the surviving faction lost its former capital.
+  if (!ownedCities.some((c) => c.id === fac.capital)) {
+    const curRuler = fac.ruler != null && fac.ruler !== NONE ? findOfficer(g, fac.ruler) : null;
+    const rulerCityId = curRuler?.city ?? null;
+    const formalOwned = ownedCities.filter((c) => !isPassCity(c));
+    const pool = formalOwned.length > 0 ? formalOwned : ownedCities;
+    const nextCap = pool.find((c) => c.id === rulerCityId)
+      ?? [...pool].sort((a, b) => (finiteOr(b.pop, 0) - finiteOr(a.pop, 0)) || (a.id - b.id))[0];
+    if (nextCap) fac.capital = nextCap.id;
+  }
+
   const reclaimedOffices = reclaimExcessOffices(g, factionId);
   return { fallen: false, succession, reclaimedOffices };
 }
@@ -778,7 +789,7 @@ export function settleFieldBattle(g, field, { winner = null, captureDecisions = 
 
   field.settled = true;
   const activeRng = getActiveRng(g, rng);
-  const noBattleDeath = Boolean(g.options?.noBattleDeath);
+  const noBattleDeath = Boolean(g.options?.noBattleDeath ?? g.options?.noWarDeath);
 
   // Clear battle lock first so post-battle artifact looting, capture, and office reclamation execute cleanly.
   g.inBattle = false;
@@ -830,12 +841,18 @@ export function settleFieldBattle(g, field, { winner = null, captureDecisions = 
 
     // Apply post-battle light/heavy wound check if HP dropped to <= 60 while healthy.
     if (o.hp <= 60 && o.health === 'healthy') {
-      const wResist = getOfficerEffects(g, o).mods.woundRateReducePct ?? 0;
+      const tMods = getOfficerEffects(g, o).mods;
+      const wResist = tMods.woundRateReducePct ?? 0;
       const wRes = applyBattleWound(o, o.hp, {
         woundResistPct: wResist,
         noWarDeath: noBattleDeath,
         rng: activeRng,
       });
+      if (wRes.outcome === 'heavy_wound' && tMods.preventSevereWound) {
+        o.health = 'light_wound';
+        wRes.outcome = 'light_wound';
+        wRes.health = 'light_wound';
+      }
       woundedReports.push({ officerId: o.id, ...wRes });
     }
 

@@ -12,7 +12,7 @@ import {
   getArtifactRecord,
   validateArtifactInvariants,
 } from '../src/core/reboot/items.js';
-import { appointOffice } from '../src/core/reboot/office.js';
+import { appointOffice, troopCap } from '../src/core/reboot/office.js';
 import { createRebootCampaign } from '../src/core/reboot/campaign.js';
 import { createFieldBattle, ATTACK_MOBILITY_COST } from '../src/core/reboot/field.js';
 import { settleFieldBattle } from '../src/core/reboot/warcore.js';
@@ -823,11 +823,11 @@ test('empirical balance checks pass across 200 duels and 200 tactical skirmishes
   resetOfficerPlain(g, oB, { war: 60, lead: 60, int: 60, cha: 60, luck: 90 });
   oB.level = 2;
   let tacScrubWins = 0;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 200; i++) {
     const tac = createTacticalBattle(g, { attackerId: oA.id, defenderId: oB.id, seed: 8200 + i, formationA: 'wedge', formationD: 'wedge' });
     if (runTacticalAuto(tac).winner === 'a') tacScrubWins++;
   }
-  assert.ok(tacScrubWins >= 90 && tacScrubWins < 100, `Top vs scrub tactical wins ${tacScrubWins}/100 should be >=90 and <100`);
+  assert.ok(tacScrubWins >= 180 && tacScrubWins < 200, `Top vs scrub tactical wins ${tacScrubWins}/200 should be >=90% and <100%`);
 
   // 12e. High-luck (luck=150) duel crit rate remains strictly <= 8% (finite sample <= 10.5%)
   resetOfficerPlain(g, oA, { war: 100, lead: 100, int: 90, cha: 90, luck: 150 });
@@ -1096,4 +1096,107 @@ test('tactical edge controls enforce formation locks, siege taunt block, exclusi
   fG.gone = true; // dead/retreated on field
   const tacDeadAlly = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, field, seed: 604 });
   assert.equal(tacDeadAlly.side.a.bondAllies.length, 0);
+});
+
+test('Batch 1 regression: pass gate strength, formation RPS coords, tactical artifacts, passiveSiegePenalty, duel taunt and crit cap', () => {
+  const g = createRebootCampaign(DATA, { seed: 2118 });
+  const a = resetOfficerPlain(g, 'yan_liang', { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+  const d = resetOfficerPlain(g, 'wen_chou', { war: 100, lead: 100, int: 90, cha: 90, luck: 90 });
+  a.faction = 1; d.faction = 0;
+  a.soldiers = 5000; d.soldiers = 5000;
+  a.level = 10; d.level = 10;
+
+  // 1. Pass gate defender sustains fewer casualties than Regular Castle at parity 5k vs 5k.
+  let passLossSum = 0;
+  let regLossSum = 0;
+  for (let i = 0; i < 20; i++) {
+    a.soldiers = 5000; d.soldiers = 5000;
+    const tacReg = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, isPass: false, cityDefense: 440, seed: 7100 + i });
+    const sReg = runTacticalAuto(tacReg);
+    regLossSum += (5000 - sReg.d.soldiers) / 5000;
+
+    a.soldiers = 5000; d.soldiers = 5000;
+    const tacPass = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, isPass: true, cityDefense: 700, seed: 7100 + i });
+    const sPass = runTacticalAuto(tacPass);
+    passLossSum += (5000 - sPass.d.soldiers) / 5000;
+  }
+  assert.ok(passLossSum <= regLossSum, `Pass gate loss ${passLossSum.toFixed(2)} must not exceed Regular Castle loss ${regLossSum.toFixed(2)}`);
+
+  // 2. Formation RPS matrix sanity (wedge > wild_geese > fish_scale > wedge, N=40 locked switch).
+  const playPair = (fA, fD, n = 40) => {
+    let w = 0;
+    for (let i = 0; i < n; i++) {
+      a.soldiers = 5000; d.soldiers = 5000;
+      const t = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, formationA: fA, formationD: fD, seed: 7200 + i });
+      t.side.a.formationSwitchesUsed = 1;
+      t.side.d.formationSwitchesUsed = 1;
+      if (runTacticalAuto(t).winner === 'a') w++;
+    }
+    return w;
+  };
+  assert.ok(playPair('wedge', 'wild_geese') > 20, 'wedge should beat wild_geese');
+  assert.ok(playPair('wild_geese', 'fish_scale') > 20, 'wild_geese should beat fish_scale');
+  assert.ok(playPair('fish_scale', 'wedge') > 20, 'fish_scale should beat wedge');
+
+  // 3. Tactical artifact hooks: war elephant shockPct (melee only), dunjia/taiping fire arrows, yitian side aura, mozi city aura, passiveSiegePenalty.
+  const ally = resetOfficerPlain(g, g.officers.find((o) => o.faction === 1 && o.id !== a.id && !o.isRuler), { war: 90, lead: 90, int: 90, cha: 90 });
+  const cityMate = resetOfficerPlain(g, g.officers.find((o) => o.faction === 0 && o.id !== d.id && !o.isRuler), { war: 85, lead: 85, int: 85, cha: 85 });
+  const attCity = g.cities.find((c) => c.faction === 1)?.id ?? g.cities[0].id;
+  const defCity = byKey(g.cities, 'hu_lao_guan');
+  defCity.faction = 0;
+  a.city = attCity; ally.city = attCity; a.soldiers = Math.min(3000, troopCap(g, a)); ally.soldiers = Math.min(3000, troopCap(g, ally));
+  d.city = defCity.id; cityMate.city = defCity.id; d.soldiers = Math.min(3000, troopCap(g, d)); cityMate.soldiers = Math.min(3000, troopCap(g, cityMate));
+
+  const baseField = createFieldBattle(g, {
+    cityId: defCity.id, fromCityId: attCity, attackerFaction: 1, defenderFaction: 0,
+    attackerIds: [a.id, ally.id], defenderIds: [d.id], seed: 7301,
+  });
+  const tacBase = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, cityDefense: 500, field: baseField, seed: 7302 });
+  const aInfBase = getLiveTacticalUnits(tacBase, 'a').find((u) => u.kind === 'inf');
+  const aArcBase = getLiveTacticalUnits(tacBase, 'a').find((u) => u.kind === 'arc');
+  const dArcBase = getLiveTacticalUnits(tacBase, 'd').find((u) => u.kind === 'arc');
+  const baseMelee = computeSquadAttackDamage(tacBase, aInfBase, dArcBase, { ranged: false }).expected;
+  const baseFireArrow = computeSquadAttackDamage(tacBase, aArcBase, dArcBase, { ranged: true, fire: true }).expected;
+
+  // Give ally yitian_sword, a war_elephant + dunjia_tianshu, cityMate mozi.
+  giveCityArtifactTo(g, ally, 'art_yitian_sword');
+  giveCityArtifactTo(g, a, 'art_war_elephant');
+  giveCityArtifactTo(g, a, 'art_dunjia_tianshu');
+  const tacArt = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, cityDefense: 500, field: baseField, seed: 7302 });
+  const aInfArt = getLiveTacticalUnits(tacArt, 'a').find((u) => u.kind === 'inf');
+  const aArcArt = getLiveTacticalUnits(tacArt, 'a').find((u) => u.kind === 'arc');
+  const dArcArt = getLiveTacticalUnits(tacArt, 'd').find((u) => u.kind === 'arc');
+  assert.ok(computeSquadAttackDamage(tacArt, aInfArt, dArcArt, { ranged: false }).expected > baseMelee, 'yitian + war_elephant boost melee damage');
+  assert.ok(computeSquadAttackDamage(tacArt, aArcArt, dArcArt, { ranged: true, fire: true }).expected > baseFireArrow, 'dunjia_tianshu + yitian boost fire arrow damage');
+
+  // mozi city aura reduces damage taken by city defender even though cityMate is not in the tactical skirmish.
+  const preMoziDmg = computeSquadAttackDamage(tacArt, aInfArt, dArcArt, { ranged: false }).expected;
+  giveCityArtifactTo(g, cityMate, 'art_mozi');
+  const tacMozi = createTacticalBattle(g, { attackerId: a.id, defenderId: d.id, terrain: 'castle', isCastle: true, cityDefense: 500, field: baseField, seed: 7302 });
+  assert.equal(tacMozi.citySiegeDefPct > 0, true);
+  assert.ok(computeSquadAttackDamage(tacMozi, getLiveTacticalUnits(tacMozi, 'a').find((u) => u.kind === 'inf'), getLiveTacticalUnits(tacMozi, 'd').find((u) => u.kind === 'arc'), { ranged: false }).expected < preMoziDmg);
+
+  // heavy_wound passiveSiegePenalty (+30%) increases incoming damage for defending units.
+  const healthyTake = computeSquadAttackDamage(tacBase, aInfBase, dArcBase, { ranged: false }).expected;
+  d.health = 'heavy_wound';
+  const woundTake = computeSquadAttackDamage(tacBase, aInfBase, dArcBase, { ranged: false }).expected;
+  assert.ok(woundTake > healthyTake, 'passiveSiegePenalty increases incoming damage on wounded defenders');
+
+  // 4. Duel: taunt curse strictly lowers expected DPR despite +20% dmg, weapon matchup shifts hit +-3pp, critRate <= 8.
+  d.health = 'healthy';
+  resetOfficerPlain(g, a, { war: 100, lead: 100, luck: 150 });
+  resetOfficerPlain(g, d, { war: 100, lead: 100, luck: 90 });
+  const duel = createDuel(g, { attackerId: a.id, defenderId: d.id, seed: 7305 });
+  duel.side.a.weaponClass = 'sword';
+  duel.side.d.weaponClass = 'sword';
+  const pNorm = previewDuelCommand(duel, 'a', 'attack');
+  assert.ok(pNorm.critRate <= 8, `critRate capped at <= 8 (got ${pNorm.critRate})`);
+  duel.side.a.curse = 3;
+  const pCurse = previewDuelCommand(duel, 'a', 'attack');
+  const edprNorm = (pNorm.p / 100) * pNorm.damage.expected;
+  const edprCurse = (pCurse.p / 100) * pCurse.damage.expected;
+  assert.ok(edprCurse < edprNorm, `taunt curse must net-debuff eDPR (healthy=${edprNorm.toFixed(2)}, cursed=${edprCurse.toFixed(2)})`);
+  duel.side.a.curse = 0;
+  duel.side.d.weaponClass = 'blade'; // sword > blade (+3pp hit)
+  assert.equal(previewDuelCommand(duel, 'a', 'attack').p - pNorm.p, 3);
 });

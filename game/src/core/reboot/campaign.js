@@ -14,6 +14,7 @@ import {
 import {
   createOfficerState,
   effStat,
+  addMerit,
   awardDomesticAction,
   computeLoyaltyCap,
   resetMonthlyCounters,
@@ -587,7 +588,24 @@ function settleAnnualOfficers(g, rng) {
             successions.push({ factionId: prevFac, oldRulerId: o.id, newRulerId: NONE, fell: true });
           }
         }
+
+        if (prevCity && isPassCity(prevCity) && prevCity.faction !== NONE) {
+          const hasRemaining = g.officers.some(
+            (m) => m && m.id !== o.id && isAliveOfficer(m) && m.faction === prevCity.faction && m.city === prevCity.id,
+          );
+          if (!hasRemaining) {
+            prevCity.faction = NONE;
+            prevCity.governor = NONE;
+            prevCity.domesticPoints = 0;
+            prevCity.domesticPointsMax = 0;
+          }
+        }
+        continue;
       }
+    }
+
+    if (o.status === 'serving' && o.faction !== NONE && !o.isRuler) {
+      addMerit(o, 20);
     }
   }
 

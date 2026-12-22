@@ -25,6 +25,7 @@ import {
 import {
   getOfficerEffects,
   getCityAuraEffects,
+  getFactionAuraEffects,
   getHiddenCityArtifacts,
   getArtifactRecord,
   discoverHiddenArtifact,
@@ -1132,6 +1133,23 @@ function buildRecruitCheckParams(g, city, officer, target) {
 
   const relWithRuler = ruler ? relationBonusWithRuler(g, target.id, ruler.id) : 0;
   if (relWithRuler < 0) mod += relWithRuler;
+
+  const { effects } = getOfficerEffects(g, officer);
+  let itemDiploBonus = 0;
+  for (const e of effects) {
+    if (e.effect === 'imperial_aura') continue;
+    const bonus = finiteOr(e.params?.diploHitBonus, 0);
+    if (bonus !== 0 && (e.params?.scope == null || e.params.scope === 'all_diplo' || e.params.scope === 'diplo_recruit')) {
+      itemDiploBonus += bonus;
+    }
+  }
+  const factionDiploBonus = finiteOr(getFactionAuraEffects(g, city.faction)?.diploHitBonus, 0);
+  mod += Math.round(itemDiploBonus + factionDiploBonus);
+
+  const hasChaAura = getCityGarrisonOfficers(g, city).some(
+    (mate) => getOfficerEffects(g, mate).mods.chaAura === true,
+  );
+  if (hasChaAura) mod += 6;
 
   return {
     atkMain,

@@ -524,3 +524,39 @@ test('review regressions: JSON save/load hook re-bind, dead officers never overf
   assert.equal(picked.deployed.length, 10);
   assert.equal(picked.deployed.some((o) => o.id === unarmedCivil.id), false, '0-soldier officer must not displace armed fighting generals');
 });
+
+test('Batch 1 regression: art_bronze_tally troopCapAura boosts same-city allies and reconciles on unequip', () => {
+  const g = makeLiveGame();
+  const caoCao = byKey(g.officers, 'cao_cao');
+  const cityId = caoCao.city;
+  const ally = g.officers.find((o) => o.faction === 2 && o.city === cityId && o.id !== caoCao.id && !o.isRuler);
+  assert.ok(ally, 'need same-city ally for Cao Cao');
+
+  const tally = ITEMS_DATA.find((x) => x.key === 'art_bronze_tally');
+  assert.ok(tally, 'missing art_bronze_tally');
+  const rec = g.artifacts[tally.id];
+  rec.holderType = 'city';
+  rec.holderId = cityId;
+  rec.discovered = true;
+
+  const baseHolderCap = troopCap(g, caoCao);
+  const baseAllyCap = troopCap(g, ally);
+  assert.equal(Object.hasOwn(troopCapBreakdown(g, ally), 'auraBonus'), false);
+
+  const eqRes = equipArtifact(g, { officerId: caoCao.id, artifactId: tally.id, cityId });
+  assert.equal(eqRes.ok, true);
+  assert.equal(troopCapBreakdown(g, caoCao).auraBonus, 1000);
+  assert.equal(troopCapBreakdown(g, ally).auraBonus, 1000);
+  // Holder gains +1000 auraBonus plus +14 lead stat boost from art_bronze_tally; same-city ally gains +1000 auraBonus.
+  assert.ok(troopCap(g, caoCao) >= Math.min(TROOP_CAP_MAX, baseHolderCap + 1000));
+  assert.equal(troopCap(g, ally), Math.min(TROOP_CAP_MAX, baseAllyCap + 1000));
+
+  // Fill ally to buffed cap, then unequip tally from holder: ally overflow must reconcile automatically.
+  ally.soldiers = troopCap(g, ally);
+  const prevManpower = g.cities[cityId].manpower;
+  const uneq = unequipArtifact(g, { officerId: caoCao.id, slot: 'relic', cityId });
+  assert.equal(uneq.ok, true);
+  assert.equal(troopCap(g, ally), baseAllyCap);
+  assert.equal(ally.soldiers, baseAllyCap);
+  assert.ok(g.cities[cityId].manpower >= prevManpower);
+});

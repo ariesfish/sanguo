@@ -986,16 +986,19 @@ export function generateTacticalMap(terrainType, { isCastle = false, isPass = fa
     for (const x of bandIndices) {
       for (let y = 0; y < TACTICAL_H; y++) {
         if (y >= y0 && y <= y1) continue;
-        if (castleMode && x >= 8) grid[y][x] = TACTICAL_TILE.castleWall;
+        if (castleMode) grid[y][x] = TACTICAL_TILE.castleWall;
         else grid[y][x] = x === 9 ? gateWall : mainBarrier;
       }
     }
-    // Flanking approach ledges on cols 5 and 10 (outside the funnel mouth).
+    // Flanking approach ledges on col 5 (and gatehouse wings on col 10 outside corridor).
     const flankTile = terrain === 'river' ? TACTICAL_TILE.shallow : mainBarrier;
     for (let y = 0; y < TACTICAL_H; y++) {
       if (y < y0 - 1 || y > y1 + 1) {
         grid[y][5] = flankTile;
-        grid[y][10] = flankTile;
+        if (!castleMode) grid[y][10] = flankTile;
+      }
+      if (castleMode && (y < y0 || y > y1)) {
+        grid[y][10] = TACTICAL_TILE.castleWall;
       }
     }
 

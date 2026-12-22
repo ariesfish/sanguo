@@ -47,6 +47,8 @@ import {
   tickMonthlyHealth,
   treatAtClinic,
   xpStepCost,
+  MERIT_MAX,
+  addMerit,
 } from '../src/core/reboot/officer.js';
 import { EFF_STAT_MAX, QUAL_CAPS, createRng } from '../src/core/reboot/ruleset.js';
 import { loadRebootData } from '../tools/check_reboot_data.mjs';
@@ -758,4 +760,31 @@ test('review regressions: single-slot equipment exclusivity, dead officers never
   const zeroRew = rewardOfficer({ factions: [{ id: 0, ruler: 5 }], officers: [ruler, sub] }, sub, 0);
   assert.equal(zeroRew.applied, 0);
   assert.equal(sub.rewardsThisMonth, 0);
+});
+
+test('Batch 1 regression: officer merit accrual bypasses qualCap and clamps at MERIT_MAX', () => {
+  const capped = createOfficerState(
+    { id: 101, key: 'capped_dev', base: { war: 150, lead: 150, int: 150, pol: 150, cha: 150, luck: 90 } },
+    { level: 30, merit: 0 },
+  );
+  assert.equal(addMerit(capped, 0), 0);
+  assert.equal(addMerit(capped, -25), 0);
+
+  const devRes = awardDomesticAction(capped, 'develop');
+  assert.equal(devRes.ok, true);
+  assert.equal(devRes.meritDelta, 10);
+  assert.equal(capped.merit, 10, 'merit accrues even when pol is at qualCap');
+
+  const siegeRes = awardBattleAction(capped, 'siege_capture');
+  assert.equal(siegeRes.ok, true);
+  assert.equal(siegeRes.meritDelta, 60);
+  assert.equal(capped.merit, 70);
+
+  const over = addMerit(capped, 5000);
+  assert.equal(capped.merit, MERIT_MAX);
+  assert.equal(over, MERIT_MAX - 70);
+
+  // Without a loyalty-cap artifact hook, breakdown keeps exact 7 keys.
+  const plainCap = computeLoyaltyCap({ factions: [{ id: 0, ruler: 1 }], officers: [capped] }, capped);
+  assert.equal(Object.hasOwn(plainCap, 'itemBonus'), false);
 });

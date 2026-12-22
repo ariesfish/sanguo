@@ -29,7 +29,7 @@ import {
   redeployOfficer,
   refreshFactionTurnResources,
 } from '../src/core/reboot/domestic.js';
-import { createRebootCampaign } from '../src/core/reboot/campaign.js';
+import { createRebootCampaign, advanceMonth } from '../src/core/reboot/campaign.js';
 import {
   MAX_BATTLE_DAYS,
   HEAVY_TROOP_THRESHOLD,
@@ -2185,4 +2185,119 @@ test('MINOR 6: clearFactionExternalRefs cleans provinceInspectors & alliances on
   assert.equal(qingZhou.faction, NONE, 'remaining city reverts to NONE');
   assert.equal(Object.hasOwn(g.provinceInspectors, 4), false, 'provinceInspectors[4] cleared on 0-living-officer fall');
   assert.equal(g.diplomacy.alliances.some((a) => a.a === 4 || a.b === 4), false, 'alliances referencing fallen faction cleared');
+});
+
+test('Batch 1 regression: blazing_fire river forbid, castle defender spawn, jiaowei morale, dragon_scale, noWarDeath, pass natural death revert', () => {
+  const g = createRebootCampaign(DATA, { playerFactionId: 1, seed: 2050 });
+  const huLao = byKey(g.cities, 'hu_lao_guan');
+  const luoYang = byKey(g.cities, 'luo_yang');
+  huLao.faction = 0;
+  luoYang.faction = 1;
+  const att = byKey(g.officers, 'yan_liang');
+  const def = byKey(g.officers, 'hua_xiong');
+  att.faction = 1; att.city = luoYang.id; att.base.int = 120; att.qual.int = 'S'; att.soldiers = Math.min(3000, troopCap(g, att)); att.status = 'serving';
+  def.faction = 0; def.city = huLao.id; def.soldiers = Math.min(3000, troopCap(g, def)); def.status = 'serving';
+  const allyQ = g.officers.find((o) => o.faction === 0 && o.id !== def.id && !o.isRuler);
+  allyQ.city = huLao.id; allyQ.soldiers = Math.min(2000, troopCap(g, allyQ));
+
+  // Give ally art_jiaowei_qin and def art_dragon_scale.
+  const qin = byKey(g.items, 'art_jiaowei_qin');
+  g.artifacts[qin.id].holderType = 'city';
+  g.artifacts[qin.id].holderId = huLao.id;
+  g.artifacts[qin.id].discovered = true;
+  equipArtifact(g, { officerId: allyQ.id, artifactId: qin.id, cityId: huLao.id });
+
+  const dragon = byKey(g.items, 'art_dragon_scale');
+  g.artifacts[dragon.id].holderType = 'city';
+  g.artifacts[dragon.id].holderId = huLao.id;
+  g.artifacts[dragon.id].discovered = true;
+  equipArtifact(g, { officerId: def.id, artifactId: dragon.id, cityId: huLao.id });
+
+  const field = createFieldBattle(g, {
+    cityId: huLao.id,
+    fromCityId: luoYang.id,
+    attackerFaction: 1,
+    defenderFaction: 0,
+    attackerIds: [att.id],
+    defenderIds: [def.id, allyQ.id],
+    attChest: { gold: 500, rice: 30000 },
+    defChest: { gold: 500, rice: 30000 },
+    seed: 2051,
+  });
+
+  // 1. Defender commander spawns directly on map.castle (prevents Day-1 empty-castle instant capture).
+  const fDef = findFieldUnit(field, def.id);
+  const fAtt = findFieldUnit(field, att.id);
+  assert.equal(fDef.x, field.map.castle.x);
+  assert.equal(fDef.y, field.map.castle.y);
+
+  // 2. art_jiaowei_qin +3 initial morale aura raises defender morale vs no-qin baseline.
+  const gNoQin = createRebootCampaign(DATA, { playerFactionId: 1, seed: 2050 });
+  byKey(gNoQin.cities, 'hu_lao_guan').faction = 0;
+  const def2 = byKey(gNoQin.officers, 'hua_xiong');
+  def2.faction = 0; def2.city = huLao.id; def2.soldiers = Math.min(3000, troopCap(gNoQin, def2));
+  const fieldNoQin = createFieldBattle(gNoQin, {
+    cityId: huLao.id, fromCityId: luoYang.id, attackerFaction: 1, defenderFaction: 0,
+    attackerIds: [byKey(gNoQin.officers, 'yan_liang').id], defenderIds: [def2.id], seed: 2051,
+  });
+  assert.ok(fDef.morale >= findFieldUnit(fieldNoQin, def2.id).morale);
+
+  // 3. blazing_fire is forbidden on TERRAIN.river.
+  assert.equal(FIELD_STRATEGY_BY_ID.blazing_fire.forbidTargetTerrains.includes(TERRAIN.river), true);
+  field.map.grid[fDef.y][fDef.x] = TERRAIN.river;
+  fAtt.x = fDef.x - 1; fAtt.y = fDef.y;
+  field.pool.att = 30;
+  const prevBlaze = previewStrategy(field, { casterId: fAtt.id, strategyId: 'blazing_fire', targetId: fDef.id });
+  assert.equal(prevBlaze.ok, false);
+  assert.equal(prevBlaze.code, 'invalid_terrain');
+
+  // 4. noWarDeath alias honored in settleFieldBattle and art_dragon_scale prevents heavy_wound.
+  g.options = { noWarDeath: true };
+  def.hp = 20;
+  fDef.hp = 20;
+  fDef.soldiers = 0;
+  fDef.gone = true;
+  fDef.fate = 'dead';
+  fDef.hp = 0;
+  field.over = { winner: 'att', loser: 'def', reason: 'annihilated' };
+  const sRes = settleFieldBattle(g, field, { rng: createRng(7) });
+  assert.equal(sRes.ok, true);
+  assert.notEqual(def.status, 'dead', 'noWarDeath option alias prevents battle death');
+
+  // Reset field for direct heavy_wound roll test on art_dragon_scale (hp=30 -> would roll heavy_wound at d100=1..60, downgraded to light_wound).
+  def.status = 'serving';
+  def.health = 'healthy';
+  def.hp = 30;
+  def.faction = 0;
+  def.city = huLao.id;
+  def.soldiers = 1000;
+  const fieldW = createFieldBattle(g, {
+    cityId: huLao.id, fromCityId: luoYang.id, attackerFaction: 1, defenderFaction: 0,
+    attackerIds: [att.id], defenderIds: [def.id], seed: 2052,
+  });
+  findFieldUnit(fieldW, def.id).hp = 30;
+  fieldW.over = { winner: 'att', loser: 'def', reason: 'castle_captured' };
+  settleFieldBattle(g, fieldW, { rng: fixedD100Rng(1, 0) });
+  assert.equal(def.health, 'light_wound', 'art_dragon_scale downgrades heavy_wound to light_wound');
+
+  // 5. Natural lifespan death vacating sole pass garrison reverts pass to NONE via advanceMonth.
+  const gNat = createRebootCampaign(DATA, { playerFactionId: 1, seed: 2053 });
+  const passCity = byKey(gNat.cities, 'hu_lao_guan');
+  passCity.faction = 0;
+  for (const o of gNat.officers) {
+    if (o.city === passCity.id) o.city = 0;
+  }
+  const sole = byKey(gNat.officers, 'hua_xiong');
+  sole.faction = 0;
+  sole.isRuler = false;
+  sole.status = 'serving';
+  sole.city = passCity.id;
+  passCity.governor = sole.id;
+  sole.deathYear = gNat.year + 1;
+  gNat.month = 11; // Dec -> Jan triggers settleAnnualOfficers
+  const janRep = advanceMonth(gNat, { rng: () => 0.01 });
+  assert.equal(gNat.month, 0);
+  assert.equal(sole.status, 'dead');
+  assert.equal(passCity.faction, NONE, 'empty pass reverts to unowned NONE on natural death of sole garrison');
+  assert.ok(Array.isArray(janRep.deaths) && janRep.deaths.some((d) => d.officerId === sole.id));
 });

@@ -510,16 +510,18 @@ test('real Chromium E2E (#16): City Siege + Pass Chokepoint + Move/Synergy/Strat
       const f = window.__war2d.getField();
       const xr = f.units.find((u) => u.id === xrId);
       const foes = f.units.filter((u) => !u.gone && u.side === 'def').sort((a, b) => (a.commander ? 1 : 0) - (b.commander ? 1 : 0));
+      const countAdjDef = (x, y) => foes.filter((u) => Math.abs(u.x - x) + Math.abs(u.y - y) === 1).length;
       let pickedFoe = foes[0];
       for (const foe of foes) {
         const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-        const free = dirs.map(([dx, dy]) => [foe.x + dx, foe.y + dy])
-          .find(([nx, ny]) => nx >= 0 && nx < 32 && ny >= 0 && ny < 19 && !f.units.some((u) => !u.gone && u.id !== xrId && u.x === nx && u.y === ny));
+        const cands = dirs.map(([dx, dy]) => [foe.x + dx, foe.y + dy])
+          .filter(([nx, ny]) => nx >= 0 && nx < 32 && ny >= 0 && ny < 19 && !f.units.some((u) => !u.gone && u.id !== xrId && u.x === nx && u.y === ny));
+        const free = cands.find(([nx, ny]) => countAdjDef(nx, ny) === 1) ?? cands[0];
         if (free) {
           xr.x = free[0];
           xr.y = free[1];
           pickedFoe = foe;
-          break;
+          if (countAdjDef(free[0], free[1]) === 1) break;
         }
       }
       f.pool.att = 20;

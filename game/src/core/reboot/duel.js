@@ -59,17 +59,17 @@ export const MAX_DUEL_ACTIONS = 100;
 export const WEAPON_MATCHUP = Object.freeze({
   sword: Object.freeze({
     sword: Object.freeze({ relation: 'neutral', hitMod: 0, dmgMult: 1.0 }),
-    blade: Object.freeze({ relation: 'advantage', hitMod: 8, dmgMult: 1.12 }),
-    spear: Object.freeze({ relation: 'disadvantage', hitMod: -8, dmgMult: 0.90 }),
+    blade: Object.freeze({ relation: 'advantage', hitMod: 3, dmgMult: 1.05 }),
+    spear: Object.freeze({ relation: 'disadvantage', hitMod: -3, dmgMult: 0.95 }),
   }),
   blade: Object.freeze({
-    sword: Object.freeze({ relation: 'disadvantage', hitMod: -8, dmgMult: 0.90 }),
+    sword: Object.freeze({ relation: 'disadvantage', hitMod: -3, dmgMult: 0.95 }),
     blade: Object.freeze({ relation: 'neutral', hitMod: 0, dmgMult: 1.0 }),
-    spear: Object.freeze({ relation: 'advantage', hitMod: 8, dmgMult: 1.12 }),
+    spear: Object.freeze({ relation: 'advantage', hitMod: 3, dmgMult: 1.05 }),
   }),
   spear: Object.freeze({
-    sword: Object.freeze({ relation: 'advantage', hitMod: 8, dmgMult: 1.12 }),
-    blade: Object.freeze({ relation: 'disadvantage', hitMod: -8, dmgMult: 0.90 }),
+    sword: Object.freeze({ relation: 'advantage', hitMod: 3, dmgMult: 1.05 }),
+    blade: Object.freeze({ relation: 'disadvantage', hitMod: -3, dmgMult: 0.95 }),
     spear: Object.freeze({ relation: 'neutral', hitMod: 0, dmgMult: 1.0 }),
   }),
 });
@@ -481,8 +481,8 @@ export function previewDuelCommand(duel, side, command) {
     atkSub: atkLead,
     defMain: defWar,
     defSub: defLead,
-    base: cfg.base,
-    mod: matchup.hitMod + atkStatus.hitMod + curseHitMod,
+    base: cfg.base + matchup.hitMod + atkStatus.hitMod + curseHitMod,
+    mod: 0,
     scale: cfg.scale,
     atkLuck,
     defLuck,
@@ -490,7 +490,7 @@ export function previewDuelCommand(duel, side, command) {
   const chk = previewCheck(checkParams);
 
   const itemCritBonus = Math.min(3, Math.max(0, Math.round((atkMods.duelCritPct ?? 0) + (atkMods.critBonusPct ?? 0))));
-  const effectiveCritRate = Math.min(11, chk.critRate + itemCritBonus);
+  const effectiveCritRate = Math.min(8, chk.critRate + itemCritBonus);
 
   const baseDmg = Math.max(6, 15 + atkWar * 0.015 + (atkWar - defWar) * 0.01);
   const offenseMult = cfg.dmgMult

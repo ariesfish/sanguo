@@ -85,6 +85,7 @@ export const REMOVED_COMMANDS = Object.freeze(['study']);
 export const LOYALTY_BASE = 60;
 export const LOYALTY_MIN = 40;
 export const LOYALTY_MAX = 100;
+export const MERIT_MAX = 1000;
 export const REWARD_DIMINISHING_MULTIPLIERS = Object.freeze([1.0, 0.5, 0.25]);
 
 export const RELATION_LOYALTY_MOD = Object.freeze({
@@ -121,6 +122,26 @@ const BATTLE_XP_TABLE = Object.freeze({
   kill_general: Object.freeze([Object.freeze(['war', 50])]),
   strategy_cast: Object.freeze([Object.freeze(['int', 30])]),
   strategy_counter: Object.freeze([Object.freeze(['int', 40])]),
+});
+
+const DOMESTIC_MERIT_TABLE = Object.freeze({
+  develop: 10,
+  flood: 10,
+  order: 10,
+  defense: 10,
+  governor_month: 12,
+  recruit: 15,
+  diplomacy: 15,
+});
+
+const BATTLE_MERIT_TABLE = Object.freeze({
+  campaign: 30,
+  skirmish_win: 25,
+  siege_capture: 60,
+  duel: 20,
+  kill_general: 45,
+  strategy_cast: 10,
+  strategy_counter: 10,
 });
 
 // Total 5-track XP reaching Lv30 (full-time dual-role / dedicated core across a 10-year campaign).
@@ -511,6 +532,16 @@ export function gainBehaviorXp(officer, track, amount, { source = 'domestic' } =
   };
 }
 
+export function addMerit(officer, amount) {
+  if (!officer || typeof officer !== 'object') return 0;
+  const grant = Math.max(0, Math.round(finiteOr(amount, 0)));
+  if (grant <= 0) return 0;
+  const prev = Math.max(0, Math.round(finiteOr(officer.merit, 0)));
+  const next = Math.min(MERIT_MAX, prev + grant);
+  officer.merit = next;
+  return next - prev;
+}
+
 function applyActionTable(officer, actionType, table, source) {
   if (REMOVED_COMMANDS.includes(actionType)) {
     return {
@@ -518,6 +549,7 @@ function applyActionTable(officer, actionType, table, source) {
       ok: false,
       gainedXp: 0,
       statDelta: 0,
+      meritDelta: 0,
       changes: [],
       level: officer?.level ?? 1,
       cappedReason: 'removed_command',
@@ -530,6 +562,7 @@ function applyActionTable(officer, actionType, table, source) {
       ok: false,
       gainedXp: 0,
       statDelta: 0,
+      meritDelta: 0,
       changes: [],
       level: officer?.level ?? 1,
       cappedReason: 'unknown_action',
@@ -546,11 +579,14 @@ function applyActionTable(officer, actionType, table, source) {
     if (!firstCap && res.cappedReason) firstCap = res.cappedReason;
     changes.push({ track, ...res });
   }
+  const meritTable = source === 'domestic' ? DOMESTIC_MERIT_TABLE : BATTLE_MERIT_TABLE;
+  const meritDelta = addMerit(officer, meritTable[actionType] ?? 0);
   return {
     action: actionType,
     ok: true,
     gainedXp: totalXp,
     statDelta: totalDelta,
+    meritDelta,
     changes,
     level: officer.level,
     cappedReason: firstCap,
@@ -647,8 +683,12 @@ export function computeLoyaltyCap(g, idOrOfficer) {
   const meritBonus = meritBonusOf(officer);
   const relTarget = ruler ? ruler.id : rulerId;
   const relationBonus = relTarget != null ? relationBonusWithRuler(g, officer.id, relTarget) : 0;
+  const itemBonusInfo = typeof g?.getLoyaltyCapItemBonuses === 'function'
+    ? g.getLoyaltyCapItemBonuses(officer)
+    : null;
+  const itemBonus = Math.max(0, Math.round(finiteOr(itemBonusInfo?.total, 0)));
 
-  const raw = LOYALTY_BASE + rulerChaBonus + officeBonus + meritBonus + relationBonus;
+  const raw = LOYALTY_BASE + rulerChaBonus + officeBonus + meritBonus + relationBonus + itemBonus;
   const cap = Math.round(clamp(raw, LOYALTY_MIN, LOYALTY_MAX));
 
   return {
@@ -658,6 +698,7 @@ export function computeLoyaltyCap(g, idOrOfficer) {
     officeBonus,
     meritBonus,
     relationBonus,
+    ...(itemBonus > 0 ? { itemBonus } : {}),
     isRuler: false,
   };
 }

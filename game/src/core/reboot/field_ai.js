@@ -189,7 +189,7 @@ export function shouldUnitWithdrawOrHeal(g, field, unit) {
   const health = o?.health ?? 'healthy';
   const chestGold = Math.max(0, finiteOr(field.chests?.[unit.side]?.gold, 0));
 
-  const severeHealth = health === 'heavy_wound' || health === 'severe_illness';
+  const severeHealth = health === 'heavy_wound' || health === 'severe_ill';
   const needsClinic = chestGold >= FIELD_CLINIC_COST
     && (unit.hp <= 62 || health !== 'healthy');
 
@@ -446,7 +446,7 @@ export function chooseInitialFormation(g, tactical, side) {
   if (side === 'd' && tactical.isCastle) return 'castle_defense';
 
   const terrain = tactical.terrain ?? 'plain';
-  if (terrain === 'forest' || terrain === 'mountain' || terrain === 'river') {
+  if (terrain === 'forest' || terrain === 'river') {
     return 'long_snake';
   }
 
@@ -904,7 +904,8 @@ function pickBestAdjacentEnemy(g, field, unit) {
   const target = foes[0];
   const onCastle = unit.side === 'def' && field.map?.castle
     && unit.x === field.map.castle.x && unit.y === field.map.castle.y;
-  if (onCastle && unit.soldiers < target.soldiers * 0.45 && myPow < 300000) {
+  if (onCastle) {
+    if (target.soldiers <= unit.soldiers * 0.35 && target.soldiers <= 1500) return target;
     return null;
   }
   const targetOnCastle = unit.side === 'att' && field.map?.castle

@@ -435,7 +435,7 @@ export const FIELD_STRATEGIES = Object.freeze([
     ratio: 0.20,
     splashFactor: 0.75,
     moraleHit: -14,
-    forbidTargetTerrains: Object.freeze([TERRAIN.castle]),
+    forbidTargetTerrains: Object.freeze([TERRAIN.river, TERRAIN.castle]),
     preferTerrains: Object.freeze([TERRAIN.forest]),
   }),
   Object.freeze({
@@ -821,7 +821,7 @@ export function terrainModifiers(
 
 // ---------- Morale (0-100) & Bond Synergy (Manhattan <= 2) ----------
 
-export function computeInitialMorale(g, officer, { commander = null, supplyRatio = 1 } = {}) {
+export function computeInitialMorale(g, officer, { commander = null, supplyRatio = 1, chaAuraBonus = 0 } = {}) {
   const lead = effStat(g, officer, 'lead');
   const cmd = commander ?? officer;
   const cmdCha = cmd ? effStat(g, cmd, 'cha') : 80;
@@ -829,7 +829,7 @@ export function computeInitialMorale(g, officer, { commander = null, supplyRatio
   const sr = finiteOr(supplyRatio, 1);
   const supplyMod = sr >= 1 ? 3 : sr >= 0.5 ? 0 : sr > 0 ? -5 : -10;
   const itemStartBonus = g && officer ? (getOfficerEffects(g, officer).mods.startMoraleBonus ?? 0) : 0;
-  return Math.round(clamp(60 + Math.floor(lead / 4) + commanderChaMod + supplyMod + itemStartBonus, 50, 95));
+  return Math.round(clamp(60 + Math.floor(lead / 4) + commanderChaMod + supplyMod + itemStartBonus + chaAuraBonus, 50, 95));
 }
 
 export function moraleModifiers(morale, { effLead = 80, moraleSteady = false } = {}) {
@@ -984,10 +984,13 @@ export function createFieldBattle(g, {
     const dailyRice = computeDailyRice(sideTroops);
     const supplyRatio = dailyRice > 0 ? Math.max(0, finiteOr(chest?.rice, 0)) / (dailyRice * 10) : 1;
     const commanderObj = resolved[0] ?? null;
+    const chaAuraBonus = resolved.some((o) => getOfficerEffects(g, o).mods.chaAura === true) ? 3 : 0;
 
     return resolved.map((o, idx) => {
-      const [x, y] = slots[idx];
-      const morale = computeInitialMorale(g, o, { commander: commanderObj, supplyRatio });
+      const [x, y] = (side === 'def' && map.castle)
+        ? (idx === 0 ? [map.castle.x, map.castle.y] : slots[idx - 1])
+        : slots[idx];
+      const morale = computeInitialMorale(g, o, { commander: commanderObj, supplyRatio, chaAuraBonus });
       o.morale = morale;
       return {
         id: o.id,
@@ -1817,11 +1820,17 @@ export function castStrategy(field, { casterId, strategyId, targetId = null, rng
           hpLoss = Math.min(u.hp, Math.max(1, rawHp));
           const nextHp = Math.max(0, u.hp - hpLoss);
           if (uOff) {
+            const targetEffects = getOfficerEffects(g, uOff).mods;
             const wRes = applyBattleWound(uOff, nextHp, {
-              noWarDeath: Boolean(g?.options?.noBattleDeath),
-              woundResistPct: getOfficerEffects(g, uOff).mods.woundRateReducePct ?? 0,
+              noWarDeath: Boolean(g?.options?.noBattleDeath ?? g?.options?.noWarDeath),
+              woundResistPct: targetEffects.woundRateReducePct ?? 0,
               rng: activeRng,
             });
+            if (wRes.outcome === 'heavy_wound' && targetEffects.preventSevereWound) {
+              uOff.health = 'light_wound';
+              wRes.outcome = 'light_wound';
+              wRes.health = 'light_wound';
+            }
             u.hp = wRes.hp;
             woundOutcome = wRes.outcome;
             if (wRes.outcome === 'dead') {

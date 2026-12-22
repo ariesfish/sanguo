@@ -1624,3 +1624,103 @@ test('regression diplomacy & locks: target siege/battle locks, mid-battle breakA
   for (let i = 0; i < 5; i++) advanceMonth(gDecay);
   assert.equal(gDecay.diplomacy.breachPenalty[4], undefined, 'breachPenalty clears after 6 months');
 });
+
+test('Batch 1 regression: loyalty-cap artifacts, annual service merit, and recruit artifact bonuses work', () => {
+  const g = createRebootCampaign(DATA, { playerFactionId: 2, seed: 2040 });
+  const cao = byKey(g.officers, 'cao_cao');
+  const cityId = cao.city;
+  const sub = g.officers.find((o) => o.faction === 2 && o.city === cityId && !o.isRuler && o.id !== cao.id);
+  const otherCityId = g.cities.find((c) => c.faction === 2 && c.id !== cityId)?.id ?? cityId;
+  const farSub = g.officers.find((o) => o.faction === 2 && !o.isRuler && o.id !== cao.id && o.id !== sub.id) ?? sub;
+  farSub.city = otherCityId;
+
+  // Test self, city, and faction loyalty-cap artifacts cleanly one by one.
+  const placeAndEquip = (key, target) => {
+    const it = byKey(g.items, key);
+    const rec = g.artifacts[it.id];
+    const cid = target.city;
+    if (rec.holderType === 'officer') {
+      const prev = g.officers.find((o) => o.id === rec.holderId);
+      if (prev?.artifacts) prev.artifacts[rec.slot] = null;
+    }
+    rec.holderType = 'city';
+    rec.holderId = cid;
+    rec.discovered = true;
+    const r = equipArtifact(g, { officerId: target.id, artifactId: it.id, cityId: cid });
+    assert.equal(r.ok, true, `equip ${key} failed: ${r.code}`);
+    return it;
+  };
+
+  sub.loyalty = 80;
+  sub.merit = 0;
+  sub.officeRank = 0;
+  const baseCap = computeLoyaltyCap(g, sub).cap;
+  const baseFarCap = computeLoyaltyCap(g, farSub).cap;
+
+  placeAndEquip('art_jade_belt', sub); // +5 self
+  assert.equal(computeLoyaltyCap(g, sub).itemBonus, 5);
+  assert.equal(computeLoyaltyCap(g, sub).cap, Math.min(LOYALTY_MAX, baseCap + 5));
+
+  placeAndEquip('art_zuozhuan', sub); // +5 self (book slot)
+  assert.equal(computeLoyaltyCap(g, sub).itemBonus, 10);
+
+  placeAndEquip('art_han_gold_seal', cao); // +5 city
+  assert.equal(computeLoyaltyCap(g, sub).itemBonus, 15);
+
+  placeAndEquip('art_imperial_seal', cao); // replaces relic on cao (+8 faction; also +20 cha lifts rulerChaBonus)
+  assert.equal(computeLoyaltyCap(g, sub).itemBonus, 18);
+  assert.equal(computeLoyaltyCap(g, farSub).itemBonus, 8);
+  assert.ok(computeLoyaltyCap(g, farSub).cap >= Math.min(LOYALTY_MAX, baseFarCap + 8));
+
+  placeAndEquip('art_nine_bestowments', cao); // replaces relic on cao (+6 city) -> 10 self + 6 city = 16
+  assert.equal(computeLoyaltyCap(g, sub).itemBonus, 16);
+  assert.equal(computeLoyaltyCap(g, farSub).itemBonus ?? 0, 0);
+
+  // Annual service merit (+20 in January for non-ruler serving officers).
+  const meritBeforeJan = sub.merit;
+  g.month = 11; // December -> advanceMonth ticks into January
+  advanceMonth(g, { rng: () => 0.9 });
+  assert.equal(g.month, 0);
+  assert.equal(sub.merit, meritBeforeJan + 20, 'annual January service grants +20 merit to non-ruler');
+
+  // art_zhanguoce, art_heshi_bi, and city-garrison art_jiaowei_qin boost previewRecruit odds.
+  const gRec = createRebootCampaign(DATA, { playerFactionId: 2, seed: 2041 });
+  const caoR = byKey(gRec.officers, 'cao_cao');
+  const envoy = gRec.officers.find((o) => o.faction === 2 && o.city === caoR.city && o.id !== caoR.id && !o.isRuler);
+  const mate = gRec.officers.find((o) => o.faction === 2 && !o.isRuler && o.id !== caoR.id && o.id !== envoy.id);
+  mate.city = caoR.city;
+  envoy.base.cha = 85;
+  envoy.qual.cha = 'A';
+  const target = gRec.officers.find((o) => o.faction === NONE && o.status === 'ronin')
+    ?? gRec.officers.find((o) => o.faction === NONE && o.isAlive !== false);
+  target.status = 'ronin';
+  target.faction = NONE;
+  target.city = caoR.city;
+  target.base.int = 90;
+  target.base.cha = 90;
+  target.qual.int = 'A';
+  target.qual.cha = 'A';
+
+  const baseRec = previewRecruit(gRec, { cityId: caoR.city, officerId: envoy.id, targetOfficerId: target.id });
+  assert.equal(baseRec.ok, true);
+
+  const equipTo = (key, off) => {
+    const it = byKey(gRec.items, key);
+    const rec = gRec.artifacts[it.id];
+    rec.holderType = 'city';
+    rec.holderId = off.city;
+    rec.discovered = true;
+    assert.equal(equipArtifact(gRec, { officerId: off.id, artifactId: it.id, cityId: off.city }).ok, true);
+  };
+  equipTo('art_zhanguoce', envoy);
+  const zgcRec = previewRecruit(gRec, { cityId: caoR.city, officerId: envoy.id, targetOfficerId: target.id });
+  assert.ok(zgcRec.p > baseRec.p, 'art_zhanguoce boosts recruit preview hit odds');
+
+  equipTo('art_heshi_bi', caoR);
+  const hsRec = previewRecruit(gRec, { cityId: caoR.city, officerId: envoy.id, targetOfficerId: target.id });
+  assert.ok(hsRec.p >= zgcRec.p, 'art_heshi_bi faction aura contributes to recruit odds');
+
+  equipTo('art_jiaowei_qin', mate);
+  const qinRec = previewRecruit(gRec, { cityId: caoR.city, officerId: envoy.id, targetOfficerId: target.id });
+  assert.ok(qinRec.p > hsRec.p, 'city-garrison art_jiaowei_qin chaAura boosts recruit odds');
+});

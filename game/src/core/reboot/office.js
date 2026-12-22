@@ -264,10 +264,21 @@ export function troopCapBreakdown(g, idOrOfficer, { rankOverride = null, effLead
   const effLead = effLeadOverride != null
     ? Math.max(0, Math.round(finiteOr(effLeadOverride, 0)))
     : effStat(g, officer, 'lead');
-  const raw = officeBase + rulerBonus + effLead * TROOP_CAP_LEAD_SCALE;
+  const auraBonus = typeof g?.getTroopCapAuraBonus === 'function'
+    ? Math.max(0, Math.round(finiteOr(g.getTroopCapAuraBonus(officer), 0)))
+    : 0;
+  const raw = officeBase + rulerBonus + auraBonus + effLead * TROOP_CAP_LEAD_SCALE;
   const rounded = Math.round(raw / TROOP_STEP) * TROOP_STEP;
   const cap = Math.round(clamp(rounded, TROOP_CAP_MIN, TROOP_CAP_MAX));
-  return { cap, rank, officeBase, rulerBonus, effLead, raw };
+  return {
+    cap,
+    rank,
+    officeBase,
+    rulerBonus,
+    ...(auraBonus > 0 ? { auraBonus } : {}),
+    effLead,
+    raw,
+  };
 }
 
 export function troopCap(g, idOrOfficer, opts = undefined) {
@@ -432,6 +443,13 @@ export function bindOfficeEquipmentHook(g) {
   const wrapped = (state, officerId) => {
     prev?.(state, officerId);
     reconcileTroopOverflow(state, officerId);
+    const off = findOfficer(state, officerId);
+    const cid = off ? officerCityOf(off) : null;
+    if (cid != null) {
+      for (const mate of getCityGarrisonOfficers(state, cid)) {
+        if (mate.id !== off.id) reconcileTroopOverflow(state, mate);
+      }
+    }
   };
   wrapped[OFFICE_HOOK_TAG] = true;
   g.onEquipmentChanged = wrapped;

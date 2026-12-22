@@ -179,6 +179,18 @@ function findFallbackCity(g, ...candidates) {
 export function bindItemBonusProvider(g) {
   if (!g || typeof g !== 'object') return g;
   g.getItemBonuses = (officer, stat) => getOfficerItemBonuses(g, officer, stat);
+  Object.defineProperty(g, 'getLoyaltyCapItemBonuses', {
+    value: (officer) => getOfficerLoyaltyCapBonuses(g, officer),
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
+  Object.defineProperty(g, 'getTroopCapAuraBonus', {
+    value: (officer) => getOfficerTroopCapAuraBonus(g, officer),
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
   return g;
 }
 
@@ -488,6 +500,49 @@ export function getFactionAuraEffects(g, factionId) {
     out.sources.push({ officerId: o.id, effects: contributing.map((e) => e.key) });
   }
   return out;
+}
+
+export function getOfficerLoyaltyCapBonuses(g, officerIdOrObj) {
+  const officer = findOfficer(g, officerIdOrObj);
+  if (!officer || !isAliveOfficer(officer)) {
+    return { selfBonus: 0, cityBonus: 0, factionBonus: 0, total: 0 };
+  }
+  const selfBonus = Math.max(0, Math.round(finiteOr(getOfficerEffects(g, officer).mods.selfLoyaltyCapBonus, 0)));
+  const cid = officerCityOf(officer);
+  const fid = officerFactionOf(officer);
+  const city = cid != null ? findCity(g, cid) : null;
+  const cityBonus = (city && fid !== NONE && cityFactionOf(city) === fid)
+    ? Math.max(0, Math.round(finiteOr(getCityAuraEffects(g, city).cityLoyaltyCapBonus, 0)))
+    : 0;
+  const factionBonus = fid !== NONE
+    ? Math.max(0, Math.round(finiteOr(getFactionAuraEffects(g, fid).factionLoyaltyCapBonus, 0)))
+    : 0;
+  return {
+    selfBonus,
+    cityBonus,
+    factionBonus,
+    total: selfBonus + cityBonus + factionBonus,
+  };
+}
+
+export function getOfficerTroopCapAuraBonus(g, officerIdOrObj) {
+  const officer = findOfficer(g, officerIdOrObj);
+  if (!officer || !isAliveOfficer(officer)) return 0;
+  const cid = officerCityOf(officer);
+  const fid = officerFactionOf(officer);
+  if (cid == null || fid === NONE) {
+    return getOfficerEffects(g, officer).mods.troopCapAura ? 1000 : 0;
+  }
+  const city = findCity(g, cid);
+  if (!city || cityFactionOf(city) !== fid) {
+    return getOfficerEffects(g, officer).mods.troopCapAura ? 1000 : 0;
+  }
+  for (const o of toValues(g?.officers)) {
+    if (!isAliveOfficer(o)) continue;
+    if (officerCityOf(o) !== cid || officerFactionOf(o) !== fid) continue;
+    if (getOfficerEffects(g, o).mods.troopCapAura) return 1000;
+  }
+  return 0;
 }
 
 export function previewEquipDiff(g, officerIdOrObj, itemRef, { slot = null, tempMods = null } = {}) {

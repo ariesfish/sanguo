@@ -699,10 +699,12 @@ export function createStrategyWorkspace({
   const selectInitialCapital = () => {
     if (destroyed || ui.selectedCityId != null) return;
     const curG = ui.getCampaign();
+    const pId = playerFactionIdOf(curG);
     const pFac = getPlayerFaction(curG);
+    const capCity = pFac?.capital != null ? getCityById(curG, pFac.capital) : null;
     const startCity = (params?.focusCityId != null ? getCityById(curG, params.focusCityId) : null)
-      ?? getCityById(curG, pFac?.capital)
-      ?? (curG?.cities ?? []).find((c) => c && c.faction === playerFactionIdOf(curG))
+      ?? (capCity && capCity.faction === pId ? capCity : null)
+      ?? (curG?.cities ?? []).find((c) => c && c.faction === pId)
       ?? (curG?.cities ?? [])[0];
     if (startCity) {
       mapView.selectCity(startCity.id);

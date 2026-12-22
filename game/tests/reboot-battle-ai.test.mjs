@@ -723,3 +723,77 @@ test('autoBattle maintains statistical parity with headless Field+Tactical on eq
     assert.ok(stats.casRelDiffPct <= 25, `Casualty ratio diverged too far in ${spec.id}: ${stats.casRelDiffPct.toFixed(1)}%`);
   }
 });
+
+test('Batch 1 regression: field_ai severe_ill & mountain & wall anchor, autobattle real defense, capture rolls, and lethality', () => {
+  const g = createRebootCampaign(DATA, { seed: 2219 });
+  const att = prepOfficer(g, g.officers[0], { faction: 0, city: 0, soldiers: 5000, stats: { lead: 100, war: 100, int: 90 } });
+  const def = prepOfficer(g, g.officers[1], { faction: 1, city: 27, soldiers: 5000, stats: { lead: 100, war: 100, int: 90 } });
+  const wing = prepOfficer(g, g.officers[2], { faction: 1, city: 27, soldiers: 3000, hp: 45, health: 'severe_ill', stats: { lead: 90, war: 90, int: 80 } });
+  g.cities[0].faction = 0;
+  g.cities[27].faction = 1;
+  g.cities[27].defense = 440;
+
+  // 1. severe_ill health typo fixed in shouldUnitWithdrawOrHeal.
+  const field = createFieldBattle(g, {
+    cityId: 27, fromCityId: 0, attackerFaction: 0, defenderFaction: 1,
+    attackerIds: [att.id], defenderIds: [def.id, wing.id],
+    attChest: { gold: 500, rice: 40000 }, defChest: { gold: 500, rice: 40000 }, seed: 2220,
+  });
+  const wingUnit = field.units.find((u) => u.officerId === wing.id);
+  const wd = shouldUnitWithdrawOrHeal(g, field, wingUnit);
+  assert.equal(wd.withdraw, true);
+  assert.equal(wd.reason, 'severe_health');
+
+  // 2. chooseInitialFormation no longer forces long_snake on mountain.
+  const tacMtn = createTacticalBattle(g, { attackerId: att.id, defenderId: def.id, terrain: 'mountain', seed: 2221 });
+  assert.notEqual(chooseInitialFormation(g, tacMtn, 'a'), 'long_snake');
+  const tacFor = createTacticalBattle(g, { attackerId: att.id, defenderId: def.id, terrain: 'forest', seed: 2222 });
+  assert.equal(chooseInitialFormation(g, tacFor, 'a'), 'long_snake');
+
+  // 3. Castle defender anchors on walls instead of attacking out against equal adjacent enemy.
+  const defUnit = field.units.find((u) => u.officerId === def.id);
+  const attUnit = field.units.find((u) => u.officerId === att.id);
+  defUnit.x = field.map.castle.x;
+  defUnit.y = field.map.castle.y;
+  attUnit.x = Math.max(0, field.map.castle.x - 1);
+  attUnit.y = field.map.castle.y;
+  field.turn = 'def';
+  field.pool.def = 20;
+  let skirmishCalls = 0;
+  stepFieldAiTurn(g, field, {
+    resolveSkirmish: () => { skirmishCalls++; return { ok: true, summary: {}, settled: {} }; },
+    rng: createRng(2223),
+  });
+  assert.equal(skirmishCalls, 0, 'defender on castle walls must not attack out into equal/full-strength adjacent attacker');
+
+  // 4. autobattle produces captures when capturable losers hit soldiers=0 (never for art_di_lu guaranteedRetreat or loyalty=100).
+  let capturedCount = 0;
+  for (let i = 0; i < 40; i++) {
+    const gCap = createRebootCampaign(DATA, { seed: 2230 + i });
+    const aC = prepOfficer(gCap, gCap.officers[0], { faction: 0, city: 0, soldiers: 9000, officeRank: 8, stats: { lead: 140, war: 140, int: 110 } });
+    const dC = prepOfficer(gCap, gCap.officers[1], { faction: 1, city: 27, soldiers: 1200, loyalty: 70, stats: { lead: 75, war: 75, int: 70 } });
+    gCap.cities[0].faction = 0; gCap.cities[27].faction = 1; gCap.cities[27].defense = 440;
+    const fC = createFieldBattle(gCap, {
+      cityId: 27, fromCityId: 0, attackerFaction: 0, defenderFaction: 1,
+      attackerIds: [aC.id], defenderIds: [dC.id], attChest: { gold: 500, rice: 40000 }, defChest: { gold: 500, rice: 40000 }, seed: 2230 + i,
+    });
+    simulateAutoBattle(gCap, fC, { rng: createRng(2230 + i) });
+    if (fC.units[1].fate === 'captured') capturedCount++;
+  }
+  assert.ok(capturedCount > 0 && capturedCount < 40, `expected probabilistic captures in autobattle (got ${capturedCount}/40)`);
+
+  // art_di_lu guaranteedRetreat never rolls captured in autobattle.
+  for (let i = 0; i < 20; i++) {
+    const gDi = createRebootCampaign(DATA, { seed: 2280 + i });
+    const aD = prepOfficer(gDi, gDi.officers[0], { faction: 0, city: 0, soldiers: 9000, officeRank: 8, stats: { lead: 140, war: 140 } });
+    const dD = prepOfficer(gDi, gDi.officers[1], { faction: 1, city: 27, soldiers: 1200, loyalty: 60, stats: { lead: 75, war: 75 } });
+    gDi.cities[0].faction = 0; gDi.cities[27].faction = 1;
+    giveArtifact(gDi, dD, 'art_di_lu');
+    const fD = createFieldBattle(gDi, {
+      cityId: 27, fromCityId: 0, attackerFaction: 0, defenderFaction: 1,
+      attackerIds: [aD.id], defenderIds: [dD.id], attChest: { gold: 500, rice: 40000 }, defChest: { gold: 500, rice: 40000 }, seed: 2280 + i,
+    });
+    simulateAutoBattle(gDi, fD, { rng: createRng(2280 + i) });
+    assert.notEqual(fD.units[1].fate, 'captured');
+  }
+});

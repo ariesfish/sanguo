@@ -428,7 +428,7 @@ function buildParityCampaign(DATA, seed, spec) {
   toCity.gold = 12000;
   toCity.rice = 60000;
   toCity.defense = spec.defense;
-  toCity.facilities = { clinic: true, market: true, rice_shop: true, weapon_shop: false };
+  toCity.facilities = { clinic: true, market: true, weaponShop: false };
 
   // Assign road-connected spare formal cities & >=6 formal cities per faction so office quotas (ranks 4-5)
   // and post-battle retreats stay 100% legal without triggering reclaimExcessOffices or ronin displacement.
@@ -508,10 +508,10 @@ function buildParityCampaign(DATA, seed, spec) {
 export const PARITY_MATCHUPS = Object.freeze([
   {
     id: 'equal_city_3v3',
-    label: 'Equal 3v3 Formal City (defense=45, 5k each)',
+    label: 'Equal 3v3 Formal City (wan_cheng, defense=440, 5k each)',
     fromCityId: 0, // luo_yang
     toCityId: 27,  // wan_cheng
-    defense: 45,
+    defense: 440,
     attConfigs: [
       { lead: 100, war: 100, int: 95, pol: 80, cha: 90, luck: 90, level: 10, soldiers: 5000 },
       { lead: 95, war: 95, int: 85, pol: 80, cha: 85, luck: 90, level: 10, soldiers: 5000 },
@@ -525,10 +525,10 @@ export const PARITY_MATCHUPS = Object.freeze([
   },
   {
     id: 'attacker_edge_4v3',
-    label: 'Advantaged 4v3 Formal City (defense=55)',
+    label: 'Advantaged 4v3 Formal City (defense=550)',
     fromCityId: 0,
     toCityId: 27,
-    defense: 55,
+    defense: 550,
     attConfigs: [
       { lead: 135, war: 125, int: 110, pol: 90, cha: 105, luck: 95, level: 16, soldiers: 6000 },
       { lead: 105, war: 110, int: 85, pol: 80, cha: 90, luck: 90, level: 11, soldiers: 6000 },
@@ -543,10 +543,10 @@ export const PARITY_MATCHUPS = Object.freeze([
   },
   {
     id: 'pass_chokepoint_3v2',
-    label: 'Pass Chokepoint 3v2 (hu_lao_guan, defense=75)',
+    label: 'Pass Chokepoint 3v2 (hu_lao_guan, defense=700)',
     fromCityId: 0, // luo_yang
     toCityId: 3,   // hu_lao_guan (pass)
-    defense: 75,
+    defense: 700,
     attConfigs: [
       { lead: 115, war: 115, int: 100, pol: 85, cha: 95, luck: 90, level: 12, soldiers: 6000 },
       { lead: 105, war: 105, int: 95, pol: 80, cha: 90, luck: 90, level: 11, soldiers: 6000 },
@@ -792,6 +792,7 @@ export function runCampaignSoak(DATA, { months = 60, seed = 2026189, difficulty 
     rebellions: 0,
     disasters: 0,
     deaths: 0,
+    battleDeaths: 0,
   };
   const errors = [];
   const snapshots = [captureSnapshot(g, 0, counters)];
@@ -800,10 +801,13 @@ export function runCampaignSoak(DATA, { months = 60, seed = 2026189, difficulty 
   for (let m = 1; m <= months; m++) {
     if (g.ended?.ended) break;
 
+    const deadBefore = g.officers.filter((o) => o.status === 'dead').length;
     const t0 = performance.now();
     const aiTurn = runAllAiTurns(g, { skipPlayer: false, difficulty, rng });
     const aiMs = performance.now() - t0;
     aiTimingsMs.push(aiMs);
+    const deadAfter = g.officers.filter((o) => o.status === 'dead').length;
+    counters.battleDeaths += Math.max(0, deadAfter - deadBefore);
 
     // Assert zero empty owned passes immediately after AI turns (AI must never silently leave a pass unguarded).
     for (const c of g.cities) {

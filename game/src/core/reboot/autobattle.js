@@ -15,8 +15,12 @@ import {
   computeCompositeLevel,
   effStat,
   healthCombatModifiers,
+  canBeCaptured,
 } from './officer.js';
-import { getOfficerEffects } from './items.js';
+import {
+  getOfficerEffects,
+  getCityAuraEffects,
+} from './items.js';
 import { isFactionRuler } from './office.js';
 import {
   BOND_BONUSES,
@@ -182,7 +186,7 @@ function getElementItemBonusPct(elementDmgByScope, element) {
   return pct;
 }
 
-function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx) {
+function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx, { sideArmyAtkPct = 0, citySiegeDefPct = 0 } = {}) {
   const o = findOfficer(g, unit.officerId);
   const effLead = o ? effStat(g, o, 'lead') : 75;
   const effWar = o ? effStat(g, o, 'war') : 75;
@@ -211,9 +215,10 @@ function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx) {
     isPass: Boolean(field.isPass),
   });
 
-  const baseAtkPct = (mods.armyAtkPct ?? 0)
+  const baseAtkPct = Math.max(mods.armyAtkPct ?? 0, sideArmyAtkPct)
     + cavShare * (mods.cavalryDmgPct ?? 0)
     + arcShare * (mods.archerDmgPct ?? 0)
+    + (mods.shockPct ?? 0) * 0.7
     + relCtx.bondAtkPct
     + (relCtx.hasRival ? RIVAL_CLASH.atkPct : 0);
 
@@ -222,9 +227,12 @@ function computeUnitCombatProfile(g, field, unit, relCtx, roundIdx) {
     : 0;
   const basePower = rawPower;
   const baseMitPct = relCtx.bondDefPct + (mods.dmgReducePct ?? 0) + (mods.physDmgReducePct ?? 0);
-  const wallDefPct = unit.side === 'def' ? Math.round((terrMod.defPct ?? 0) * (field.isPass ? 0.96 : 0.93)) + (mods.siegeDefPct ?? 0) : 0;
+  const effSiegeDefPct = Math.max(mods.siegeDefPct ?? 0, citySiegeDefPct);
+  const wallDefPct = unit.side === 'def'
+    ? Math.round((terrMod.defPct ?? 0) * (field.isPass ? 0.96 : 0.93)) + effSiegeDefPct
+    : 0;
   const wallAtkPct = unit.side === 'def'
-    ? Math.round(((field.isPass ? 34 : 67) + effCityDefense * 0.16) * wallWear)
+    ? Math.round(((field.isPass ? 90 : 72) + (effCityDefense / 999) * 25) * wallWear)
     : 0;
   const ignoreArmorPct = clamp(mods.ignoreArmorPct ?? 0, 0, 80);
 
@@ -491,8 +499,26 @@ export function simulateAutoBattle(g, field, {
     const relAtt = computeSideRelationContext(g, field, 'att');
     const relDef = computeSideRelationContext(g, field, 'def');
 
-    const attProfiles = attAlive.map((u) => computeUnitCombatProfile(g, field, u, relAtt, r));
-    const defProfiles = defAlive.map((u) => computeUnitCombatProfile(g, field, u, relDef, r));
+    const maxSideArmyAtkPct = (units) => {
+      let best = 0;
+      for (const u of units) {
+        const o = findOfficer(g, u.officerId);
+        const pct = o ? (getOfficerEffects(g, o).mods.armyAtkPct ?? 0) : 0;
+        if (pct > best) best = pct;
+      }
+      return best;
+    };
+    const attSideArmyAtkPct = maxSideArmyAtkPct(attAlive);
+    const defSideArmyAtkPct = maxSideArmyAtkPct(defAlive);
+    const citySiegeDefPct = field.cityId != null ? (getCityAuraEffects(g, field.cityId).siegeDefPct ?? 0) : 0;
+
+    const attProfiles = attAlive.map((u) => computeUnitCombatProfile(g, field, u, relAtt, r, {
+      sideArmyAtkPct: attSideArmyAtkPct,
+    }));
+    const defProfiles = defAlive.map((u) => computeUnitCombatProfile(g, field, u, relDef, r, {
+      sideArmyAtkPct: defSideArmyAtkPct,
+      citySiegeDefPct,
+    }));
 
     const defCmd = defAlive.find((u) => u.commander);
     const castleHolderId = defCmd
@@ -523,8 +549,9 @@ export function simulateAutoBattle(g, field, {
 
       const warPressure = clamp(1 + (attackerProf.effWar - targetProf.effWar) / 160, 0.7, 1.45);
       const frontlineWeight = shieldedWall ? 0.55 : (u.commander ? 0.85 : 1.12);
-      const baseHpLoss = Math.round((4 + pctLost * 34) * warPressure * frontlineWeight * (0.85 + activeRng.next() * 0.35));
-      const spike = activeRng.d100() <= (u.commander ? 4 : 7) ? (8 + activeRng.int(12)) : 0;
+      const armorHpMit = clamp(1 - ((targetProf.mods.dmgReducePct ?? 0) + (targetProf.mods.physDmgReducePct ?? 0)) / 200, 0.72, 1.0);
+      const baseHpLoss = Math.max(1, Math.round((2 + pctLost * 18) * warPressure * frontlineWeight * armorHpMit * (0.85 + activeRng.next() * 0.35)));
+      const spike = activeRng.d100() <= (u.commander ? 2 : 4) ? (6 + activeRng.int(10)) : 0;
       u.hp = Math.max(0, u.hp - Math.min(u.hp, baseHpLoss + spike));
 
       adjustUnitMorale(u, -Math.round(pctLost * (hasRival ? 24 : 18)));
@@ -535,6 +562,24 @@ export function simulateAutoBattle(g, field, {
       }
       if (u.soldiers <= 0) {
         u.gone = true;
+        const off = targetProf.officer;
+        const noDeath = Boolean(g?.options?.noBattleDeath ?? g?.options?.noWarDeath);
+        const capturable = off && !targetProf.mods.guaranteedRetreat && canBeCaptured(off, {
+          isRuler: isFactionRuler(g, off) || Boolean(off.isRuler),
+          allowRulerCapture: noDeath,
+        });
+        if (capturable) {
+          const capChance = clamp(
+            22 + (u.hp <= 50 ? 15 : 0) + (u.morale < 25 ? 12 : 0) - Math.round((targetProf.mods.retreatBonusPct ?? 0) * 0.5),
+            5,
+            55,
+          );
+          if (activeRng.d100() <= capChance) {
+            u.fate = 'captured';
+            u.capturedBy = attackerProf.unit.side;
+            return 1;
+          }
+        }
         u.fate = 'eliminated';
         return 1;
       }
@@ -553,11 +598,11 @@ export function simulateAutoBattle(g, field, {
       const aMit = aRawMit > 0 ? aRawMit * (1 - dp.ignoreArmorPct / 100) : aRawMit;
       const aDefMult = clamp(1 - (aMit + rivalPenalty) / 100, 0.50, 1.30);
 
-      const outerScale = field.isPass ? 0.64 : 0.62;
+      const outerScale = field.isPass ? 0.70 : 0.66;
       const outerWallPct = isWall ? dp.wallDefPct : Math.round(dp.wallDefPct * outerScale);
       const dRawMit = clamp(dp.baseMitPct + outerWallPct, -15, 48);
       const dMit = dRawMit > 0 ? dRawMit * (1 - ap.ignoreArmorPct / 100) : dRawMit;
-      const dDefMult = clamp(1 - (dMit + rivalPenalty) / 100, 0.50, 1.30);
+      const dDefMult = clamp((1 - (dMit + rivalPenalty) / 100) * (1 + (dp.hMod.passiveSiegePenalty ?? 0)), 0.50, 1.50);
 
       const defWallMult = isWall ? (1 + dp.wallAtkPct / 100) : (1 + (dp.wallAtkPct / 100) * outerScale);
       const rawAttOnDef = ap.basePower * attFlankMult * statRelA * attTempo * pairIntensity * dDefMult;

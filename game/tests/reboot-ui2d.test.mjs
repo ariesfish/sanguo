@@ -377,9 +377,12 @@ test('real Chromium E2E (#18): full Reboot chain + save-editor read-only guard +
       const foe = f.units.find((u) => !u.gone && u.side === 'def' && !u.commander)
         ?? f.units.find((u) => !u.gone && u.side === 'def');
       const occ = new Set(f.units.filter((u) => !u.gone).map((u) => `${u.x},${u.y}`));
-      const adj = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+      const defs = f.units.filter((u) => !u.gone && u.side === 'def');
+      const countAdj = (x, y) => defs.filter((u) => Math.abs(u.x - x) + Math.abs(u.y - y) === 1).length;
+      const cands = [[-1, 0], [1, 0], [0, -1], [0, 1]]
         .map(([dx, dy]) => [foe.x + dx, foe.y + dy])
-        .find(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
+        .filter(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
+      const adj = cands.find(([x, y]) => countAdj(x, y) === 1) ?? cands[0];
       if (adj && cc) { cc.x = adj[0]; cc.y = adj[1]; }
       f.pool.att = 30;
       window.__war2d.selectUnit(cc.id);
@@ -430,9 +433,12 @@ test('real Chromium E2E (#18): full Reboot chain + save-editor read-only guard +
       lbOff.hp = 62;
       lb.hp = 62;
       const occ = new Set(f.units.filter((u) => !u.gone).map((u) => `${u.x},${u.y}`));
-      const adj = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+      const defs = f.units.filter((u) => !u.gone && u.side === 'def');
+      const countAdj = (x, y) => defs.filter((u) => Math.abs(u.x - x) + Math.abs(u.y - y) === 1).length;
+      const cands = [[-1, 0], [1, 0], [0, -1], [0, 1]]
         .map(([dx, dy]) => [lb.x + dx, lb.y + dy])
-        .find(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
+        .filter(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
+      const adj = cands.find(([x, y]) => countAdj(x, y) === 1) ?? cands[0];
       if (adj && cc) { cc.x = adj[0]; cc.y = adj[1]; }
       f.pool.att = 25;
       window.__war2d.selectUnit(cc.id);
@@ -719,12 +725,19 @@ test('real Chromium E2E (#18): full Reboot chain + save-editor read-only guard +
     await page.evaluate(() => {
       const f = window.__war2d.getField();
       const att = f.units.find((u) => !u.gone && u.side === 'att');
-      const foe = f.units.find((u) => !u.gone && u.side === 'def' && !u.commander)
-        ?? f.units.find((u) => !u.gone && u.side === 'def');
-      const occ = new Set(f.units.filter((u) => !u.gone).map((u) => `${u.x},${u.y}`));
-      const adj = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => [foe.x + dx, foe.y + dy])
-        .find(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
-      if (adj && att) { att.x = adj[0]; att.y = adj[1]; }
+      const defs = f.units.filter((u) => !u.gone && u.side === 'def');
+      const foes = [...defs].sort((a, b) => (a.commander ? 1 : 0) - (b.commander ? 1 : 0));
+      const occ = new Set(f.units.filter((u) => !u.gone && u.id !== att?.id).map((u) => `${u.x},${u.y}`));
+      const countAdj = (x, y) => defs.filter((u) => Math.abs(u.x - x) + Math.abs(u.y - y) === 1).length;
+      let chosen = null;
+      for (const foe of foes) {
+        const cands = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => [foe.x + dx, foe.y + dy])
+          .filter(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
+        const isolated = cands.find(([x, y]) => countAdj(x, y) === 1);
+        if (isolated) { chosen = isolated; break; }
+        if (!chosen && cands[0]) chosen = cands[0];
+      }
+      if (chosen && att) { att.x = chosen[0]; att.y = chosen[1]; }
       f.pool.att = 30;
       window.__war2d.selectUnit(att.id);
     });
@@ -746,12 +759,19 @@ test('real Chromium E2E (#18): full Reboot chain + save-editor read-only guard +
       const att = f.units.find((u) => !u.gone && u.side === 'att' && !u.acted)
         ?? f.units.find((u) => !u.gone && u.side === 'att');
       if (att) att.acted = false;
-      const foe = f.units.find((u) => !u.gone && u.side === 'def');
-      if (att && foe) {
-        const occ = new Set(f.units.filter((u) => !u.gone).map((u) => `${u.x},${u.y}`));
-        const adj = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => [foe.x + dx, foe.y + dy])
-          .find(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
-        if (adj) { att.x = adj[0]; att.y = adj[1]; }
+      const defs = f.units.filter((u) => !u.gone && u.side === 'def');
+      if (att && defs.length) {
+        const occ = new Set(f.units.filter((u) => !u.gone && u.id !== att.id).map((u) => `${u.x},${u.y}`));
+        const countAdj = (x, y) => defs.filter((u) => Math.abs(u.x - x) + Math.abs(u.y - y) === 1).length;
+        let chosen = null;
+        for (const foe of defs) {
+          const cands = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => [foe.x + dx, foe.y + dy])
+            .filter(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 19 && !occ.has(`${x},${y}`));
+          const isolated = cands.find(([x, y]) => countAdj(x, y) === 1);
+          if (isolated) { chosen = isolated; break; }
+          if (!chosen && cands[0]) chosen = cands[0];
+        }
+        if (chosen) { att.x = chosen[0]; att.y = chosen[1]; }
         f.pool.att = 20;
         window.__war2d.selectUnit(att.id);
       }
