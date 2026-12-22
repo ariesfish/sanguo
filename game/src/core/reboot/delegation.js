@@ -104,10 +104,10 @@ export const DELEGATION_POLICY_WEIGHTS = Object.freeze({
 });
 
 const POLICY_MANPOWER_TARGET_RATIO = Object.freeze({
-  balanced: 0.55,
-  prosperity: 0.25,
-  military: 0.85,
-  order: 0.20,
+  balanced: 0.40,
+  prosperity: 0.22,
+  military: 0.58,
+  order: 0.18,
 });
 
 const POLICY_MIN_ORDER_FOR_CONSCRIPT = Object.freeze({
@@ -765,6 +765,12 @@ export function runCityDelegation(
         if (item === 'agriculture' && floor.riceReserve > 0 && floor.availableRice === 0) {
           urgency = Math.max(urgency, 1.4);
         }
+        // When a city sits on abundant rice (>8k and >24 months of upkeep) while short on gold (<1.5k),
+        // pivot domestic points away from redundant agriculture toward commerce.
+        if (!pass && floor.rice > Math.max(8000, (floor.upkeep?.riceCost ?? 0) * 24) && floor.gold < 1500) {
+          if (item === 'agriculture') urgency *= 0.60;
+          if (item === 'commerce') urgency *= 1.35;
+        }
         if (pass) {
           if (item === 'defense') {
             urgency = Math.max(urgency, 1.5);
@@ -795,10 +801,18 @@ export function runCityDelegation(
         }
         const clampedPop = Math.floor(clamp(finiteOr(city.pop, 0), 0, POP_MAX));
         const clampedMp = Math.floor(clamp(finiteOr(city.manpower, 0), 0, MANPOWER_MAX));
+        // Protect formal city population floor so delegation does not drain cities into hollow shells.
+        if (!pass && clampedPop < (policy === 'military' ? 14000 : 17000)) {
+          skipped.add('low_pop_for_conscript');
+          continue;
+        }
         const mpCap = maxConscriptableManpower({ pop: clampedPop, order: clampedOrder });
-        const targetRatio = POLICY_MANPOWER_TARGET_RATIO[policy] ?? 0.55;
+        const targetRatio = POLICY_MANPOWER_TARGET_RATIO[policy] ?? 0.40;
         const targetMp = Math.floor(mpCap * targetRatio);
-        const plan = computeSafeConscriptAmount(g, city, officer, floor.availableGold, targetMp);
+        const popFloor = !pass ? (policy === 'military' ? 13000 : 16000) : MIN_CITY_POP_AFTER_CONSCRIPT;
+        const maxPopSpend = Math.max(0, clampedPop - popFloor);
+        const cappedTargetMp = Math.min(targetMp, clampedMp + maxPopSpend);
+        const plan = computeSafeConscriptAmount(g, city, officer, floor.availableGold, cappedTargetMp);
         if (plan.amount < CONSCRIPT_STEP) {
           skipped.add(plan.reason ?? 'manpower_ratio_capped');
           continue;

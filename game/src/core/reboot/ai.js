@@ -27,6 +27,7 @@ import {
 } from './items.js';
 import {
   BATTLE_DEPLOY_CAP,
+  countFormalCities,
   getFactionOfficeSummary,
   getCityGarrisonOfficers,
   canEnterCityGarrison,
@@ -73,6 +74,7 @@ import {
   areAllied,
   previewAlly,
   proposeAlliance,
+  breakAlliance,
   previewAlienate,
   alienateOfficer,
   previewEntice,
@@ -101,8 +103,8 @@ export const AI_DIFFICULTY_PROFILES = Object.freeze({
   1: Object.freeze({
     level: 1,
     key: 'standard',
-    attackPowerRatio: 1.45,
-    passAttackRatio: 1.65,
+    attackPowerRatio: 1.50,
+    passAttackRatio: 1.70,
     maxAttacksPerTurn: 1,
     maxDiplomacyPerTurn: 1,
     diplomacyChance: 0.35,
@@ -116,8 +118,8 @@ export const AI_DIFFICULTY_PROFILES = Object.freeze({
   2: Object.freeze({
     level: 2,
     key: 'assertive',
-    attackPowerRatio: 1.18,
-    passAttackRatio: 1.32,
+    attackPowerRatio: 1.28,
+    passAttackRatio: 1.44,
     maxAttacksPerTurn: 2,
     maxDiplomacyPerTurn: 2,
     diplomacyChance: 0.70,
@@ -131,8 +133,8 @@ export const AI_DIFFICULTY_PROFILES = Object.freeze({
   3: Object.freeze({
     level: 3,
     key: 'harsh',
-    attackPowerRatio: 1.05,
-    passAttackRatio: 1.20,
+    attackPowerRatio: 1.08,
+    passAttackRatio: 1.24,
     maxAttacksPerTurn: 3,
     maxDiplomacyPerTurn: 2,
     diplomacyChance: 0.90,
@@ -828,19 +830,27 @@ function runFreeCityMaintenance(g, factionId, profile, analysis) {
     const garrison = (analysis.garrisonsByCity.get(city.id) ?? []).filter((o) => !isOfficerLockedInBattle(g, o.id));
     if (garrison.length === 0) continue;
 
-    // 1. Market balance: prevent rice starvation or severe gold illiquidity before paying upkeep.
+    // 1. Market balance & seasonal arbitrage: buy low on autumn gluts or shortages, sell surplus high into gold.
     if (city.facilities?.market) {
       const upkeep = estimateCityUpkeep(g, city);
+      const rate = finiteOr(city.riceRate, 180);
       const minRiceFloor = Math.max(900, upkeep.riceCost * 4);
       const goldSafe = Math.max(250, upkeep.goldCost * profile.reserveMonths + 150);
-      if (city.rice < minRiceFloor && city.gold > goldSafe + 120) {
-        const spend = Math.min(600, Math.floor((city.gold - goldSafe) / 50) * 50);
+      const bargainBuy = rate >= 205 && city.rice < Math.max(5500, upkeep.riceCost * 14) && city.gold > goldSafe + 700;
+      const surplusSell = city.rice > Math.max(6500, upkeep.riceCost * 16) && (city.gold < 1200 || rate <= 165);
+      const urgentSell = city.gold < Math.max(300, upkeep.goldCost * 3 + 150) && city.rice > Math.max(3200, upkeep.riceCost * 10);
+
+      if ((city.rice < minRiceFloor && city.gold > goldSafe + 120) || bargainBuy) {
+        const spendCap = bargainBuy ? 450 : 600;
+        const spend = Math.min(spendCap, Math.floor((city.gold - goldSafe) / 50) * 50);
         if (spend >= 100) {
           const tRes = tradeRice(g, { cityId: city.id, mode: 'buy', goldAmount: spend });
           if (tRes.ok) actions.push({ type: 'trade_rice_buy', cityId: city.id, goldSpent: spend });
         }
-      } else if (city.gold < Math.max(240, upkeep.goldCost * 2 + 120) && city.rice > Math.max(3600, upkeep.riceCost * 12)) {
-        const sellRice = Math.min(2000, Math.floor((city.rice - Math.max(2400, upkeep.riceCost * 8)) / 200) * 200);
+      } else if (urgentSell || surplusSell) {
+        const keepRice = Math.max(3000, upkeep.riceCost * 10);
+        const sellCap = surplusSell ? 3000 : 2000;
+        const sellRice = Math.min(sellCap, Math.floor((city.rice - keepRice) / 200) * 200);
         if (sellRice >= 400) {
           const tRes = tradeRice(g, { cityId: city.id, mode: 'sell', riceAmount: sellRice });
           if (tRes.ok) actions.push({ type: 'trade_rice_sell', cityId: city.id, riceSold: sellRice });
@@ -871,19 +881,23 @@ function runFreeCityMaintenance(g, factionId, profile, analysis) {
       }
     }
 
-    // 3. Loyalty Rewards: keep core officers safely above defection/alienate danger floor (< 75).
+    // 3. Loyalty Rewards: keep officers above the <80 entice danger window (core elites up to 86).
     const floorAfterClinic = computeDelegationReserveFloor(g, city, { reserveMonths: profile.reserveMonths });
+    const loyaltyTargetFor = (o) => {
+      const isCore = (effStat(g, o, 'lead') + effStat(g, o, 'war')) >= 160 || effStat(g, o, 'int') >= 95;
+      return isCore ? 86 : 82;
+    };
     const disloyal = [...garrison]
       .filter((o) => (
         !isFactionRuler(g, o)
-        && finiteOr(o.loyalty, 75) < 75
+        && finiteOr(o.loyalty, 75) < loyaltyTargetFor(o)
         && finiteOr(o.rewardsThisMonth, 0) < 2
         && finiteOr(o.loyalty, 75) < computeLoyaltyCap(g, o).cap
       ))
       .sort((a, b) => finiteOr(a.loyalty, 75) - finiteOr(b.loyalty, 75));
 
     for (const o of disloyal) {
-      const critical = finiteOr(o.loyalty, 75) < 60;
+      const critical = finiteOr(o.loyalty, 75) < 68;
       const minLeft = critical ? 120 : floorAfterClinic.goldReserve;
       if (city.gold - REWARD_GOLD_COST < minLeft) continue;
       const rRes = rewardCityOfficer(g, { cityId: city.id, officerId: o.id });
@@ -1093,11 +1107,11 @@ function runStrategicWoundedPullbackAndGarrisonFix(g, factionId, analysis, actio
   const fac = findFactionObj(g, factionId);
   if (!fac || finiteOr(fac.strategicBooks, 0) <= 0) return;
 
-  // 1. Pull high-value incapacitated generals from non-clinic cities into clinic cities with free slots.
+  // 1. Pull high-value incapacitated generals & strategists from non-clinic cities into clinic cities with free slots.
   if (analysis.reachableClinicCities.length > 0) {
     let pulled = 0;
     for (const city of analysis.ownedCities) {
-      if (pulled >= 1 || finiteOr(fac.strategicBooks, 0) <= 0) break;
+      if (pulled >= 2 || finiteOr(fac.strategicBooks, 0) <= 0) break;
       if (city.facilities?.clinic || isCityUnderSiege(g, city)) continue;
       const garrison = analysis.garrisonsByCity.get(city.id) ?? [];
       const minKeep = isPassCity(city) ? 1 : 2;
@@ -1108,9 +1122,16 @@ function runStrategicWoundedPullbackAndGarrisonFix(g, factionId, analysis, actio
           (o.health === 'heavy_wound' || o.health === 'severe_ill')
           && !isOfficerLockedInBattle(g, o.id)
           && !marchedOfficerIds.has(o.id)
-          && (effStat(g, o, 'lead') + effStat(g, o, 'war')) >= 165
+          && (
+            (effStat(g, o, 'lead') + effStat(g, o, 'war')) >= 150
+            || effStat(g, o, 'int') >= 95
+            || isFactionRuler(g, o)
+          )
         ))
-        .sort((a, b) => (effStat(g, b, 'lead') + effStat(g, b, 'war')) - (effStat(g, a, 'lead') + effStat(g, a, 'war')));
+        .sort((a, b) => (
+          (effStat(g, b, 'lead') + effStat(g, b, 'war') + effStat(g, b, 'int') * 0.5)
+          - (effStat(g, a, 'lead') + effStat(g, a, 'war') + effStat(g, a, 'int') * 0.5)
+        ));
 
       const patient = coreSick[0];
       if (!patient) continue;
@@ -1294,7 +1315,7 @@ function runStrategicLogisticsAndForwarding(g, factionId, profile, analysis, act
     }
   }
 
-  // 2. Forward healthy high-stat combat officers from safe interior (>= 3 garrison) to frontline.
+  // 2. Forward healthy high-stat combat officers & top strategists from safe interior (>= 3 garrison) to frontline.
   if (finiteOr(fac.strategicBooks, 0) < 2) return;
   const frontTargets = [...analysis.cityInfo.values()]
     .filter((i) => !isCityUnderSiege(g, i.city) && i.isWarFront && !i.isPass && canEnterCityGarrison(g, i.city, 1).ok)
@@ -1306,8 +1327,9 @@ function runStrategicLogisticsAndForwarding(g, factionId, profile, analysis, act
   const interiorSources = [...analysis.cityInfo.values()]
     .filter((i) => !isCityUnderSiege(g, i.city) && i.isSafeInterior && getCityGarrisonOfficers(g, i.city).length >= 3);
 
+  let forwarded = 0;
   for (const srcInfo of interiorSources) {
-    if (finiteOr(fac.strategicBooks, 0) < 2) break;
+    if (forwarded >= 2 || finiteOr(fac.strategicBooks, 0) < 2) break;
     if (!hasFriendlySupplyPath(g, srcInfo.city, dest, factionId)) continue;
     const gov = getCityGovernor(g, srcInfo.city);
     const movers = getCityGarrisonOfficers(g, srcInfo.city)
@@ -1316,17 +1338,20 @@ function runStrategicLogisticsAndForwarding(g, factionId, profile, analysis, act
         && canDeploy(o)
         && !marchedOfficerIds.has(o.id)
         && !isOfficerLockedInBattle(g, o.id)
-        && (effStat(g, o, 'lead') + effStat(g, o, 'war')) >= 170
+        && ((effStat(g, o, 'lead') + effStat(g, o, 'war')) >= 155 || effStat(g, o, 'int') >= 95)
       ))
-      .sort((a, b) => (effStat(g, b, 'lead') + effStat(g, b, 'war')) - (effStat(g, a, 'lead') + effStat(g, a, 'war')));
+      .sort((a, b) => (
+        (effStat(g, b, 'lead') + effStat(g, b, 'war') + effStat(g, b, 'int') * 0.5)
+        - (effStat(g, a, 'lead') + effStat(g, a, 'war') + effStat(g, a, 'int') * 0.5)
+      ));
 
     const mover = movers[0];
     if (!mover) continue;
     const rd = redeployOfficer(g, { officerId: mover.id, fromCityId: srcInfo.city.id, toCityId: dest.id });
     if (rd.ok) {
       marchedOfficerIds.add(mover.id);
+      forwarded += 1;
       actions.push({ type: 'forward_officer', officerId: mover.id, fromCityId: srcInfo.city.id, toCityId: dest.id });
-      break;
     }
   }
 }
@@ -1338,7 +1363,7 @@ function estimateTargetDefensePower(g, toCity) {
 
   const basePow = officerCombatPower(g, armed);
   const defStat = finiteOr(toCity.defense, 50);
-  const wallMult = (isPassCity(toCity) ? 1.38 : 1.18) + (clamp(defStat, 0, 999) / 999) * 0.25;
+  const wallMult = (isPassCity(toCity) ? 1.40 : 1.20) + (clamp(defStat, 0, 999) / 999) * 0.26;
   return {
     isUncontested: false,
     defScore: basePow.score * wallMult,
@@ -1415,6 +1440,9 @@ function runStrategicOffensives(
         if (!route.ok) continue;
 
         const targetDef = estimateTargetDefensePower(g, toCity);
+        // Avoid piecemeal trickle raids against defended cities; concentrate real expedition forces.
+        const minExpeditionTroops = countFormalCities(g, factionId) <= 1 ? 2500 : 4500;
+        if (!targetDef.isUncontested && trimmedTroops < minExpeditionTroops) continue;
         const ratioThreshold = isPassCity(toCity) ? profile.passAttackRatio : profile.attackPowerRatio;
         const combatRatio = targetDef.isUncontested ? 99 : trimmedPow.score / Math.max(1, targetDef.defScore);
         if (!targetDef.isUncontested && combatRatio < ratioThreshold) continue;
@@ -1496,7 +1524,58 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
   const alliedSet = new Set(analysis.alliedFactions);
   let hostileList = [...analysis.hostileFactions].filter((fid) => !alliedSet.has(fid));
   const hostileSet = new Set(hostileList);
-  if (hostileList.length === 0) return;
+
+  // Collect bordering allied faction IDs for deadlock breaking & anti-hegemon reassessment.
+  const borderingAlliesSet = new Set();
+  let totalOwnTroops = 0;
+  for (const info of analysis.cityInfo.values()) {
+    totalOwnTroops += info.ownTroops ?? 0;
+    for (const aid of info.alliedNeighbors ?? []) {
+      const nb = analysis.cityById.get(aid);
+      if (nb && nb.faction != null && nb.faction !== NONE && alliedSet.has(nb.faction)) {
+        borderingAlliesSet.add(nb.faction);
+      }
+    }
+  }
+  const borderingAllies = [...borderingAlliesSet].sort((a, b) => a - b);
+  const ownFormal = countFormalCities(g, factionId);
+  const myBreachPen = Math.max(0, Math.round(finiteOr(g?.diplomacy?.breachPenalty?.[factionId], 0)));
+
+  // 0. Controlled alliance break: break out of all-allied expansion deadlocks or resist runaway hegemons.
+  if (myBreachPen === 0 && borderingAllies.length > 0 && availBooks() > 0) {
+    let breakTarget = null;
+    let breakReason = null;
+
+    if (hostileList.length === 0 && ownFormal >= 2 && totalOwnTroops >= 8000) {
+      // Every neighbor is an ally: break with either the strongest hegemon or weakest neighbor to resume expansion.
+      const ranked = borderingAllies
+        .map((fid) => ({ fid, cities: countFormalCities(g, fid) }))
+        .sort((a, b) => (b.cities >= 10 ? 1 : 0) - (a.cities >= 10 ? 1 : 0) || a.cities - b.cities || a.fid - b.fid);
+      breakTarget = ranked[0]?.fid ?? null;
+      breakReason = 'deadlock';
+    } else if (ownFormal >= 3 && totalOwnTroops >= 10000) {
+      const hegemonAlly = borderingAllies
+        .map((fid) => ({ fid, cities: countFormalCities(g, fid) }))
+        .filter((x) => x.cities >= 12 && (x.cities >= 14 || x.cities >= ownFormal * 2))
+        .sort((a, b) => b.cities - a.cities || a.fid - b.fid)[0];
+      if (hegemonAlly && rng.next() < 0.35) {
+        breakTarget = hegemonAlly.fid;
+        breakReason = 'anti_hegemon';
+      }
+    }
+
+    if (breakTarget != null) {
+      const bRes = breakAlliance(g, { factionId, targetFactionId: breakTarget });
+      if (bRes.ok) {
+        alliedSet.delete(breakTarget);
+        hostileSet.add(breakTarget);
+        if (!hostileList.includes(breakTarget)) hostileList.push(breakTarget);
+        actions.push({ type: 'diplomacy_break', targetFactionId: breakTarget, reason: breakReason });
+      }
+    }
+  }
+
+  if (hostileList.length === 0 || availBooks() <= 0) return;
 
   const minHit = Math.max(MIN_AI_DIPLOMACY_HIT_PCT, profile.minDiplomacyHitPct);
   const freeOfficers = analysis.servingOfficers.filter((o) => {
@@ -1507,17 +1586,22 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
 
   const bestChaEnvoy = [...freeOfficers].sort((a, b) => effStat(g, b, 'cha') - effStat(g, a, 'cha') || (a.id - b.id))[0];
   const bestIntEnvoy = [...freeOfficers].sort((a, b) => effStat(g, b, 'int') - effStat(g, a, 'int') || (a.id - b.id))[0];
+  const maxAllies = ownFormal <= 3 ? 2 : 1;
 
   for (let attempt = 0; attempt < profile.maxDiplomacyPerTurn && availBooks() > 0; attempt++) {
     if (hostileList.length === 0) break;
     if (rng.next() >= profile.diplomacyChance) continue;
     let acted = false;
 
-    // 1. Alliance attempt when exposed on >= 2 hostile fronts and holding < 2 active alliances.
-    if (hostileList.length >= 2 && alliedSet.size < 2 && bestChaEnvoy) {
+    // 1. Alliance attempt when exposed on >= 2 hostile fronts and under dynamic alliance cap (never appease runaway hegemons).
+    if (hostileList.length >= 2 && alliedSet.size < maxAllies && bestChaEnvoy) {
       const envoyCity = analysis.cityById.get(bestChaEnvoy.city);
       const giftGold = envoyCity && envoyCity.gold > 1400 ? 200 : 0;
       const rankedNeighbors = hostileList
+        .filter((fid) => {
+          const fc = countFormalCities(g, fid);
+          return !(fc >= 12 && fc >= ownFormal * 2);
+        })
         .map((fid) => {
           const prev = previewAlly(g, {
             factionId,
@@ -1551,7 +1635,7 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
       }
     }
 
-    // 2. Entice low-loyalty (< 80) enemy non-ruler officers in bordering hostile factions.
+    // 2. Entice low-loyalty (< 80) enemy non-ruler officers in bordering hostile factions (skip high entice resistance).
     if (!acted && bestChaEnvoy && availBooks() > 0 && hostileSet.size > 0) {
       const envoyCity = analysis.cityById.get(bestChaEnvoy.city);
       if (envoyCity && canEnterCityGarrison(g, envoyCity, 1).ok) {
@@ -1562,6 +1646,7 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
             && hostileSet.has(o.faction)
             && !o.isRuler
             && finiteOr(o.loyalty, 100) < ENTICE_MAX_TARGET_LOYALTY
+            && finiteOr(g?.diplomacy?.enticeResistance?.[`${factionId}:${o.id}`], 0) < 2
           ))
           .sort((a, b) => (
             (effStat(g, b, 'lead') + effStat(g, b, 'war') + effStat(g, b, 'int') - finiteOr(b.loyalty, 80))
@@ -1570,9 +1655,10 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
           .slice(0, 10);
 
         let bestEntice = null;
+        const minEnticeHit = Math.max(45, minHit);
         for (const target of enticeCandidates) {
           const prev = previewEntice(g, { factionId, envoyId: bestChaEnvoy.id, targetOfficerId: target.id });
-          if (!prev.ok || prev.p < minHit) continue;
+          if (!prev.ok || prev.p < minEnticeHit) continue;
           if (!bestEntice || prev.p > bestEntice.p) bestEntice = { target, p: prev.p };
         }
         if (bestEntice) {
@@ -1598,7 +1684,7 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
       }
     }
 
-    // 3. Alienate (sow discord) against high-value bordering enemy non-rulers with low prior resistance.
+    // 3. Alienate (sow discord) against high-value bordering enemy non-rulers to open future entice windows.
     if (!acted && bestIntEnvoy && availBooks() > 0 && hostileSet.size > 0) {
       const alienateCandidates = toValues(g?.officers)
         .filter((o) => (
@@ -1607,13 +1693,17 @@ function runStrategicDiplomacy(g, factionId, profile, analysis, actions, rng, { 
           && hostileSet.has(o.faction)
           && !o.isRuler
           && finiteOr(o.loyalty, 100) < 96
-          && finiteOr(o.loyalty, 100) > 48
+          && finiteOr(o.loyalty, 100) > 52
           && finiteOr(g?.diplomacy?.alienateResistance?.[`${factionId}:${o.id}`], 0) < 2
         ))
-        .sort((a, b) => (
-          (effStat(g, b, 'lead') + effStat(g, b, 'war') + effStat(g, b, 'int'))
-          - (effStat(g, a, 'lead') + effStat(g, a, 'war') + effStat(g, a, 'int'))
-        ))
+        .sort((a, b) => {
+          const scoreO = (o) => {
+            const loy = finiteOr(o.loyalty, 85);
+            const nearWindow = loy >= 70 && loy <= 92 ? 35 : 0;
+            return effStat(g, o, 'lead') + effStat(g, o, 'war') + effStat(g, o, 'int') + nearWindow;
+          };
+          return scoreO(b) - scoreO(a);
+        })
         .slice(0, 10);
 
       let bestAlienate = null;

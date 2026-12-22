@@ -39,10 +39,12 @@ import {
 } from './domestic.js';
 
 export const ALLIANCE_DURATION = 12;
+export const ALLY_BASE_MOD = -10;
 export const BREACH_PENALTY_AMOUNT = 24;
 export const BREACH_PENALTY_MAX = 48;
 export const BREACH_PENALTY_DECAY = 4;
 export const BREACH_REPUTATION_LOSS = 20;
+export const PAIR_BREACH_PENALTY = 20;
 
 export const ALIENATE_MAX_TARGET_LOYALTY = LOYALTY_MAX;
 export const ALIENATE_MIN_DROP = 6;
@@ -50,6 +52,8 @@ export const ALIENATE_MAX_DROP = 18;
 export const ALIENATE_RESISTANCE_MAX = 3;
 
 export const ENTICE_MAX_TARGET_LOYALTY = 80;
+export const ENTICE_BASE_MOD = -22;
+export const ENTICE_RESISTANCE_MAX = 3;
 
 export const GIFT_GOLD_UNIT = 100;
 export const GIFT_RICE_UNIT = 200;
@@ -176,14 +180,26 @@ function getActiveRng(g, rngOverride = null) {
 
 function ensureDiplomacyState(g) {
   if (!g.diplomacy || typeof g.diplomacy !== 'object') {
-    g.diplomacy = { alliances: [], breachPenalty: {}, alienateResistance: {} };
+    g.diplomacy = {
+      alliances: [],
+      breachPenalty: {},
+      pairBreachPenalty: {},
+      alienateResistance: {},
+      enticeResistance: {},
+    };
   }
   if (!Array.isArray(g.diplomacy.alliances)) g.diplomacy.alliances = [];
   if (!g.diplomacy.breachPenalty || typeof g.diplomacy.breachPenalty !== 'object') {
     g.diplomacy.breachPenalty = {};
   }
+  if (!g.diplomacy.pairBreachPenalty || typeof g.diplomacy.pairBreachPenalty !== 'object') {
+    g.diplomacy.pairBreachPenalty = {};
+  }
   if (!g.diplomacy.alienateResistance || typeof g.diplomacy.alienateResistance !== 'object') {
     g.diplomacy.alienateResistance = {};
+  }
+  if (!g.diplomacy.enticeResistance || typeof g.diplomacy.enticeResistance !== 'object') {
+    g.diplomacy.enticeResistance = {};
   }
   return g.diplomacy;
 }
@@ -290,6 +306,21 @@ export function areAllied(g, factionAId, factionBId) {
   return getAlliance(g, factionAId, factionBId) !== null;
 }
 
+export function countFactionAlliances(g, factionId) {
+  const id = resolveFactionId(g, factionId);
+  if (id === NONE) return 0;
+  const list = g?.diplomacy?.alliances;
+  if (!Array.isArray(list)) return 0;
+  let count = 0;
+  for (const rec of list) {
+    if (!rec || finiteOr(rec.monthsLeft, 0) <= 0) continue;
+    const ra = typeof rec.a === 'number' ? rec.a : resolveFactionId(g, rec.a);
+    const rb = typeof rec.b === 'number' ? rec.b : resolveFactionId(g, rec.b);
+    if (ra === id || rb === id) count += 1;
+  }
+  return count;
+}
+
 // ---------- Alliance Proposal (1 Strategic Book, 12 Months) ----------
 
 export function previewAlly(
@@ -353,14 +384,26 @@ export function previewAlly(
 
   const diploBonuses = computeDiploBonuses(g, envoy, fac.id, 'ally');
   const breachPenalty = Math.max(0, Math.round(finiteOr(g?.diplomacy?.breachPenalty?.[fac.id], 0)));
+  const [pairLo, pairHi] = canonicalPair(fac.id, targetFac.id);
+  const pairBreachPenalty = Math.max(0, Math.round(finiteOr(g?.diplomacy?.pairBreachPenalty?.[`${pairLo}:${pairHi}`], 0)));
+  const targetAllianceCount = countFactionAlliances(g, targetFac.id);
+  const allyCrowdMod = targetAllianceCount > 0 ? -targetAllianceCount * 8 : 0;
+  const hegemonMod = (myCities >= 8 && myCities >= Math.max(2, theirCities * 2)) ? -10 : 0;
 
-  const mod = cityDeltaMod + relationMod + giftMod + diploBonuses.total - breachPenalty;
+  const mod = cityDeltaMod
+    + relationMod
+    + giftMod
+    + diploBonuses.total
+    + allyCrowdMod
+    + hegemonMod
+    - breachPenalty
+    - pairBreachPenalty;
   const params = {
     atkMain,
     atkSub,
     defMain,
     defSub,
-    base: 0,
+    base: ALLY_BASE_MOD,
     mod,
     atkLuck: effStat(g, envoy, 'luck'),
     defLuck: effStat(g, targetRuler, 'luck'),
@@ -375,7 +418,10 @@ export function previewAlly(
       giftMod,
       itemBonus: diploBonuses.itemBonus,
       factionAuraBonus: diploBonuses.factionAuraBonus,
+      allyCrowdMod,
+      hegemonMod,
       breachPenalty,
+      pairBreachPenalty,
     },
     gift: { gold: goldGift, rice: riceGift },
     params,
@@ -493,6 +539,9 @@ export function breakAlliance(g, { factionId, targetFactionId } = {}) {
 
   const prevBreach = Math.max(0, Math.round(finiteOr(dip.breachPenalty[fac.id], 0)));
   dip.breachPenalty[fac.id] = Math.round(clamp(prevBreach + BREACH_PENALTY_AMOUNT, 0, BREACH_PENALTY_MAX));
+  const pairKey = `${lo}:${hi}`;
+  const prevPairBreach = Math.max(0, Math.round(finiteOr(dip.pairBreachPenalty[pairKey], 0)));
+  dip.pairBreachPenalty[pairKey] = Math.round(clamp(prevPairBreach + PAIR_BREACH_PENALTY, 0, BREACH_PENALTY_MAX));
 
   const prevRep = Math.max(0, Math.round(finiteOr(fac.reputation, 100)));
   fac.reputation = Math.max(0, prevRep - BREACH_REPUTATION_LOSS);
@@ -712,13 +761,15 @@ export function previewEntice(g, { factionId, envoyId, targetOfficerId } = {}) {
 
   const atkMain = effStat(g, envoy, 'cha');
   const atkSub = effStat(g, envoy, 'int');
-  const defMain = Math.round(targetLoyalty * 1.35);
+  const defMain = Math.round(targetLoyalty * 1.55);
   const defSub = enemyRuler ? effStat(g, enemyRuler, 'cha') : 80;
 
   const relWithMyRuler = myRuler ? relationBonusWithRuler(g, target.id, myRuler.id) : 0;
   const relWithEnemyRuler = enemyRuler ? relationBonusWithRuler(g, target.id, enemyRuler.id) : 0;
   const relationMod = relWithMyRuler - relWithEnemyRuler;
 
+  const resKey = `${fac.id}:${target.id}`;
+  const priorUses = Math.max(0, Math.floor(finiteOr(g?.diplomacy?.enticeResistance?.[resKey], 0)));
   const diploBonuses = computeDiploBonuses(g, envoy, fac.id, 'entice');
   const mod = relationMod + diploBonuses.total;
 
@@ -727,8 +778,9 @@ export function previewEntice(g, { factionId, envoyId, targetOfficerId } = {}) {
     atkSub,
     defMain,
     defSub,
-    base: 0,
+    base: ENTICE_BASE_MOD,
     mod,
+    priorUses,
     atkLuck: effStat(g, envoy, 'luck'),
     defLuck: effStat(g, target, 'luck'),
   };
@@ -736,6 +788,7 @@ export function previewEntice(g, { factionId, envoyId, targetOfficerId } = {}) {
   return {
     ok: true,
     ...previewCheck(params),
+    priorUses,
     modifiers: {
       relWithMyRuler,
       relWithEnemyRuler,
@@ -759,16 +812,21 @@ export function enticeOfficer(g, { factionId, envoyId, targetOfficerId, rng = nu
   const sb = spendStrategicBook(g, fac.id, 1);
   if (!sb.ok) return sb;
 
+  const dip = ensureDiplomacyState(g);
   const activeRng = getActiveRng(g, rng);
   const check = resolveCheck({ ...prev.params, rng: activeRng });
   const xpResult = awardDomesticAction(envoy, 'diplomacy');
+  const resKey = `${fac.id}:${target.id}`;
 
   if (!check.success) {
+    const nextUses = Math.min(ENTICE_RESISTANCE_MAX, prev.priorUses + 1);
+    dip.enticeResistance[resKey] = nextUses;
     return {
       ok: true,
       defected: false,
       targetOfficerId: target.id,
       targetKey: target.key,
+      priorUsesAfter: nextUses,
       modifiers: prev.modifiers,
       check,
       remainingStrategicBooks: sb.remaining,
@@ -818,12 +876,12 @@ export function enticeOfficer(g, { factionId, envoyId, targetOfficerId, rng = nu
       .sort((a, b) => a - b)
     : Object.values(target.artifacts ?? {}).filter((id) => id != null);
 
-  // 5. Recalculate loyalty under new ruler, strictly clamped <= computeLoyaltyCap.
+  // 5. Recalculate loyalty under new ruler, strictly clamped <= computeLoyaltyCap (floor >=82 prevents immediate ping-pong defection).
   const myRuler = findOfficer(g, fac.ruler);
   const rulerCha = myRuler ? effStat(g, myRuler, 'cha') : 80;
   const capInfo = computeLoyaltyCap(g, target);
-  const rawLoyalty = Math.round(60 + rulerCha * 0.14 + Math.max(0, prev.modifiers.relWithMyRuler));
-  const floorLoy = Math.min(55, capInfo.cap);
+  const rawLoyalty = Math.round(70 + rulerCha * 0.14 + Math.max(0, prev.modifiers.relWithMyRuler));
+  const floorLoy = Math.min(82, capInfo.cap);
   target.loyalty = Math.round(clamp(rawLoyalty, floorLoy, capInfo.cap));
 
   // 6. Reassign old city governor & clamp old city DP capacity; update envoyCity DP cap (no mid-month minting).
@@ -838,12 +896,13 @@ export function enticeOfficer(g, { factionId, envoyId, targetOfficerId, rng = nu
   }
   envoyCity.domesticPointsMax = computeCityDomesticPoints(g, envoyCity);
 
-  // 7. Clear all residual alienate resistance entries for this officer across all factions.
-  if (g.diplomacy?.alienateResistance) {
-    const suffix = `:${target.id}`;
-    for (const key of Object.keys(g.diplomacy.alienateResistance)) {
+  // 7. Clear all residual alienate & entice resistance entries for this officer across all factions.
+  const suffix = `:${target.id}`;
+  for (const map of [g.diplomacy?.alienateResistance, g.diplomacy?.enticeResistance]) {
+    if (!map) continue;
+    for (const key of Object.keys(map)) {
       if (key.endsWith(suffix)) {
-        delete g.diplomacy.alienateResistance[key];
+        delete map[key];
       }
     }
   }
@@ -881,6 +940,13 @@ export function tickDiplomacyMonthly(g) {
   }
   dip.breachPenalty = nextBreach;
 
+  const nextPairBreach = {};
+  for (const [pairKey, val] of Object.entries(dip.pairBreachPenalty)) {
+    const left = Math.round(finiteOr(val, 0)) - BREACH_PENALTY_DECAY;
+    if (left > 0) nextPairBreach[pairKey] = left;
+  }
+  dip.pairBreachPenalty = nextPairBreach;
+
   const nextRes = {};
   for (const [pairKey, uses] of Object.entries(dip.alienateResistance)) {
     const left = Math.floor(finiteOr(uses, 0)) - 1;
@@ -888,9 +954,18 @@ export function tickDiplomacyMonthly(g) {
   }
   dip.alienateResistance = nextRes;
 
+  const nextEnticeRes = {};
+  for (const [pairKey, uses] of Object.entries(dip.enticeResistance)) {
+    const left = Math.floor(finiteOr(uses, 0)) - 1;
+    if (left > 0) nextEnticeRes[pairKey] = left;
+  }
+  dip.enticeResistance = nextEnticeRes;
+
   return {
     ok: true,
     breachPenalty: { ...dip.breachPenalty },
+    pairBreachPenalty: { ...dip.pairBreachPenalty },
     alienateResistance: { ...dip.alienateResistance },
+    enticeResistance: { ...dip.enticeResistance },
   };
 }

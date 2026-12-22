@@ -699,3 +699,123 @@ test('13. Edge cases: delegation lock clearing, multi-hop capture guard, vault a
     assert.equal(baiDi.faction, NONE, 'Pass emptied by January natural death must revert to NONE');
   }
 });
+
+test('14. Batch 3 regression: AI rice arbitrage, core loyalty rewards, high-INT clinic pullback, and controlled deadlock breakAlliance', () => {
+  // 14a. Dynamic rice arbitrage (bargain buy at high riceRate, surplus sell at low riceRate)
+  const gMkt = createRebootCampaign(DATA, { seed: 1401 });
+  const cao = gMkt.factions.find((f) => f.key === 'cao_cao');
+  const yanZhou = byKey(gMkt.cities, 'yan_zhou');
+  const puYang = byKey(gMkt.cities, 'pu_yang');
+  yanZhou.facilities = { ...(yanZhou.facilities ?? {}), market: true };
+  puYang.facilities = { ...(puYang.facilities ?? {}), market: true };
+
+  // yan_zhou: cheap autumn rice (rate=225), modest stock, ample gold -> bargain buy
+  yanZhou.riceRate = 225;
+  yanZhou.rice = 2500;
+  yanZhou.gold = 4000;
+  // pu_yang: dear spring rice (rate=145), big surplus -> surplus sell
+  puYang.riceRate = 145;
+  puYang.rice = 12000;
+  puYang.gold = 2200;
+
+  const courtMkt = runFactionCourtManagement(gMkt, cao.id, { difficulty: 2 });
+  assert.ok(
+    courtMkt.actions.some((a) => a.type === 'trade_rice_buy' && a.cityId === yanZhou.id),
+    'AI executes bargain rice buy when riceRate >= 205',
+  );
+  assert.ok(
+    courtMkt.actions.some((a) => a.type === 'trade_rice_sell' && a.cityId === puYang.id),
+    'AI executes surplus rice sell when rice > 6500 and riceRate <= 165',
+  );
+
+  // 14b. Elevated loyalty reward floor (<86 core, <82 normal) defends officers against entice
+  const gLoy = createRebootCampaign(DATA, { seed: 1402 });
+  const caoL = gLoy.factions.find((f) => f.key === 'cao_cao');
+  const yzL = byKey(gLoy.cities, 'yan_zhou');
+  yzL.gold = 4000;
+  const subs = getCityGarrisonOfficers(gLoy, yzL).filter((o) => !o.isRuler);
+  assert.ok(subs.length >= 2, 'yan_zhou has at least 2 subordinate officers');
+  const coreSub = subs[0];
+  const normSub = subs[1];
+  coreSub.base.int = 105;
+  coreSub.qual.int = 'A';
+  coreSub.loyalty = 83; // Below core threshold (86), above old 76 threshold
+  coreSub.officeRank = 2;
+  coreSub.merit = 1200;
+  normSub.base.lead = 60;
+  normSub.base.war = 60;
+  normSub.base.int = 60;
+  normSub.loyalty = 79; // Below normal threshold (82), above old 76 threshold
+  normSub.officeRank = 2;
+  normSub.merit = 1200;
+  assert.ok(computeLoyaltyCap(gLoy, coreSub).cap >= 88);
+  assert.ok(computeLoyaltyCap(gLoy, normSub).cap >= 85);
+
+  const courtLoy = runFactionCourtManagement(gLoy, caoL.id, { difficulty: 2 });
+  assert.ok(
+    courtLoy.actions.some((a) => a.type === 'reward_officer' && a.officerId === coreSub.id),
+    'AI rewards core officer at loyalty 83 toward 86 target',
+  );
+  assert.ok(
+    courtLoy.actions.some((a) => a.type === 'reward_officer' && a.officerId === normSub.id),
+    'AI rewards normal officer at loyalty 79 toward 82 target',
+  );
+
+  // 14c. Clinic pullback evacuates high-INT strategist (int >= 95) even when lead+war < 150
+  const gCli = createRebootCampaign(DATA, { seed: 1403 });
+  const caoC = gCli.factions.find((f) => f.key === 'cao_cao');
+  const yzC = byKey(gCli.cities, 'yan_zhou');
+  const puC = byKey(gCli.cities, 'pu_yang');
+  yzC.facilities = { ...(yzC.facilities ?? {}), clinic: false };
+  puC.facilities = { ...(puC.facilities ?? {}), clinic: true };
+  // Ensure yan_zhou has >=3 garrison officers so pullback keeps >=2
+  const strategist = getCityGarrisonOfficers(gCli, yzC).find((o) => !o.isRuler);
+  assert.ok(strategist);
+  strategist.base.lead = 50;
+  strategist.base.war = 40;
+  strategist.base.int = 112;
+  strategist.qual.int = 'S';
+  strategist.health = 'heavy_wound';
+  strategist.hp = 40;
+  // Make sure pu_yang has free garrison room and cao_cao has strategic books
+  caoC.strategicBooks = 3;
+  const stratCli = runFactionStrategicAi(gCli, caoC.id, { difficulty: 2, rng: createRng(1403) });
+  assert.ok(
+    stratCli.actions.some((a) => a.type === 'pullback_clinic' && a.officerId === strategist.id && a.toCityId === puC.id),
+    'AI evacuates heavy_wound high-INT strategist to friendly clinic city',
+  );
+
+  // 14d. Controlled breakAlliance breaks out of all-allied expansion deadlock
+  const gBrk = createRebootCampaign(DATA, { seed: 1404 });
+  const caoB = gBrk.factions.find((f) => f.key === 'cao_cao');
+  // Surround all of Cao Cao's owned cities with allied neighbors only (no hostile or unowned neighbors)
+  const caoAnalysis0 = analyzeFactionTerritory(gBrk, caoB.id);
+  const borderFactions = new Set();
+  for (const c of caoAnalysis0.ownedCities) {
+    for (const nid of c.roads ?? []) {
+      const nb = gBrk.cities.find((x) => x.id === nid);
+      if (nb && nb.faction !== caoB.id) {
+        if (nb.faction === NONE) nb.faction = 1;
+        borderFactions.add(nb.faction);
+      }
+    }
+  }
+  assert.ok(borderFactions.size > 0);
+  gBrk.diplomacy.alliances = [...borderFactions].map((fid) => ({
+    a: Math.min(caoB.id, fid),
+    b: Math.max(caoB.id, fid),
+    monthsLeft: 12,
+  }));
+  gBrk.diplomacy.breachPenalty = {};
+  // Ensure Cao Cao has >= 8000 total troops and strategic books
+  const caoOfficers = gBrk.officers.filter((o) => o.faction === caoB.id && o.status === 'serving');
+  caoOfficers[0].soldiers = 9000;
+  caoB.strategicBooks = 5;
+  assert.ok(caoAnalysis0.ownedCities.length >= 2);
+
+  const brkRes = runFactionStrategicAi(gBrk, caoB.id, { difficulty: 2, rng: createRng(1404) });
+  const brkAct = brkRes.actions.find((a) => a.type === 'diplomacy_break');
+  assert.ok(brkAct, 'AI breaks an alliance when completely surrounded by allies with >=2 formal cities and >=8k troops');
+  assert.equal(brkAct.reason, 'deadlock');
+  assert.equal(areAllied(gBrk, caoB.id, brkAct.targetFactionId), false);
+});

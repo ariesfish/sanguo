@@ -51,6 +51,7 @@ import {
   RICE_MAX,
   DEFAULT_OFFICER_MORALE,
   getCityGovernor,
+  maxConscriptableManpower,
   refreshFactionTurnResources,
   applyMonthlyUpkeep,
 } from './domestic.js';
@@ -263,7 +264,9 @@ export function createRebootCampaign(data, options = {}) {
     diplomacy: {
       alliances: [],
       breachPenalty: {},
+      pairBreachPenalty: {},
       alienateResistance: {},
+      enticeResistance: {},
     },
     officeLog: [],
     reports: [],
@@ -320,6 +323,27 @@ export function computeCityHarvestRice(city) {
   return Math.max(20, Math.round(base * orderMult * passMult));
 }
 
+export const RICE_RATE_MIN = 110;
+export const RICE_RATE_MAX = 260;
+
+// Dynamic seasonal + local supply/disaster rice market rate (rice per 100 gold).
+// Higher rate = cheaper rice (good time to buy); lower rate = dearer rice (good time to sell).
+export function computeTargetRiceRate(city, month = 0, { hadDisaster = false } = {}) {
+  const m = ((Math.floor(finiteOr(month, 0)) % 12) + 12) % 12;
+  let base = 182;
+  if (m === 8 || m === 9 || m === 10) base = 220; // Autumn harvest surplus
+  else if (m >= 3 && m <= 6) base = 145; // Spring/summer lean season
+  else if (m === 7) base = 158; // Pre-harvest tightness
+
+  let mod = 0;
+  if (hadDisaster || finiteOr(city?.warTornMonths, 0) > 0) mod -= 22;
+  const rice = Math.max(0, finiteOr(city?.rice, 3000));
+  if (rice > 12000) mod += 14;
+  else if (rice < 1500) mod -= 18;
+
+  return Math.round(clamp(base + mod, RICE_RATE_MIN, RICE_RATE_MAX));
+}
+
 export function computeAnnualPopGrowth(city) {
   if (!city) return 0;
   const pop = clamp(finiteOr(city.pop, 0), 0, POP_MAX);
@@ -327,9 +351,12 @@ export function computeAnnualPopGrowth(city) {
   const order = clamp(finiteOr(city.order, 0), 0, CITY_STAT_MAX);
   const agri = clamp(finiteOr(city.agriculture, 0), 0, CITY_STAT_MAX);
   const warPenalty = finiteOr(city.warTornMonths, 0) > 0 ? 0.025 : 0;
+  const recoveryBonus = !isPassCity(city) && pop < 22000
+    ? ((22000 - pop) / 22000) * 0.045
+    : 0;
   const rate = Math.max(
     0,
-    0.015 + (order / CITY_STAT_MAX) * 0.025 + (agri / CITY_STAT_MAX) * 0.015 - warPenalty,
+    0.035 + (order / CITY_STAT_MAX) * 0.035 + (agri / CITY_STAT_MAX) * 0.020 + recoveryBonus - warPenalty,
   );
   const capForCity = isPassCity(city) ? Math.min(POP_MAX, 18000) : POP_MAX;
   if (pop >= capForCity) return 0;
@@ -481,10 +508,17 @@ function cleanUpFallenFaction(g, factionId) {
   if (g.diplomacy?.breachPenalty && factionId in g.diplomacy.breachPenalty) {
     delete g.diplomacy.breachPenalty[factionId];
   }
-  if (g.diplomacy?.alienateResistance && typeof g.diplomacy.alienateResistance === 'object') {
+  if (g.diplomacy?.pairBreachPenalty && typeof g.diplomacy.pairBreachPenalty === 'object') {
+    for (const k of Object.keys(g.diplomacy.pairBreachPenalty)) {
+      const [a, b] = k.split(':').map(Number);
+      if (a === factionId || b === factionId) delete g.diplomacy.pairBreachPenalty[k];
+    }
+  }
+  for (const map of [g.diplomacy?.alienateResistance, g.diplomacy?.enticeResistance]) {
+    if (!map || typeof map !== 'object') continue;
     const prefix = `${factionId}:`;
-    for (const k of Object.keys(g.diplomacy.alienateResistance)) {
-      if (k.startsWith(prefix)) delete g.diplomacy.alienateResistance[k];
+    for (const k of Object.keys(map)) {
+      if (k.startsWith(prefix)) delete map[k];
     }
   }
 }
@@ -774,18 +808,28 @@ export function advanceMonth(g, { rng = null } = {}) {
       upkeepReports.push(upk);
     }
 
-    // 5c. Annual population growth (January)
+    // 5c. Annual population growth (January) + peacetime over-cap manpower demobilization to civilians
     if (g.month === POP_GROWTH_MONTH) {
       const delta = computeAnnualPopGrowth(city);
-      if (delta > 0) {
-        city.pop = Math.min(POP_MAX, city.pop + delta);
-        populationReports.push({ cityId: city.id, cityKey: city.key, factionId: city.faction, delta, pop: city.pop });
+      let returnedPop = 0;
+      const mpCap = maxConscriptableManpower(city);
+      if (!isPassCity(city) && finiteOr(city.warTornMonths, 0) === 0 && finiteOr(city.manpower, 0) > mpCap) {
+        const excessMp = Math.floor((city.manpower - mpCap) * 0.25);
+        const popRoom = Math.max(0, POP_MAX - (city.pop + delta));
+        returnedPop = Math.min(excessMp, popRoom);
+        if (returnedPop > 0) city.manpower = Math.max(0, city.manpower - returnedPop);
+      }
+      const totalGain = delta + returnedPop;
+      if (totalGain > 0) {
+        city.pop = Math.min(POP_MAX, city.pop + totalGain);
+        populationReports.push({ cityId: city.id, cityKey: city.key, factionId: city.faction, delta: totalGain, pop: city.pop });
       }
     }
 
     // 5d. Seasonal drought/flood (0-999 flood curve; overlap months 5-6 select balanced drought vs flood without shadowing)
     const inDrought = DROUGHT_MONTHS.includes(g.month);
     const inFlood = FLOOD_MONTHS.includes(g.month);
+    let hadDisaster = false;
     if (inDrought || inFlood) {
       let chosenKind = inDrought ? 'drought' : 'flood';
       if (inDrought && inFlood) {
@@ -795,6 +839,7 @@ export function advanceMonth(g, { rng = null } = {}) {
       const { chance } = disasterRiskAndDamage(city, chosenKind);
       if (nextFloat(activeRng) < chance) {
         disasterReports.push(applyDisasterToCity(city, chosenKind));
+        hadDisaster = true;
       }
     }
 
@@ -803,6 +848,12 @@ export function advanceMonth(g, { rng = null } = {}) {
     if (rebChance > 0 && nextFloat(activeRng) < rebChance) {
       rebellionReports.push(applyRebellionToCity(city));
     }
+
+    // 5f. Monthly seasonal + local supply/disaster rice market rate update
+    const curRate = clamp(finiteOr(city.riceRate, 180), RICE_RATE_MIN, RICE_RATE_MAX);
+    const targetRate = computeTargetRiceRate(city, g.month, { hadDisaster });
+    const jitter = Math.round((nextFloat(activeRng) - 0.5) * 24);
+    city.riceRate = Math.round(clamp(curRate * 0.45 + (targetRate + jitter) * 0.55, RICE_RATE_MIN, RICE_RATE_MAX));
   }
 
   // 6. Monthly wound recovery & illness check for all alive active/ronin officers (zero age coupling)

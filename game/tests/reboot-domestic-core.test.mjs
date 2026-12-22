@@ -51,6 +51,9 @@ import {
   rebindCampaignHooks,
   computeCityTaxGold,
   computeCityHarvestRice,
+  RICE_RATE_MIN,
+  RICE_RATE_MAX,
+  computeTargetRiceRate,
   computeAnnualPopGrowth,
   disasterRiskAndDamage,
   rebellionRisk,
@@ -731,4 +734,68 @@ test('review regressions: ruler/subordinate loyalty invariants, reward at cap, a
   assert.equal(evaluateCampaignOutcome(gElim).outcome, 'defeat_eliminated');
   for (const c of gElim.cities) c.faction = 2;
   assert.equal(evaluateCampaignOutcome(gElim).outcome, 'defeat_rival_unified');
+});
+
+test('Batch 3 regression: dynamic seasonal riceRate, low-pop recovery growth, and peacetime over-cap manpower demobilization', () => {
+  // 1. Seasonal & local supply/disaster target riceRate ordering & bounds
+  const calmCity = { rice: 4000, warTornMonths: 0 };
+  const autumnRate = computeTargetRiceRate(calmCity, 8);
+  const leanRate = computeTargetRiceRate(calmCity, 4);
+  assert.ok(autumnRate > leanRate, `autumn harvest riceRate (${autumnRate}) > spring/summer lean (${leanRate})`);
+
+  const disasterRate = computeTargetRiceRate(calmCity, 8, { hadDisaster: true });
+  const warTornRate = computeTargetRiceRate({ rice: 4000, warTornMonths: 2 }, 8);
+  assert.ok(disasterRate < autumnRate, 'disaster lowers riceRate (makes rice scarcer/dearer)');
+  assert.ok(warTornRate < autumnRate, 'warTornMonths lowers riceRate');
+
+  const glutRate = computeTargetRiceRate({ rice: 16000, warTornMonths: 0 }, 8);
+  const famineRate = computeTargetRiceRate({ rice: 500, warTornMonths: 2 }, 4, { hadDisaster: true });
+  assert.ok(glutRate > autumnRate, 'abundant local rice raises riceRate');
+  assert.ok(glutRate <= RICE_RATE_MAX && famineRate >= RICE_RATE_MIN, 'riceRate stays strictly within [110, 260]');
+
+  // 2. advanceMonth dynamically moves city.riceRate off initial 180 across seasons
+  const g = createRebootCampaign(DATA, { playerFactionId: 2, seed: 3201 });
+  const yz = byKey(g.cities, 'yan_zhou');
+  assert.equal(yz.riceRate, 180);
+  g.month = 3; // April -> lean season
+  advanceMonth(g);
+  const leanObserved = yz.riceRate;
+  assert.ok(leanObserved < 180 && leanObserved >= RICE_RATE_MIN, `lean season rate ${leanObserved} moves below 180`);
+  g.month = 8; // Sept -> autumn harvest
+  yz.rice = 15000;
+  yz.warTornMonths = 0;
+  advanceMonth(g);
+  const autumnObserved = yz.riceRate;
+  assert.ok(autumnObserved > leanObserved && autumnObserved <= RICE_RATE_MAX, `autumn rate ${autumnObserved} rises above lean ${leanObserved}`);
+
+  // 3. Low-pop post-war recovery growth rate outpaces high-pop formal city under identical stats
+  const smallCity = { pop: 10000, order: 600, agriculture: 500, warTornMonths: 0, isPass: false, tier: 'county' };
+  const largeCity = { pop: 30000, order: 600, agriculture: 500, warTornMonths: 0, isPass: false, tier: 'county' };
+  const smallPct = computeAnnualPopGrowth(smallCity) / smallCity.pop;
+  const largePct = computeAnnualPopGrowth(largeCity) / largeCity.pop;
+  assert.ok(smallPct > largePct + 0.015, `low-pop recovery pct (${smallPct.toFixed(4)}) > high-pop pct (${largePct.toFixed(4)})`);
+
+  // 4. Peacetime January demobilizes 25% of strictly over-cap manpower back to pop, without touching in-cap cities
+  const gDem = createRebootCampaign(DATA, { playerFactionId: 2, seed: 3202, ageless: true });
+  const overCity = byKey(gDem.cities, 'yan_zhou');
+  const normalCity = byKey(gDem.cities, 'pu_yang');
+  overCity.pop = 15000;
+  overCity.order = 500;
+  overCity.warTornMonths = 0;
+  const overCap = maxConscriptableManpower(overCity);
+  overCity.manpower = overCap + 4000; // 4000 over cap -> 1000 demobilized back to pop
+  const expectedGrowth = computeAnnualPopGrowth(overCity);
+
+  normalCity.pop = 20000;
+  normalCity.order = 600;
+  normalCity.warTornMonths = 0;
+  normalCity.manpower = Math.max(0, maxConscriptableManpower(normalCity) - 1000);
+  const normalMpBefore = normalCity.manpower;
+
+  gDem.month = 11; // December -> January
+  advanceMonth(gDem, { rng: () => 0.99 });
+  assert.equal(gDem.month, 0);
+  assert.equal(overCity.manpower, overCap + 3000, 'peacetime January demobilizes 25% of strictly over-cap manpower');
+  assert.equal(overCity.pop, 15000 + expectedGrowth + 1000, 'demobilized manpower returns to city population');
+  assert.equal(normalCity.manpower, normalMpBefore, 'in-cap manpower is never demobilized');
 });

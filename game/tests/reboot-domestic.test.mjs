@@ -68,13 +68,17 @@ import {
 } from '../src/core/reboot/delegation.js';
 import {
   ALLIANCE_DURATION,
+  ALLY_BASE_MOD,
   BREACH_PENALTY_AMOUNT,
   BREACH_PENALTY_MAX,
   BREACH_PENALTY_DECAY,
   BREACH_REPUTATION_LOSS,
+  PAIR_BREACH_PENALTY,
   ALIENATE_MIN_DROP,
   ALIENATE_MAX_DROP,
   ENTICE_MAX_TARGET_LOYALTY,
+  ENTICE_BASE_MOD,
+  ENTICE_RESISTANCE_MAX,
   MAX_GIFT_MOD,
   getAlliance,
   areAllied,
@@ -1723,4 +1727,124 @@ test('Batch 1 regression: loyalty-cap artifacts, annual service merit, and recru
   equipTo('art_jiaowei_qin', mate);
   const qinRec = previewRecruit(gRec, { cityId: caoR.city, officerId: envoy.id, targetOfficerId: target.id });
   assert.ok(qinRec.p > hsRec.p, 'city-garrison art_jiaowei_qin chaAura boosts recruit odds');
+});
+
+test('Batch 3 regression: tightened entice/ally curves, enticeResistance, post-defection loyalty floor, and delegation pop floor & commerce pivot', () => {
+  // 1. Entice curve, repeat resistance & monthly decay, post-defection loyalty floor, and resistance cleanup
+  const g = createRebootCampaign(DATA, { playerFactionId: 4, seed: 3101 });
+  const liuBei = byKey(g.officers, 'liu_bei');
+  const lvBu = byKey(g.officers, 'lv_bu');
+  g.factions[4].strategicBooks = 8;
+
+  lvBu.loyalty = 74;
+  const highPrev = previewEntice(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+  assert.equal(highPrev.ok, true);
+  assert.equal(highPrev.params.base, ENTICE_BASE_MOD);
+  assert.equal(highPrev.params.defMain, Math.round(74 * 1.55));
+
+  lvBu.loyalty = 54;
+  const lowPrev = previewEntice(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+  assert.equal(lowPrev.ok, true);
+  assert.ok(lowPrev.p > highPrev.p, 'lowering enemy loyalty via alienate materially raises entice hit chance');
+
+  // Failed entice increments enticeResistance up to ENTICE_RESISTANCE_MAX and reduces preview odds
+  const fail1 = enticeOfficer(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id, rng: () => 0.99 });
+  assert.equal(fail1.ok, true);
+  assert.equal(fail1.defected, false);
+  assert.equal(g.diplomacy.enticeResistance[`4:${lvBu.id}`], 1);
+  const afterFail1 = previewEntice(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id });
+  assert.equal(afterFail1.priorUses, 1);
+  assert.equal(afterFail1.breakdown.repeatMod, -15);
+  assert.ok(afterFail1.p < lowPrev.p, 'enticeResistance penalizes repeated entice attempts');
+
+  enticeOfficer(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id, rng: () => 0.99 });
+  enticeOfficer(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id, rng: () => 0.99 });
+  enticeOfficer(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id, rng: () => 0.99 });
+  assert.equal(g.diplomacy.enticeResistance[`4:${lvBu.id}`], ENTICE_RESISTANCE_MAX);
+
+  tickDiplomacyMonthly(g);
+  assert.equal(g.diplomacy.enticeResistance[`4:${lvBu.id}`], ENTICE_RESISTANCE_MAX - 1, 'enticeResistance decays monthly');
+
+  // Successful entice clamps post-defection loyalty to >= min(82, cap) and clears residual enticeResistance
+  g.diplomacy.enticeResistance[`2:${lvBu.id}`] = 2;
+  const okDef = enticeOfficer(g, { factionId: 4, envoyId: liuBei.id, targetOfficerId: lvBu.id, rng: () => 0.01 });
+  assert.equal(okDef.ok, true);
+  assert.equal(okDef.defected, true);
+  assert.equal(lvBu.faction, 4);
+  const newCap = computeLoyaltyCap(g, lvBu).cap;
+  assert.ok(lvBu.loyalty >= Math.min(82, newCap), `post-defection loyalty ${lvBu.loyalty} >= floor ${Math.min(82, newCap)}`);
+  assert.equal(g.diplomacy.enticeResistance[`4:${lvBu.id}`], undefined, 'defection clears own enticeResistance');
+  assert.equal(g.diplomacy.enticeResistance[`2:${lvBu.id}`], undefined, 'defection clears third-party enticeResistance');
+
+  // 2. Alliance curve: base -10, allyCrowdMod (-8/ally), hegemonMod (-10), and pairBreachPenalty (+20, decaying)
+  const gA = createRebootCampaign(DATA, { playerFactionId: 4, seed: 3102 });
+  const lbA = byKey(gA.officers, 'liu_bei');
+  const ccA = byKey(gA.officers, 'cao_cao');
+  const baseAlly = previewAlly(gA, { factionId: 4, targetFactionId: 2, envoyId: lbA.id });
+  assert.equal(baseAlly.ok, true);
+  assert.equal(baseAlly.params.base, ALLY_BASE_MOD);
+  assert.equal(baseAlly.modifiers.allyCrowdMod, 0);
+  assert.equal(baseAlly.modifiers.hegemonMod, 0);
+  assert.equal(baseAlly.modifiers.pairBreachPenalty, 0);
+
+  // Target faction having 2 existing alliances applies -16 allyCrowdMod
+  gA.diplomacy.alliances.push({ a: 2, b: 3, monthsLeft: 12 }, { a: 2, b: 5, monthsLeft: 12 });
+  const crowded = previewAlly(gA, { factionId: 4, targetFactionId: 2, envoyId: lbA.id });
+  assert.equal(crowded.modifiers.allyCrowdMod, -16);
+  gA.diplomacy.alliances = [];
+
+  // Proposer holding >=8 formal cities and >=2x target triggers -10 hegemonMod
+  const formalList = gA.cities.filter((c) => !c.isPass && c.tier !== 'pass');
+  for (let i = 0; i < 8; i++) formalList[i].faction = 2;
+  const hegPrev = previewAlly(gA, { factionId: 2, targetFactionId: 4, envoyId: ccA.id });
+  assert.equal(hegPrev.ok, true);
+  assert.equal(hegPrev.modifiers.hegemonMod, -10);
+
+  // Breaking an alliance records pairBreachPenalty (+20) that decays monthly via tickDiplomacyMonthly
+  gA.factions[4].strategicBooks = 3;
+  gA.diplomacy.alliances.push({ a: 2, b: 4, monthsLeft: 12 });
+  const br = breakAlliance(gA, { factionId: 4, targetFactionId: 2 });
+  assert.equal(br.ok, true);
+  assert.equal(gA.diplomacy.pairBreachPenalty['2:4'], PAIR_BREACH_PENALTY);
+  const afterPairBr = previewAlly(gA, { factionId: 4, targetFactionId: 2, envoyId: lbA.id });
+  assert.equal(afterPairBr.modifiers.pairBreachPenalty, PAIR_BREACH_PENALTY);
+  tickDiplomacyMonthly(gA);
+  assert.equal(gA.diplomacy.pairBreachPenalty['2:4'], PAIR_BREACH_PENALTY - BREACH_PENALTY_DECAY);
+
+  // 3. Delegation formal-city population floor & rice-surplus-to-commerce pivot
+  const { g: gDel, city: yz } = setupNeutralPolicyCity('balanced');
+  yz.pop = 15000;
+  yz.manpower = 0;
+  yz.gold = 3000;
+  yz.rice = 6000;
+  yz.domesticPoints = 1;
+  setCityDelegation(gDel, {
+    cityId: yz.id,
+    enabled: true,
+    policy: 'balanced',
+    locks: { commerce: true, agriculture: true, flood: true, order: true, defense: true, search: true, recruit: true, conscript: false },
+  });
+  const lowPopRes = runCityDelegation(gDel, yz.id, { rng: () => 0.5 });
+  assert.equal(lowPopRes.executed, false);
+  assert.ok(lowPopRes.skippedReasons.includes('low_pop_for_conscript'), 'balanced delegation protects pop < 17000 from conscription');
+
+  // Rice-surplus (>8k) & gold-tight (<1.5k) formal city pivots toward commerce over equal-stat agriculture
+  const { g: gPiv, city: yzP } = setupNeutralPolicyCity('balanced');
+  yzP.commerce = 400;
+  yzP.agriculture = 400;
+  yzP.flood = 800;
+  yzP.order = 800;
+  yzP.defense = 800;
+  yzP.gold = 900;
+  yzP.rice = 14000;
+  yzP.domesticPoints = 1;
+  setCityDelegation(gPiv, {
+    cityId: yzP.id,
+    enabled: true,
+    policy: 'balanced',
+    locks: { commerce: false, agriculture: false, flood: true, order: true, defense: true, conscript: true, search: true, recruit: true },
+  });
+  const pivRes = runCityDelegation(gPiv, yzP.id, { rng: () => 0.5 });
+  assert.equal(pivRes.executed, true);
+  assert.equal(pivRes.actions[0].item, 'commerce', 'rice-surplus gold-tight city pivots domestic point to commerce');
 });

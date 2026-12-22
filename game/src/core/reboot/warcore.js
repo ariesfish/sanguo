@@ -409,6 +409,22 @@ function clearFactionExternalRefs(g, factionId) {
       (a) => a && a.a !== factionId && a.b !== factionId,
     );
   }
+  if (g?.diplomacy?.breachPenalty && Object.hasOwn(g.diplomacy.breachPenalty, factionId)) {
+    delete g.diplomacy.breachPenalty[factionId];
+  }
+  if (g?.diplomacy?.pairBreachPenalty && typeof g.diplomacy.pairBreachPenalty === 'object') {
+    for (const k of Object.keys(g.diplomacy.pairBreachPenalty)) {
+      const [a, b] = k.split(':').map(Number);
+      if (a === factionId || b === factionId) delete g.diplomacy.pairBreachPenalty[k];
+    }
+  }
+  for (const map of [g?.diplomacy?.alienateResistance, g?.diplomacy?.enticeResistance]) {
+    if (!map || typeof map !== 'object') continue;
+    const prefix = `${factionId}:`;
+    for (const k of Object.keys(map)) {
+      if (k.startsWith(prefix)) delete map[k];
+    }
+  }
 }
 
 function scrubOfficerFromInspectors(g, officerId) {
@@ -993,7 +1009,7 @@ export function settleFieldBattle(g, field, { winner = null, captureDecisions = 
   if (winSide === 'att') {
     if (!isPass) {
       const dayFactor = clamp(0.6 + finiteOr(field.day, 1) / 25, 0.6, 1.5);
-      devastation.popLoss = Math.round(battleCity.pop * 0.08 * dayFactor);
+      devastation.popLoss = Math.round(battleCity.pop * 0.05 * dayFactor);
       devastation.commerceLoss = Math.round(battleCity.commerce * 0.12 * dayFactor);
       devastation.orderLoss = Math.round(battleCity.order * 0.14 * dayFactor);
       devastation.defenseLoss = Math.round(battleCity.defense * 0.22 * dayFactor);
